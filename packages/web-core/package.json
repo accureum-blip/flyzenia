@@ -1,0 +1,20 @@
+{
+  "name": "@flyzenia/web-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./server": "./src/server.ts",
+    "./proxy": "./src/proxy.ts",
+    "./navigation": "./src/navigation.ts"
+  },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@flyzenia/api-client": "workspace:*",
+    "@supabase/ssr": "latest",
+    "@supabase/supabase-js": "latest",
+    "server-only": "latest"
+  },
+  "peerDependencies": { "next": ">=16" },
+  "devDependencies": { "next": "16.5.1", "typescript": "^5", "@types/node": "^20" }
+}

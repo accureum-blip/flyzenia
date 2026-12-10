@@ -1,0 +1,49 @@
+"""Celery workers: ticketing, supplier polling, notifications, reconciliation, maintenance.
+
+Run locally:
+    uv run celery -A app.workers.celery_app worker -l info
+    uv run celery -A app.workers.celery_app beat -l info
+"""
+
+from typing import Any
+
+from celery import Celery, signals
+
+from app.core.config import get_settings
+from app.core.context import RequestInfo, get_request_info, set_request_info
+from app.core.logging import configure_logging
+
+settings = get_settings()
+configure_logging(settings.log_level, settings.log_json)
+
+celery_app = Celery("flyzenia", broker=settings.redis_url, backend=settings.redis_url,
+                    include=["app.workers.tasks"])
+celery_app.conf.update(
+    task_acks_late=True,                 # re-deliver if a worker dies mid-task
+    task_reject_on_worker_lost=True,
+    worker_prefetch_multiplier=1,
+    task_serializer="json",
+    accept_content=["json"],
+    result_expires=3600,
+    timezone="UTC",
+    beat_schedule={
+        "purge-expired-idempotency-keys": {
+            "task": "maintenance.purge_idempotency_keys",
+            "schedule": 3600.0,
+        },
+    },
+)
+
+
+# Propagate the HTTP correlation id into tasks so logs/audit can be traced end to end.
+@signals.before_task_publish.connect
+def _add_correlation_header(headers: dict[str, Any] | None = None, **_: Any) -> None:
+    cid = get_request_info().correlation_id
+    if headers is not None and cid:
+        headers.setdefault("correlation_id", cid)
+
+
+@signals.task_prerun.connect
+def _restore_correlation(task: Any = None, **_: Any) -> None:
+    cid = getattr(task.request, "correlation_id", None) if task else None
+    set_request_info(RequestInfo(correlation_id=cid or (task.request.id if task else None)))

@@ -1,0 +1,45 @@
+# Local app services. The database/auth stack runs separately via `supabase start`.
+#   docker compose -f infra/docker-compose.yml up -d redis            # just Redis
+#   docker compose -f infra/docker-compose.yml --profile app up -d     # Redis + API + workers
+name: flyzenia
+
+x-api-env: &api-env
+  ENVIRONMENT: local
+  LOG_JSON: "true"
+  DATABASE_URL: postgresql+asyncpg://postgres:postgres@host.docker.internal:54322/postgres
+  REDIS_URL: redis://redis:6379/0
+  SUPABASE_URL: http://host.docker.internal:54321
+  # Tokens issued to browsers carry iss=http://127.0.0.1:54321/auth/v1
+  JWT_ISSUER: http://127.0.0.1:54321/auth/v1
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    profiles: ["app"]
+    build: { context: ../services/api }
+    environment: *api-env
+    ports: ["8000:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: { redis: { condition: service_healthy } }
+
+  worker:
+    profiles: ["app"]
+    build: { context: ../services/api }
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-l", "info"]
+    environment: *api-env
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: { redis: { condition: service_healthy } }
+
+  beat:
+    profiles: ["app"]
+    build: { context: ../services/api }
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "-l", "info"]
+    environment: *api-env
+    depends_on: { redis: { condition: service_healthy } }

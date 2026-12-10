@@ -1,0 +1,21 @@
+{
+  "name": "flyzenia",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:status": "supabase status",
+    "dev:storefront": "pnpm --filter @flyzenia/storefront dev",
+    "dev:console": "pnpm --filter @flyzenia/console dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "gen:api-client": "pnpm --filter @flyzenia/api-client generate"
+  },
+  "devDependencies": {
+    "supabase": "^3.6.0"
+  }
+}

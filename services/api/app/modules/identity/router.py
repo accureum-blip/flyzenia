@@ -1,0 +1,54 @@
+from uuid import UUID
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from app.core.auth import CurrentPrincipal
+from app.core.db import Uow
+from app.core.errors import NotFound
+from app.core.permissions import my_permissions
+
+router = APIRouter(prefix="/v1", tags=["identity"])
+
+
+class PermissionGrant(BaseModel):
+    permission_code: str
+    scope_type: str
+    scope_id: UUID | None
+
+
+class Me(BaseModel):
+    id: UUID
+    email: str | None
+    full_name: str | None
+    tenant_id: UUID
+    tenant_code: str
+    actor_type: str
+    partner_id: UUID | None
+    status: str
+    mfa_verified: bool
+    permissions: list[PermissionGrant]
+
+
+@router.get("/me", response_model=Me, summary="Current user, tenant and effective permissions")
+async def get_me(principal: CurrentPrincipal, uow: Uow) -> Me:
+    # Runs in user context: RLS must allow a user to read their own profile and tenant.
+    row = (
+        await uow.execute(
+            """
+            select u.id, u.email::text as email, u.full_name, u.tenant_id, t.code as tenant_code,
+                   u.actor_type::text as actor_type, u.partner_id, u.status::text as status
+            from public.user_profiles u
+            join public.tenants t on t.id = u.tenant_id
+            where u.id = :id
+            """,
+            {"id": principal.user_id},
+        )
+    ).first()
+    if row is None:
+        raise NotFound("Profile not found")
+    return Me(
+        **row._mapping,
+        mfa_verified=principal.aal == "aal2",
+        permissions=[PermissionGrant(**p) for p in await my_permissions(uow)],
+    )

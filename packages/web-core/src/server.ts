@@ -1,0 +1,54 @@
+import "server-only";
+import { createApiClient } from "@flyzenia/api-client";
+import { createServerClient } from "@supabase/ssr";
+import { cookies, headers } from "next/headers";
+import { env } from "./env";
+
+export type { Schemas } from "@flyzenia/api-client";
+
+/** Supabase client bound to the request cookies (Server Components, Server Functions, Route Handlers). */
+export async function createSupabaseServerClient() {
+  const cookieStore = await cookies();
+  return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Called from a Server Component: cookies are read-only there. proxy.ts refreshes them.
+        }
+      },
+    },
+  });
+}
+
+/** Access token of the signed-in user, verified locally against the project's JWKS. */
+export async function getAccessToken(): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/** Typed Flyzenia API client that forwards the user's token and a correlation id. */
+export async function serverApi() {
+  const token = await getAccessToken();
+  const correlationId = (await headers()).get("x-correlation-id") ?? crypto.randomUUID();
+  return createApiClient({
+    baseUrl: env.apiUrl,
+    getAccessToken: async () => token,
+    fetch: (input, init) => {
+      const request = new Request(input, init);
+      request.headers.set("x-correlation-id", correlationId);
+      return fetch(request, { cache: "no-store" });
+    },
+  });
+}
+
+/** Host name of the current request (white-label storefronts resolve their tenant from it). */
+export async function requestHost(): Promise<string> {
+  const h = await headers();
+  return (h.get("x-forwarded-host") ?? h.get("host") ?? "localhost").split(",")[0].trim();
+}
