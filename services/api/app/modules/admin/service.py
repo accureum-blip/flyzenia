@@ -5,6 +5,9 @@ from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
 from app.core.permissions import require_permission
 from app.modules.admin.schemas import RoleAssignment, RoleAssignmentCreate
+from app.modules.partners.roles import check_role_fits
+
+PARTNER_SIDE_SCOPES = ("partner", "branch", "team")
 
 _ASSIGNMENT_COLUMNS = """
     a.id, a.user_id, r.code as role_code, a.scope_type::text as scope_type, a.scope_id,
@@ -41,18 +44,32 @@ async def assign_role(uow: UnitOfWork, data: RoleAssignmentCreate) -> RoleAssign
             raise Unprocessable("User does not belong to that tenant")
         if data.scope_type == "platform" and target.actor_type != "platform_staff":
             raise Unprocessable("Platform roles can only be given to platform staff")
+        if data.scope_type in PARTNER_SIDE_SCOPES:
+            partner = (await uow.execute(
+                """select p.id, p.partner_type::text as partner_type from public.b2b_partners p
+                   join public.b2b_partner_users m on m.partner_id = p.id and m.user_id = :uid
+                   where p.id = app.scope_partner(cast(:st as public.scope_type), :sid)
+                     and m.status <> 'deactivated'""",
+                {"uid": data.user_id, "st": data.scope_type, "sid": data.scope_id})).first()
+            if partner is None:
+                raise Unprocessable("User is not a member of the partner that owns this scope")
+            check_role_fits(partner.partner_type, data.role_code)
 
     # Escalation guard: the grantor must hold every permission of the role at this scope.
-    missing = (
-        await uow.execute(
-            """
-            select rp.permission_code from public.role_permissions rp
-            where rp.role_id = :role_id
-              and not app.has_permission(rp.permission_code, cast(:st as public.scope_type), cast(:sid as uuid))
-            """,
-            {"role_id": role.id, "st": data.scope_type, "sid": str(data.scope_id) if data.scope_id else None},
-        )
-    ).scalars().all()
+    # Staff who assign roles platform-wide (e.g. B2B managers) may hand out partner-side roles.
+    if data.scope_type in PARTNER_SIDE_SCOPES and await uow.has_permission("roles.assign"):
+        missing: list[str] = []
+    else:
+        missing = list((
+            await uow.execute(
+                """
+                select rp.permission_code from public.role_permissions rp
+                where rp.role_id = :role_id
+                  and not app.has_permission(rp.permission_code, cast(:st as public.scope_type), cast(:sid as uuid))
+                """,
+                {"role_id": role.id, "st": data.scope_type, "sid": str(data.scope_id) if data.scope_id else None},
+            )
+        ).scalars().all())
     if missing:
         raise Forbidden("You cannot grant permissions you do not hold", extra={"missing_permissions": missing})
 

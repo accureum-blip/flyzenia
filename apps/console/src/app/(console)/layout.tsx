@@ -20,7 +20,7 @@ export default function ConsoleLayout({ children }: LayoutProps<"/">) {
 
 async function Sidebar() {
   const me = await requireMe();
-  const groups = visibleNavigation(permissionCodes(me));
+  const groups = visibleNavigation(permissionCodes(me), { isPartnerMember: me.partner != null });
   return (
     <nav className="flex flex-col gap-5 text-sm">
       {groups.map((group) => (
@@ -36,6 +36,7 @@ async function Sidebar() {
         </div>
       ))}
       <form action={signOut} className="border-t pt-4">
+        {me.partner && <div className="mb-1 truncate font-medium">{me.partner.legal_name}</div>}
         <div className="mb-2 truncate text-gray-600">{me.email}</div>
         <button className="text-slate-700 underline">Sign out</button>
       </form>

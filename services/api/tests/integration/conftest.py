@@ -1,5 +1,6 @@
 """Integration tests run against the local Supabase stack (`supabase start`) and Redis."""
 
+import functools
 import os
 import subprocess
 from collections.abc import AsyncIterator, Callable, Coroutine
@@ -15,18 +16,27 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 PASSWORD = "Password123!"
 
 
-def _publishable_key() -> str | None:
-    key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
-    if key:
-        return key
+@functools.cache
+def _status() -> dict[str, str]:
     try:
         out = subprocess.run(["npx", "supabase", "status", "-o", "env"], cwd=REPO_ROOT,
                              capture_output=True, text=True, timeout=60, check=True).stdout
     except (OSError, subprocess.SubprocessError):
-        return None
-    values = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
-    key = values.get("PUBLISHABLE_KEY") or values.get("ANON_KEY")
-    return key.strip('"') if key else None
+        return {}
+    return {k: v.strip('"') for k, v in (line.split("=", 1) for line in out.splitlines() if "=" in line)}
+
+
+def _publishable_key() -> str | None:
+    key = os.environ.get("SUPABASE_PUBLISHABLE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+    return key or _status().get("PUBLISHABLE_KEY") or _status().get("ANON_KEY")
+
+
+# Partner invitations and documents need the secret key; take it from the local stack if unset.
+if not os.environ.get("SUPABASE_SECRET_KEY") and get_settings().supabase_secret_key is None:
+    secret = _status().get("SECRET_KEY")
+    if secret:
+        os.environ["SUPABASE_SECRET_KEY"] = secret
+        get_settings.cache_clear()
 
 
 @pytest.fixture(scope="session")

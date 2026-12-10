@@ -5,3 +5,4 @@ import os
 os.environ.setdefault("JOBS_MODE", "inline")
 os.environ.setdefault("SMTP_ENABLED", "false")
 os.environ.setdefault("ENVIRONMENT", "test")
+os.environ.setdefault("PARTNER_APPLICATION_RATE_LIMIT", "1000")

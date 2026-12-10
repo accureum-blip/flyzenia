@@ -171,10 +171,42 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > - Saved travellers (table exists) are not yet used by the UI; guest checkout is not supported (sign-in required).
 > - Real PSP card entry (hosted fields / 3-D Secure) replaces the test-token selector.
 
-### Phase 2 — Partner management & tenant isolation (blueprint P1) (3–4 weeks)
+### Phase 2 — Partner management & tenant isolation (blueprint P1) (3–4 weeks) — ✅ built 10 Dec 2026
 - Migration 008. Partner application/invite, verification (documents in Storage), activation, suspension.
 - Organisations/branches/teams, partner users & invitations, role assignment, flat vs hierarchy toggle.
 - Permission-filtered `console` navigation; permission matrix doc.
+
+> Delivered:
+> - **Migration 008.** Partners (agency, corporate, wholesaler) with a DB-enforced lifecycle: applied →
+>   under_review → active ⇄ suspended, plus rejected and closed. Also: profiles (internal notes kept staff-only),
+>   settings, organisation/branches/teams, partner users, invitations, home branch/team assignments, single-parent
+>   partner hierarchy with cycle prevention, verification documents in a private Storage bucket, and the deferred
+>   partner foreign keys.
+> - **Permission checks.** `app.has_permission` now covers the hierarchy (a partner role covers its branches and
+>   teams; a branch role covers its teams). Partner-side roles count only while the partner and the membership
+>   are active, so suspension and deactivation take effect immediately.
+> - **API.** Public, rate-limited applications. Staff partner management: create, edit, settings, lifecycle
+>   transitions with readiness checks, document review, invitations, members and relationships. Partner portal:
+>   profile, documents (content type sniffed from the bytes, signed download links), branches/teams,
+>   colleagues/invitations.
+> - **Guards.** Roles must fit the partner type. An escalation guard applies to every grant, and role assignment
+>   is partner-aware.
+> - **Invitations.** Users are created through the Supabase Auth admin API. The branded email goes through our
+>   outbox, and the console exchanges the one-time token at `/auth/accept`.
+> - **Console.** Staff screens: partner list, new partner, partner detail. Partner screens: Company & onboarding,
+>   Branches & teams, Colleagues. Also a public `/apply` page and set-password. Navigation depends on audience.
+> - **Docs.** `docs/PERMISSIONS.md`.
+>
+> Known gaps / follow-ups:
+> - An email that already has a platform account (e.g. a B2C customer) cannot be invited to a partner; that needs
+>   an explicit account-linking flow.
+> - `require_mfa` is stored per partner but not yet enforced for partner users. Enforce it with the agent portal
+>   (Phase 3).
+> - The invitation token hash is stored in the outbox payload until delivery. Move it to a short-lived store or
+>   redact it after sending.
+> - Partner users cannot yet change each other's roles from the portal (staff can, via role assignments). Add a
+>   role editor with the user-management screens.
+> - Document virus scanning is still needed before production.
 
 ### Phase 3 — Agency portal & B2B bookings (blueprint P2) (3–4 weeks)
 - Agent portal: customer profiles, search with partner-scoped routing, quotes, booking, servicing.

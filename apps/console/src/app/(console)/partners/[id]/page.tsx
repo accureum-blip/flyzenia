@@ -1,0 +1,317 @@
+import type { Schemas } from "@flyzenia/web-core/server";
+import { newActionKey, serverApi } from "@flyzenia/web-core/server";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
+import { InviteForm } from "@/components/invite-form";
+import { AddressFields, Checklist, PartnerStatusBadge, ROLE_LABELS } from "@/components/partner-ui";
+import { when } from "@/lib/format";
+import {
+  addRelationship, removeRelationship, reviewDocument, staffInvitationAction, staffInvite, staffMemberStatus,
+  transition, updatePartner, updateSettings,
+} from "../actions";
+
+type Partner = Schemas["PartnerDetail"];
+
+// Lifecycle actions offered per status, with whether a reason is required.
+const ACTIONS: Record<string, { action: string; label: string; reason: boolean; tone: "primary" | "danger" | "plain" }[]> = {
+  applied: [
+    { action: "start_review", label: "Start review & invite owner", reason: false, tone: "primary" },
+    { action: "reject", label: "Reject", reason: true, tone: "danger" },
+  ],
+  under_review: [
+    { action: "activate", label: "Activate", reason: false, tone: "primary" },
+    { action: "reject", label: "Reject", reason: true, tone: "danger" },
+  ],
+  active: [
+    { action: "suspend", label: "Suspend", reason: true, tone: "danger" },
+    { action: "close", label: "Close account", reason: true, tone: "plain" },
+  ],
+  suspended: [
+    { action: "reinstate", label: "Reinstate", reason: false, tone: "primary" },
+    { action: "close", label: "Close account", reason: true, tone: "plain" },
+  ],
+};
+
+export default function PartnerPage({ params }: PageProps<"/partners/[id]">) {
+  return (
+    <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+      <PartnerDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function PartnerDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const api = await serverApi();
+  const { data: p, response } = await api.GET("/v1/admin/partners/{partner_id}", { params: { path: { partner_id: id } } });
+  if (response.status === 404) notFound();
+  if (!p) return <p className="text-sm text-red-600">You do not have access to partner accounts.</p>;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <Link href="/partners" className="text-sm text-sky-700 underline">← Partner accounts</Link>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold">{p.trading_name ?? p.legal_name}</h1>
+          <PartnerStatusBadge status={p.status} />
+        </div>
+        <p className="text-sm text-gray-600">
+          <span className="font-mono">{p.partner_code}</span> · {p.partner_type} · {p.legal_name} · {p.country} · {p.currency}
+          {" "}· via {p.created_via} · created {when(p.created_at)}
+          {p.approved_at && <> · approved {when(p.approved_at)}</>}
+        </p>
+        {p.status_reason && <p className="text-sm text-red-700">Reason: {p.status_reason}</p>}
+      </header>
+
+      <section className="grid grid-cols-[1fr_1fr] gap-8">
+        <div>
+          <h2 className="mb-2 font-semibold">Onboarding</h2>
+          <Checklist steps={p.onboarding} />
+        </div>
+        <div className="flex flex-col gap-3">
+          <h2 className="font-semibold">Lifecycle</h2>
+          {(ACTIONS[p.status] ?? []).map((a) => (
+            <ActionForm key={a.action} action={transition} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="partner_id" value={p.id} />
+              <input type="hidden" name="action" value={a.action} />
+              {a.reason && <input name="reason" required placeholder="Reason (sent to the partner)" className={`${inputClass} w-72`} />}
+              <Submit tone={a.tone}>{a.label}</Submit>
+            </ActionForm>
+          ))}
+          {!(p.status in ACTIONS) && <p className="text-sm text-gray-500">No further changes for a {p.status} partner.</p>}
+        </div>
+      </section>
+
+      <Documents p={p} />
+      <Members p={p} />
+      <ProfileForm p={p} />
+      <SettingsForm p={p} />
+      <Organisation p={p} />
+      <Relationships p={p} />
+      <p className="text-sm"><Link className="text-sky-700 underline" href={`/audit?resource_type=partner&resource_id=${p.id}`}>Audit history</Link></p>
+    </div>
+  );
+}
+
+function Documents({ p }: { p: Partner }) {
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold">Verification documents</h2>
+      {p.documents.length === 0 ? <p className="text-sm text-gray-500">Nothing uploaded yet.</p> : (
+        <table className="text-sm">
+          <thead><tr className="text-left text-gray-500"><th className="pr-4">Type</th><th className="pr-4">File</th><th className="pr-4">Uploaded</th><th className="pr-4">Status</th><th>Review</th></tr></thead>
+          <tbody>
+            {p.documents.map((d) => (
+              <tr key={d.id} className="border-t align-top">
+                <td className="py-1.5 pr-4">{d.doc_type.replaceAll("_", " ")}</td>
+                <td className="pr-4"><a className="text-sky-700 underline" href={`/documents/${d.id}?partner=${p.id}`} target="_blank" rel="noreferrer">{d.file_name}</a> <span className="text-gray-400">({Math.ceil(d.size_bytes / 1024)} KB)</span></td>
+                <td className="pr-4 text-gray-500">{when(d.created_at)}</td>
+                <td className="pr-4">{d.status}{d.review_note && <div className="text-xs text-gray-500">{d.review_note}</div>}</td>
+                <td>
+                  <ActionForm action={reviewDocument} className="flex items-center gap-2">
+                    <input type="hidden" name="partner_id" value={p.id} />
+                    <input type="hidden" name="document_id" value={d.id} />
+                    <input name="note" placeholder="Note (required to reject)" className={`${inputClass} w-56`} />
+                    <button name="status" value="approved" className="rounded border px-2 py-1 text-xs">Approve</button>
+                    <button name="status" value="rejected" className="rounded border border-red-300 px-2 py-1 text-xs text-red-700">Reject</button>
+                  </ActionForm>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function Members({ p }: { p: Partner }) {
+  const pending = p.invitations.filter((i) => i.status === "pending");
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-semibold">Users</h2>
+      <table className="text-sm">
+        <thead><tr className="text-left text-gray-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Roles</th><th className="pr-4">Status</th><th /></tr></thead>
+        <tbody>
+          {p.members.map((m) => (
+            <tr key={m.user_id} className="border-t">
+              <td className="py-1.5 pr-4">{m.full_name ?? "—"}{m.job_title && <span className="text-gray-500"> · {m.job_title}</span>}</td>
+              <td className="pr-4">{m.email}</td>
+              <td className="pr-4">{m.roles.map((r) => `${ROLE_LABELS[r.role_code] ?? r.role_code}${r.scope_type !== "partner" ? ` @ ${r.scope_name}` : ""}`).join(", ")}</td>
+              <td className="pr-4">{m.status}</td>
+              <td>
+                {m.status !== "invited" && (
+                  <ActionForm action={staffMemberStatus}>
+                    <input type="hidden" name="partner_id" value={p.id} />
+                    <input type="hidden" name="user_id" value={m.user_id} />
+                    <input type="hidden" name="op" value={m.status === "active" ? "deactivate" : "reactivate"} />
+                    <Submit tone="plain">{m.status === "active" ? "Deactivate" : "Reactivate"}</Submit>
+                  </ActionForm>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {pending.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-sm font-medium">Pending invitations</h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {pending.map((i) => (
+              <li key={i.id} className="flex items-center gap-3">
+                <span>{i.email} — {ROLE_LABELS[i.role_code] ?? i.role_code}, sent {when(i.created_at)}</span>
+                {(["resend", "revoke"] as const).map((op) => (
+                  <ActionForm key={op} action={staffInvitationAction} className="flex items-center gap-2">
+                    <input type="hidden" name="partner_id" value={p.id} />
+                    <input type="hidden" name="invitation_id" value={i.id} />
+                    <input type="hidden" name="op" value={op} />
+                    <Submit tone="plain">{op === "resend" ? "Resend" : "Revoke"}</Submit>
+                  </ActionForm>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!["rejected", "closed"].includes(p.status) && (
+        <Suspense>
+          <StaffInvite p={p} />
+        </Suspense>
+      )}
+    </section>
+  );
+}
+
+async function StaffInvite({ p }: { p: Partner }) {
+  return (
+    <details>
+      <summary className="cursor-pointer text-sm text-sky-700">Invite a user</summary>
+      <div className="mt-3">
+        <InviteForm action={staffInvite} partnerType={p.partner_type} branches={p.branches} actionKey={newActionKey()} partnerId={p.id} />
+      </div>
+    </details>
+  );
+}
+
+function ProfileForm({ p }: { p: Partner }) {
+  const pr = p.profile;
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold">Profile & agreement</h2>
+      <ActionForm action={updatePartner} className="grid max-w-4xl grid-cols-3 gap-3">
+        <input type="hidden" name="partner_id" value={p.id} />
+        <Field label="Legal name"><input name="legal_name" defaultValue={p.legal_name} className={inputClass} /></Field>
+        <Field label="Trading name"><input name="trading_name" defaultValue={p.trading_name ?? ""} className={inputClass} /></Field>
+        <Field label="Website"><input name="website" defaultValue={pr.website ?? ""} className={inputClass} /></Field>
+        <Field label="Contact name"><input name="contact_name" defaultValue={pr.contact_name} className={inputClass} /></Field>
+        <Field label="Contact email"><input name="contact_email" type="email" defaultValue={pr.contact_email} className={inputClass} /></Field>
+        <Field label="Contact phone"><input name="contact_phone" defaultValue={pr.contact_phone ?? ""} className={inputClass} /></Field>
+        <Field label="Registration no."><input name="registration_number" defaultValue={pr.registration_number ?? ""} className={inputClass} /></Field>
+        <Field label="Tax id"><input name="tax_id" defaultValue={pr.tax_id ?? ""} className={inputClass} /></Field>
+        <Field label="IATA number"><input name="iata_number" defaultValue={pr.iata_number ?? ""} className={inputClass} /></Field>
+        <AddressFields value={pr.address} />
+        <Field label="Agreement reference"><input name="agreement_reference" defaultValue={pr.agreement_reference ?? ""} className={inputClass} /></Field>
+        <Field label="Agreement signed"><input name="agreement_signed_at" type="date" defaultValue={pr.agreement_signed_at ?? ""} className={inputClass} /></Field>
+        <Field label="Risk rating">
+          <select name="risk_rating" defaultValue={pr.risk_rating ?? ""} className={inputClass}>
+            <option value="">—</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+          </select>
+        </Field>
+        <div className="col-span-3">
+          <Field label="Internal notes (never shown to the partner)"><textarea name="notes" rows={3} defaultValue={pr.notes ?? ""} className={inputClass} /></Field>
+        </div>
+        <div><Submit>Save profile</Submit></div>
+      </ActionForm>
+    </section>
+  );
+}
+
+function SettingsForm({ p }: { p: Partner }) {
+  const s = p.settings;
+  const check = (name: string, label: string, on: boolean) => (
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" name={name} defaultChecked={on} /> {label}</label>
+  );
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold">Settings</h2>
+      <ActionForm action={updateSettings} className="grid max-w-3xl grid-cols-2 gap-3">
+        <input type="hidden" name="partner_id" value={p.id} />
+        {check("branches_enabled", "Branches enabled", s.branches_enabled)}
+        {check("teams_enabled", "Teams enabled (needs branches)", s.teams_enabled)}
+        {check("hierarchy_enabled", "May have downstream partners", s.hierarchy_enabled)}
+        {check("require_mfa", "Require MFA for its users", s.require_mfa)}
+        <fieldset className="col-span-2 flex flex-wrap gap-4 text-sm">
+          <legend className="mb-1 text-gray-600">Payment methods</legend>
+          {["customer_payment", "wallet", "credit", "invoice"].map((m) => (
+            <label key={m} className="flex items-center gap-2">
+              <input type="checkbox" name="payment_methods" value={m} defaultChecked={s.payment_methods.includes(m)} /> {m.replace("_", " ")}
+            </label>
+          ))}
+        </fieldset>
+        <Field label="Max booking amount"><input name="max_booking_amount" type="number" step="0.01" min="0" defaultValue={s.max_booking_amount ?? ""} className={inputClass} /></Field>
+        <Field label="Daily booking limit"><input name="daily_booking_limit" type="number" min="1" defaultValue={s.daily_booking_limit ?? ""} className={inputClass} /></Field>
+        <div><Submit>Save settings</Submit></div>
+      </ActionForm>
+    </section>
+  );
+}
+
+function Organisation({ p }: { p: Partner }) {
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold">Branches & teams</h2>
+      {p.branches.length === 0 ? <p className="text-sm text-gray-500">None. The partner manages these from its own console once branches are enabled.</p> : (
+        <ul className="flex flex-col gap-1 text-sm">
+          {p.branches.map((b) => (
+            <li key={b.id}>
+              <span className="font-medium">{b.name}</span>{b.code && <span className="text-gray-500"> ({b.code})</span>}
+              {b.status !== "active" && <span className="text-gray-500"> · {b.status}</span>}
+              {b.teams.length > 0 && <span className="text-gray-600"> — {b.teams.map((t) => t.name + (t.status !== "active" ? " (closed)" : "")).join(", ")}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Relationships({ p }: { p: Partner }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="font-semibold">Hierarchy</h2>
+      {p.relationships.length === 0 ? <p className="text-sm text-gray-500">No parent or downstream partners.</p> : (
+        <ul className="flex flex-col gap-1 text-sm">
+          {p.relationships.map((r) => (
+            <li key={r.id} className="flex items-center gap-3">
+              {r.parent_partner_id === p.id
+                ? <span>Parent of <Link className="text-sky-700 underline" href={`/partners/${r.child_partner_id}`}>{r.child_name}</Link> ({r.relationship_type.replace("_", " ")})</span>
+                : <span>Child of <Link className="text-sky-700 underline" href={`/partners/${r.parent_partner_id}`}>{r.parent_name}</Link> ({r.relationship_type.replace("_", " ")})</span>}
+              {r.parent_partner_id === p.id && (
+                <ActionForm action={removeRelationship}>
+                  <input type="hidden" name="partner_id" value={p.id} />
+                  <input type="hidden" name="relationship_id" value={r.id} />
+                  <Submit tone="plain">Detach</Submit>
+                </ActionForm>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {p.settings.hierarchy_enabled && (
+        <ActionForm action={addRelationship} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="partner_id" value={p.id} />
+          <Field label="Downstream partner id"><input name="child_partner_id" required className={`${inputClass} w-80 font-mono`} /></Field>
+          <Field label="As">
+            <select name="relationship_type" className={inputClass}>
+              <option value="sub_agent">Sub-agent</option><option value="sub_reseller">Sub-reseller</option>
+              <option value="corporate_client">Corporate client</option>
+            </select>
+          </Field>
+          <Submit>Attach</Submit>
+        </ActionForm>
+      )}
+    </section>
+  );
+}

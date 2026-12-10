@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { requireMe } from "@/lib/session";
 
@@ -16,10 +17,17 @@ async function Overview() {
   const me = await requireMe();
   return (
     <>
+      {me.partner && me.partner.status !== "active" && (
+        <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+          {me.partner.legal_name} is <strong>{me.partner.status.replaceAll("_", " ")}</strong>.{" "}
+          <Link href="/company" className="text-sky-700 underline">See your onboarding checklist</Link>
+        </p>
+      )}
       <dl className="grid max-w-xl grid-cols-[10rem_1fr] gap-y-2 text-sm">
         <dt className="text-gray-500">Signed in as</dt><dd>{me.full_name ?? me.email}</dd>
         <dt className="text-gray-500">Account type</dt><dd>{me.actor_type}</dd>
         <dt className="text-gray-500">Tenant</dt><dd>{me.tenant_code}</dd>
+        {me.partner && <><dt className="text-gray-500">Partner</dt><dd>{me.partner.legal_name} ({me.partner.partner_code})</dd></>}
         <dt className="text-gray-500">MFA</dt><dd>{me.mfa_verified ? "verified" : "not verified"}</dd>
       </dl>
       <section>

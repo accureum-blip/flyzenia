@@ -15,6 +15,9 @@ from app.modules.bookings.router import admin_router as admin_bookings_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
+from app.modules.partners.router import admin_router as partners_admin_router
+from app.modules.partners.router import portal_router as partner_portal_router
+from app.modules.partners.router import public_router as partner_public_router
 from app.modules.providers.router import router as providers_router
 from app.modules.search.router import router as search_router
 from app.modules.tenants.router import router as tenants_router
@@ -56,7 +59,8 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
 
     for router in (health_router, identity_router, tenants_router, search_router, bookings_router,
-                   admin_router, admin_bookings_router, providers_router):
+                   admin_router, admin_bookings_router, providers_router, partner_public_router, partners_admin_router,
+                   partner_portal_router):
         app.include_router(router)
     return app
 

@@ -1,0 +1,99 @@
+# Roles and permissions
+
+This matrix lists the system roles (blueprint §6). It was generated from the database seed in migrations 002 and
+008, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
+the API and RLS policies both call it.
+
+## How a permission applies
+
+- A role is assigned at a **scope**: `platform`, `tenant` (a white-label brand), `partner`, `branch` or `team`.
+- **Platform** roles apply everywhere. **Tenant** roles apply inside that brand.
+- **Partner-side** roles (partner, branch and team scope) count only while the partner is `active` and the user's
+  membership is `active`. Suspending a partner or deactivating a user removes access immediately, because tokens
+  carry no permissions.
+- Hierarchy: a partner-scope role also covers that partner's branches and teams. A branch-scope role also covers
+  that branch's teams.
+- Roles must fit the partner type:
+  - agency: owner, admin, branch/team manager, travel agent, finance user.
+  - corporate: owner, admin, corporate travel manager/approver/traveller, finance user.
+  - wholesaler: owner, admin, reseller admin/agent, branch/team manager, finance user.
+- **Escalation guard:** a user can grant a role only if they hold every permission in it at that scope. Platform
+  staff who hold `roles.assign` platform-wide (super admin, B2B manager) may assign partner-side roles.
+- **Onboarding exception:** while a partner is `under_review`, its active owner/admin may edit the company profile
+  and upload documents, even though their roles are not in force yet.
+
+## Internal and white-label roles
+
+| Permission | `super_admin`<br>(platform) | `operations_admin`<br>(platform) | `b2b_manager`<br>(platform) | `finance_admin`<br>(platform) | `supplier_manager`<br>(platform) | `marketing_admin`<br>(platform) | `support_agent`<br>(platform) | `reporting_analyst`<br>(platform) | `compliance_audit`<br>(platform) | `tenant_admin`<br>(tenant) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `api_clients.manage` | ● |  |  |  |  |  |  |  |  |  |
+| `audit.read` | ● |  |  |  |  |  |  |  | ● | ● |
+| `organisation.manage` | ● |  | ● |  |  |  |  |  |  |  |
+| `partners.approve` | ● |  | ● |  |  |  |  |  |  |  |
+| `partners.manage` | ● |  | ● |  |  |  |  |  |  |  |
+| `partners.read` | ● |  | ● | ● |  |  |  |  | ● |  |
+| `resellers.manage` | ● |  | ● |  |  |  |  |  |  |  |
+| `bookings.amend` | ● | ● |  |  |  |  |  |  |  |  |
+| `bookings.cancel` | ● | ● |  |  |  |  |  |  |  |  |
+| `bookings.create` | ● |  |  |  |  |  |  |  |  |  |
+| `bookings.read` | ● | ● |  | ● |  |  | ● |  | ● | ● |
+| `bookings.ticket` | ● | ● |  |  |  |  |  |  |  |  |
+| `search.execute` | ● | ● |  |  |  |  |  |  |  |  |
+| `pricing.manage` | ● |  | ● |  |  |  |  |  |  |  |
+| `pricing.read` | ● |  | ● |  |  |  |  |  |  | ● |
+| `corporate.approve` | ● |  |  |  |  |  |  |  |  |  |
+| `corporate.book_self` | ● |  |  |  |  |  |  |  |  |  |
+| `corporate.policies_manage` | ● |  |  |  |  |  |  |  |  |  |
+| `customers.manage` | ● |  |  |  |  |  |  |  |  |  |
+| `customers.read` | ● | ● |  |  |  |  | ● |  |  | ● |
+| `credit.manage` | ● |  |  | ● |  |  |  |  |  |  |
+| `credit.read` | ● |  | ● | ● |  |  |  |  |  |  |
+| `finance.reconcile` | ● |  |  | ● |  |  |  |  |  |  |
+| `invoices.manage` | ● |  |  | ● |  |  |  |  |  |  |
+| `invoices.read` | ● |  |  | ● |  |  |  |  |  |  |
+| `payments.read` | ● | ● |  | ● |  |  |  |  |  |  |
+| `refunds.issue` | ● |  |  | ● |  |  |  |  |  |  |
+| `wallet.manage` | ● |  |  | ● |  |  |  |  |  |  |
+| `wallet.read` | ● |  | ● | ● |  |  |  |  |  |  |
+| `marketing.manage` | ● |  |  |  |  | ● |  |  |  |  |
+| `reports.read` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● |
+| `providers.manage` | ● |  |  |  | ● |  |  |  |  |  |
+| `providers.read` | ● | ● |  |  | ● |  |  |  |  |  |
+| `support.manage` | ● | ● |  |  |  |  | ● |  |  |  |
+| `support.read` | ● | ● |  |  |  |  | ● |  |  |  |
+| `platform.settings_manage` | ● |  |  |  |  |  |  |  |  |  |
+| `tenants.manage` | ● |  |  |  |  |  |  |  |  |  |
+| `tenants.read` | ● |  |  |  |  |  |  |  |  |  |
+| `whitelabel.manage` | ● |  |  |  |  |  |  |  |  | ● |
+| `roles.assign` | ● |  | ● |  |  |  |  |  |  | ● |
+| `users.manage` | ● |  | ● |  |  |  |  |  |  | ● |
+| `users.read` | ● |  | ● |  |  |  |  |  | ● | ● |
+
+## Partner and corporate roles
+
+| Permission | `partner_owner`<br>(partner) | `partner_admin`<br>(partner) | `branch_manager`<br>(branch) | `team_manager`<br>(team) | `travel_agent`<br>(partner) | `corporate_travel_manager`<br>(partner) | `corporate_approver`<br>(partner) | `corporate_traveller`<br>(partner) | `reseller_admin`<br>(partner) | `reseller_agent`<br>(partner) | `partner_finance_user`<br>(partner) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `organisation.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `resellers.manage` | ● |  |  |  |  |  |  |  | ● |  |  |
+| `bookings.amend` | ● | ● | ● | ● |  |  |  |  |  |  |  |
+| `bookings.cancel` | ● | ● | ● |  |  | ● |  |  | ● |  |  |
+| `bookings.create` | ● | ● | ● | ● | ● | ● |  |  | ● | ● |  |
+| `bookings.read` | ● | ● | ● | ● | ● | ● | ● |  | ● | ● |  |
+| `search.execute` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● |  |
+| `pricing.manage` | ● |  |  |  |  |  |  |  | ● |  |  |
+| `pricing.read` | ● | ● |  |  |  |  |  |  | ● |  |  |
+| `corporate.approve` | ● |  |  |  |  | ● | ● |  |  |  |  |
+| `corporate.book_self` |  |  |  |  |  |  |  | ● |  |  |  |
+| `corporate.policies_manage` | ● |  |  |  |  | ● |  |  |  |  |  |
+| `customers.manage` | ● | ● | ● | ● | ● |  |  |  | ● | ● |  |
+| `customers.read` | ● | ● | ● | ● | ● |  |  |  | ● | ● |  |
+| `credit.read` | ● |  |  |  |  |  |  |  | ● |  | ● |
+| `invoices.read` | ● |  |  |  |  | ● |  |  | ● |  | ● |
+| `payments.read` |  |  |  |  |  |  |  |  |  |  | ● |
+| `wallet.read` | ● |  |  |  |  |  |  |  | ● |  | ● |
+| `reports.read` | ● | ● | ● | ● |  | ● |  |  | ● |  |  |
+| `support.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `support.read` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `roles.assign` | ● | ● |  |  |  |  |  |  | ● |  |  |
+| `users.manage` | ● | ● |  |  |  | ● |  |  | ● |  |  |
+| `users.read` | ● | ● | ● | ● |  | ● |  |  | ● |  |  |

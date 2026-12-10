@@ -28,6 +28,24 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                        "Your card was not charged.\n\nReason: {reason}"),
     "booking_cancelled": ("Booking {reference} cancelled",
                           "Hi {name},\n\nBooking {reference} is cancelled. Refund: {refund} {currency}."),
+    "partner_application_received": ("We received your partner application",
+                                     "Hi {name},\n\nThank you for applying to partner with Flyzenia as {legal_name}. "
+                                     "Our team will review your application and contact you shortly."),
+    "partner_invitation": ("You're invited to join {partner} on Flyzenia",
+                           "Hi {name},\n\n{inviter} has invited you to join {partner} on Flyzenia as {role}.\n\n"
+                           "Accept the invitation and set your password:\n{link}\n\n"
+                           "The link works once and expires in 24 hours."),
+    "partner_activated": ("{partner} is active on Flyzenia",
+                          "Hi {name},\n\nYour partner account {partner_code} is approved and active. "
+                          "Sign in to get started: {link}"),
+    "partner_rejected": ("Your Flyzenia partner application",
+                         "Hi {name},\n\nWe are unable to approve the partner application for {partner} at this time."
+                         "\n\nReason: {reason}"),
+    "partner_suspended": ("{partner} has been suspended",
+                          "Hi {name},\n\nYour partner account {partner_code} is suspended and its users cannot "
+                          "book until it is reinstated.\n\nReason: {reason}\n\nPlease contact support."),
+    "partner_closed": ("{partner} has been closed",
+                       "Hi {name},\n\nYour partner account {partner_code} is closed.\n\nReason: {reason}"),
 }
 
 

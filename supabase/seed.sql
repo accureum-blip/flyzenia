@@ -74,3 +74,68 @@ insert into public.fx_rates (base, quote, rate, source) values
   ('GBP', 'USD', 1.2660000000, 'dev-static'),
   ('USD', 'INR', 84.0000000000, 'dev-static'),
   ('INR', 'USD', 0.0119000000, 'dev-static');
+
+-- -----------------------------------------------------------------------------
+-- Phase 2: B2B partners (dev values)
+-- -----------------------------------------------------------------------------
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000006', 'b2b@flyzenia.local',      'B2B Manager');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000007', 'owner@skyline.local',     'Sky Owner');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000008', 'agent@skyline.local',     'Sky Agent');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000009', 'branchmgr@skyline.local', 'Sky Branch Manager');
+
+update public.user_profiles set actor_type = 'platform_staff' where id = '10000000-0000-0000-0000-000000000006';
+
+-- Active agency with branches and teams enabled
+insert into public.b2b_partners (id, partner_code, partner_type, legal_name, trading_name, status, currency, country,
+                                 created_via, approved_at, approved_by)
+values ('30000000-0000-0000-0000-000000000001', 'AG10000', 'agency', 'Skyline Travel Ltd', 'Skyline Travel', 'active',
+        'GBP', 'GB', 'invitation', now(), '10000000-0000-0000-0000-000000000006');
+insert into public.b2b_partner_profiles (partner_id, contact_name, contact_email, address, registration_number,
+                                         agreement_reference, agreement_signed_at, risk_rating)
+values ('30000000-0000-0000-0000-000000000001', 'Sky Owner', 'owner@skyline.local',
+        '{"line1":"1 Station Road","city":"London","postal_code":"N1 1AA","country":"GB"}', '09876543',
+        'AGR-2026-001', current_date, 'low');
+insert into public.b2b_partner_settings (partner_id, branches_enabled, teams_enabled, payment_methods)
+values ('30000000-0000-0000-0000-000000000001', true, true, array['customer_payment']);
+insert into public.b2b_organisations (id, partner_id, name)
+values ('30000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-000000000001', 'Skyline Travel');
+insert into public.b2b_branches (id, organisation_id, partner_id, name, code)
+values ('30000000-0000-0000-0000-0000000000b1', '30000000-0000-0000-0000-0000000000a1',
+        '30000000-0000-0000-0000-000000000001', 'London HQ', 'LON');
+insert into public.b2b_teams (id, branch_id, partner_id, name)
+values ('30000000-0000-0000-0000-0000000000c1', '30000000-0000-0000-0000-0000000000b1',
+        '30000000-0000-0000-0000-000000000001', 'Leisure');
+insert into public.partner_documents (partner_id, doc_type, storage_path, file_name, content_type, size_bytes, status,
+                                      reviewed_by, reviewed_at)
+values ('30000000-0000-0000-0000-000000000001', 'business_registration', 'seed/skyline/registration.pdf',
+        'registration.pdf', 'application/pdf', 1024, 'approved', '10000000-0000-0000-0000-000000000006', now());
+
+update public.user_profiles set actor_type = 'partner_user', partner_id = '30000000-0000-0000-0000-000000000001'
+ where id in ('10000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000008',
+              '10000000-0000-0000-0000-000000000009');
+insert into public.b2b_partner_users (partner_id, user_id, job_title, status, activated_at) values
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000007', 'Managing Director', 'active', now()),
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000008', 'Travel Consultant', 'active', now()),
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000009', 'Branch Manager', 'active', now());
+insert into public.b2b_user_assignments (user_id, branch_id, team_id) values
+  ('10000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-0000000000b1', '30000000-0000-0000-0000-0000000000c1'),
+  ('10000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-0000000000b1', null);
+
+insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id)
+select x.user_id, r.id, x.scope::public.scope_type, x.scope_id
+from (values
+  ('10000000-0000-0000-0000-000000000006'::uuid, 'b2b_manager',    'platform', null::uuid),
+  ('10000000-0000-0000-0000-000000000007'::uuid, 'partner_owner',  'partner',  '30000000-0000-0000-0000-000000000001'::uuid),
+  ('10000000-0000-0000-0000-000000000008'::uuid, 'travel_agent',   'partner',  '30000000-0000-0000-0000-000000000001'::uuid),
+  ('10000000-0000-0000-0000-000000000009'::uuid, 'branch_manager', 'branch',   '30000000-0000-0000-0000-0000000000b1'::uuid)
+) as x(user_id, role_code, scope, scope_id)
+join public.roles r on r.code = x.role_code and r.tenant_id is null;
+
+-- An open application waiting for review
+insert into public.b2b_partners (id, partner_type, legal_name, country, currency, created_via)
+values ('30000000-0000-0000-0000-000000000002', 'corporate', 'Bluebird Engineering plc', 'GB', 'GBP', 'application');
+insert into public.b2b_partner_profiles (partner_id, contact_name, contact_email, notes)
+values ('30000000-0000-0000-0000-000000000002', 'Travel Desk', 'travel@bluebird.example',
+        'Applicant message: about 40 trips a month, mostly UK domestic and Europe.');
+insert into public.b2b_partner_settings (partner_id) values ('30000000-0000-0000-0000-000000000002');
+insert into public.b2b_organisations (partner_id, name) values ('30000000-0000-0000-0000-000000000002', 'Bluebird Engineering');

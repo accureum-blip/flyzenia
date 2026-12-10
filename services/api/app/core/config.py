@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     supabase_jwt_secret: SecretStr | None = None
     jwt_audience: str = "authenticated"
     jwt_issuer: str | None = None  # defaults to <supabase_url>/auth/v1
+    # Secret (service role) key: GoTrue admin API (partner invitations) and Storage (partner documents).
+    supabase_secret_key: SecretStr | None = None
+
+    # Where invitation links point (the console app).
+    console_url: str = "http://localhost:3001"
+    # Public partner applications per client IP per hour.
+    partner_application_rate_limit: int = 5
 
     # Privileged (platform staff) routes require an MFA-verified session (aal2).
     require_mfa_for_staff: bool = False

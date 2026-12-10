@@ -311,10 +311,514 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply to become a B2B partner (anonymous, rate limited) */
+        post: operations["apply_v1_partner_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List partners */
+        get: operations["list_partners_v1_admin_partners_get"];
+        put?: never;
+        /** Create a partner (optionally inviting its owner at once) */
+        post: operations["create_partner_v1_admin_partners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner detail */
+        get: operations["get_partner_v1_admin_partners__partner_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit partner and profile fields */
+        patch: operations["update_partner_v1_admin_partners__partner_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace partner settings */
+        put: operations["put_settings_v1_admin_partners__partner_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lifecycle: start_review, activate, reject, suspend, reinstate, close */
+        post: operations["transition_v1_admin_partners__partner_id__transitions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/documents/{document_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a verification document */
+        post: operations["review_document_v1_admin_partners__partner_id__documents__document_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/documents/{document_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived download link for a document */
+        get: operations["admin_download_v1_admin_partners__partner_id__documents__document_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a downstream partner (sub-agent, sub-reseller, corporate client) */
+        post: operations["add_relationship_v1_admin_partners__partner_id__relationships_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/relationships/{relationship_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Detach a downstream partner */
+        delete: operations["remove_relationship_v1_admin_partners__partner_id__relationships__relationship_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite a user to the partner (staff) */
+        post: operations["admin_invite_v1_admin_partners__partner_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/invitations/{invitation_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a fresh invitation link */
+        post: operations["admin_resend_v1_admin_partners__partner_id__invitations__invitation_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/invitations/{invitation_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a pending invitation */
+        post: operations["admin_revoke_v1_admin_partners__partner_id__invitations__invitation_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/members/{user_id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate or reactivate a partner user (staff) */
+        post: operations["admin_member_status_v1_admin_partners__partner_id__members__user_id___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My partner account, roles and onboarding checklist */
+        get: operations["get_my_partner_v1_partner_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept my pending invitation */
+        post: operations["accept_invitation_v1_partner_invitations_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update my company profile */
+        patch: operations["update_profile_v1_partner_profile_patch"];
+        trace?: never;
+    };
+    "/v1/partner/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My verification documents */
+        get: operations["list_documents_v1_partner_documents_get"];
+        put?: never;
+        /** Upload a verification document (PDF, PNG or JPEG, up to 10 MB) */
+        post: operations["upload_document_v1_partner_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/documents/{document_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived download link for one of my documents */
+        get: operations["my_download_v1_partner_documents__document_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/organisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My branches and teams */
+        get: operations["get_organisation_v1_partner_organisation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a branch */
+        post: operations["create_branch_v1_partner_branches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/branches/{branch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit or close a branch */
+        patch: operations["update_branch_v1_partner_branches__branch_id__patch"];
+        trace?: never;
+    };
+    "/v1/partner/branches/{branch_id}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a team in a branch */
+        post: operations["create_team_v1_partner_branches__branch_id__teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit or close a team */
+        patch: operations["update_team_v1_partner_teams__team_id__patch"];
+        trace?: never;
+    };
+    "/v1/partner/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Users of my partner account */
+        get: operations["list_users_v1_partner_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invitations sent by my partner */
+        get: operations["list_invitations_v1_partner_invitations_get"];
+        put?: never;
+        /** Invite a colleague */
+        post: operations["invite_v1_partner_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invitations/{invitation_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a fresh invitation link */
+        post: operations["resend_v1_partner_invitations__invitation_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invitations/{invitation_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke a pending invitation */
+        post: operations["revoke_v1_partner_invitations__invitation_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/users/{user_id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate or reactivate a colleague */
+        post: operations["member_status_v1_partner_users__user_id___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Address */
+        Address: {
+            /** Line1 */
+            line1?: string | null;
+            /** Line2 */
+            line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** Region */
+            region?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** Country */
+            country?: string | null;
+        };
+        /** ApplicationReceipt */
+        ApplicationReceipt: {
+            /**
+             * Status
+             * @default received
+             * @constant
+             */
+            status: "received";
+        };
         /** AuditLogEntry */
         AuditLogEntry: {
             /** Id */
@@ -346,6 +850,19 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+        };
+        /** Body_upload_document_v1_partner_documents_post */
+        Body_upload_document_v1_partner_documents_post: {
+            /**
+             * Doc Type
+             * @enum {string}
+             */
+            doc_type: "business_registration" | "tax_certificate" | "iata_certificate" | "agreement" | "id_proof" | "other";
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** BookingCreate */
         BookingCreate: {
@@ -466,6 +983,41 @@ export interface components {
              */
             created_at: string;
         };
+        /** Branch */
+        Branch: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string | null;
+            address: components["schemas"]["Address"];
+            /** Status */
+            status: string;
+            /** Teams */
+            teams: components["schemas"]["Team"][];
+        };
+        /** BranchCreate */
+        BranchCreate: {
+            /** Name */
+            name: string;
+            /** Code */
+            code?: string | null;
+            address?: components["schemas"]["Address"];
+        };
+        /** BranchUpdate */
+        BranchUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Code */
+            code?: string | null;
+            address?: components["schemas"]["Address"] | null;
+            /** Status */
+            status?: ("active" | "closed") | null;
+        };
         /** CancelRequest */
         CancelRequest: {
             /** Reason */
@@ -501,6 +1053,56 @@ export interface components {
             email: string;
             /** Phone */
             phone?: string | null;
+        };
+        /** Document */
+        Document: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Doc Type
+             * @enum {string}
+             */
+            doc_type: "business_registration" | "tax_certificate" | "iata_certificate" | "agreement" | "id_proof" | "other";
+            /** File Name */
+            file_name: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /** Review Note */
+            review_note: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DocumentReview */
+        DocumentReview: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "approved" | "rejected";
+            /** Note */
+            note?: string | null;
+        };
+        /** DownloadLink */
+        DownloadLink: {
+            /** Url */
+            url: string;
+            /** Expires In */
+            expires_in: number;
         };
         /** FareTermsOut */
         FareTermsOut: {
@@ -589,6 +1191,70 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** Invitation */
+        Invitation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Email */
+            email: string;
+            /** Role Code */
+            role_code: string;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "partner" | "branch" | "team";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "revoked";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Accepted At */
+            accepted_at: string | null;
+        };
+        /** InvitationCreate */
+        InvitationCreate: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Job Title */
+            job_title?: string | null;
+            /** Role Code */
+            role_code: string;
+            /**
+             * Scope Type
+             * @default partner
+             * @enum {string}
+             */
+            scope_type: "partner" | "branch" | "team";
+            /**
+             * Scope Id
+             * @description Branch or team id; omit for partner scope
+             */
+            scope_id?: string | null;
+        };
         /** ItemOut */
         ItemOut: {
             /** Sequence */
@@ -659,6 +1325,138 @@ export interface components {
             mfa_verified: boolean;
             /** Permissions */
             permissions: components["schemas"]["PermissionGrant"][];
+            partner?: components["schemas"]["MePartner"] | null;
+        };
+        /** MePartner */
+        MePartner: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Legal Name */
+            legal_name: string;
+            /** Partner Type */
+            partner_type: string;
+            /** Status */
+            status: string;
+            /** Membership Status */
+            membership_status: string;
+        };
+        /** Member */
+        Member: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Job Title */
+            job_title: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "active" | "deactivated";
+            /**
+             * Invited At
+             * Format: date-time
+             */
+            invited_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Roles */
+            roles: components["schemas"]["MemberRole"][];
+        };
+        /** MemberRole */
+        MemberRole: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Role Code */
+            role_code: string;
+            /** Role Name */
+            role_name: string;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "partner" | "branch" | "team";
+            /**
+             * Scope Id
+             * Format: uuid
+             */
+            scope_id: string;
+            /** Scope Name */
+            scope_name: string | null;
+        };
+        /**
+         * MyPartner
+         * @description The caller's own partner, as the partner sees it (no internal notes or risk rating).
+         */
+        MyPartner: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Partner Code */
+            partner_code: string;
+            /**
+             * Partner Type
+             * @enum {string}
+             */
+            partner_type: "agency" | "corporate" | "wholesaler";
+            /** Legal Name */
+            legal_name: string;
+            /** Trading Name */
+            trading_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applied" | "under_review" | "active" | "suspended" | "rejected" | "closed";
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Created Via */
+            created_via: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Parent Partner Id */
+            parent_partner_id?: string | null;
+            /** Status Reason */
+            status_reason: string | null;
+            profile: components["schemas"]["PartnerProfile"];
+            settings: components["schemas"]["PartnerSettings"];
+            /**
+             * Membership Status
+             * @enum {string}
+             */
+            membership_status: "invited" | "active" | "deactivated";
+            /** My Roles */
+            my_roles: components["schemas"]["MemberRole"][];
+            /** Onboarding */
+            onboarding: components["schemas"]["OnboardingStep"][];
+            /** Can Manage Profile */
+            can_manage_profile: boolean;
+            /** Can Manage Organisation */
+            can_manage_organisation: boolean;
+            /** Can Manage Users */
+            can_manage_users: boolean;
         };
         /** OfferOut */
         OfferOut: {
@@ -682,6 +1480,332 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** OnboardingStep */
+        OnboardingStep: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Done */
+            done: boolean;
+        };
+        /**
+         * PartnerApplication
+         * @description Public application form (blueprint §8.1 step 1).
+         */
+        PartnerApplication: {
+            /**
+             * Partner Type
+             * @enum {string}
+             */
+            partner_type: "agency" | "corporate" | "wholesaler";
+            /** Legal Name */
+            legal_name: string;
+            /** Trading Name */
+            trading_name?: string | null;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Contact Name */
+            contact_name: string;
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Website */
+            website?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Iata Number */
+            iata_number?: string | null;
+            address?: components["schemas"]["Address"];
+            /** Message */
+            message?: string | null;
+        };
+        /**
+         * PartnerCreate
+         * @description Staff-created partner. With invite_owner the contact is invited at once and review starts.
+         */
+        PartnerCreate: {
+            /**
+             * Partner Type
+             * @enum {string}
+             */
+            partner_type: "agency" | "corporate" | "wholesaler";
+            /** Legal Name */
+            legal_name: string;
+            /** Trading Name */
+            trading_name?: string | null;
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Contact Name */
+            contact_name: string;
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Website */
+            website?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Iata Number */
+            iata_number?: string | null;
+            address?: components["schemas"]["Address"];
+            /** Message */
+            message?: string | null;
+            /**
+             * Invite Owner
+             * @default true
+             */
+            invite_owner: boolean;
+        };
+        /** PartnerDetail */
+        PartnerDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Partner Code */
+            partner_code: string;
+            /**
+             * Partner Type
+             * @enum {string}
+             */
+            partner_type: "agency" | "corporate" | "wholesaler";
+            /** Legal Name */
+            legal_name: string;
+            /** Trading Name */
+            trading_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applied" | "under_review" | "active" | "suspended" | "rejected" | "closed";
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Created Via */
+            created_via: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Parent Partner Id */
+            parent_partner_id?: string | null;
+            /** Status Reason */
+            status_reason: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            profile: components["schemas"]["StaffPartnerProfile"];
+            settings: components["schemas"]["PartnerSettings"];
+            /** Branches */
+            branches: components["schemas"]["Branch"][];
+            /** Members */
+            members: components["schemas"]["Member"][];
+            /** Invitations */
+            invitations: components["schemas"]["Invitation"][];
+            /** Documents */
+            documents: components["schemas"]["Document"][];
+            /** Relationships */
+            relationships: components["schemas"]["Relationship"][];
+            /** Onboarding */
+            onboarding: components["schemas"]["OnboardingStep"][];
+        };
+        /** PartnerProfile */
+        PartnerProfile: {
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Email */
+            contact_email: string;
+            /** Contact Phone */
+            contact_phone: string | null;
+            /** Website */
+            website: string | null;
+            address: components["schemas"]["Address"];
+            /** Tax Id */
+            tax_id: string | null;
+            /** Registration Number */
+            registration_number: string | null;
+            /** Iata Number */
+            iata_number: string | null;
+            /** Agreement Reference */
+            agreement_reference: string | null;
+            /** Agreement Signed At */
+            agreement_signed_at: string | null;
+        };
+        /**
+         * PartnerProfileUpdate
+         * @description What a partner may edit about itself.
+         */
+        PartnerProfileUpdate: {
+            /** Trading Name */
+            trading_name?: string | null;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Website */
+            website?: string | null;
+            address?: components["schemas"]["Address"] | null;
+            /** Tax Id */
+            tax_id?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Iata Number */
+            iata_number?: string | null;
+        };
+        /** PartnerSettings */
+        PartnerSettings: {
+            /** Branches Enabled */
+            branches_enabled: boolean;
+            /** Teams Enabled */
+            teams_enabled: boolean;
+            /** Hierarchy Enabled */
+            hierarchy_enabled: boolean;
+            /** Allowed Products */
+            allowed_products: string[];
+            /** Payment Methods */
+            payment_methods: string[];
+            /** Max Booking Amount */
+            max_booking_amount: string | null;
+            /** Daily Booking Limit */
+            daily_booking_limit: number | null;
+            /** Require Mfa */
+            require_mfa: boolean;
+        };
+        /** PartnerSettingsUpdate */
+        PartnerSettingsUpdate: {
+            /**
+             * Branches Enabled
+             * @default false
+             */
+            branches_enabled: boolean;
+            /**
+             * Teams Enabled
+             * @default false
+             */
+            teams_enabled: boolean;
+            /**
+             * Hierarchy Enabled
+             * @default false
+             */
+            hierarchy_enabled: boolean;
+            /**
+             * Allowed Products
+             * @default [
+             *       "flight"
+             *     ]
+             */
+            allowed_products: "flight"[];
+            /**
+             * Payment Methods
+             * @default [
+             *       "customer_payment"
+             *     ]
+             */
+            payment_methods: ("wallet" | "credit" | "customer_payment" | "invoice")[];
+            /** Max Booking Amount */
+            max_booking_amount?: number | string | null;
+            /** Daily Booking Limit */
+            daily_booking_limit?: number | null;
+            /**
+             * Require Mfa
+             * @default false
+             */
+            require_mfa: boolean;
+        };
+        /** PartnerSummary */
+        PartnerSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Partner Code */
+            partner_code: string;
+            /**
+             * Partner Type
+             * @enum {string}
+             */
+            partner_type: "agency" | "corporate" | "wholesaler";
+            /** Legal Name */
+            legal_name: string;
+            /** Trading Name */
+            trading_name: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applied" | "under_review" | "active" | "suspended" | "rejected" | "closed";
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Created Via */
+            created_via: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Parent Partner Id */
+            parent_partner_id?: string | null;
+        };
+        /**
+         * PartnerUpdate
+         * @description Staff edit of partner and profile fields. Omitted fields are unchanged.
+         */
+        PartnerUpdate: {
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Trading Name */
+            trading_name?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Website */
+            website?: string | null;
+            address?: components["schemas"]["Address"] | null;
+            /** Tax Id */
+            tax_id?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Iata Number */
+            iata_number?: string | null;
+            /** Agreement Reference */
+            agreement_reference?: string | null;
+            /** Agreement Signed At */
+            agreement_signed_at?: string | null;
+            /** Risk Rating */
+            risk_rating?: ("low" | "medium" | "high") | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** PassengerIn */
         PassengerIn: {
@@ -902,6 +2026,53 @@ export interface components {
             /** Default Locale */
             default_locale: string;
         };
+        /** Relationship */
+        Relationship: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Parent Partner Id
+             * Format: uuid
+             */
+            parent_partner_id: string;
+            /** Parent Name */
+            parent_name: string;
+            /**
+             * Child Partner Id
+             * Format: uuid
+             */
+            child_partner_id: string;
+            /** Child Name */
+            child_name: string;
+            /**
+             * Relationship Type
+             * @enum {string}
+             */
+            relationship_type: "sub_agent" | "sub_reseller" | "corporate_client";
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RelationshipCreate */
+        RelationshipCreate: {
+            /**
+             * Child Partner Id
+             * Format: uuid
+             */
+            child_partner_id: string;
+            /**
+             * Relationship Type
+             * @enum {string}
+             */
+            relationship_type: "sub_agent" | "sub_reseller" | "corporate_client";
+        };
         /** RoleAssignment */
         RoleAssignment: {
             /**
@@ -968,6 +2139,71 @@ export interface components {
              * @default 100
              */
             priority: number;
+        };
+        /** StaffPartnerProfile */
+        StaffPartnerProfile: {
+            /** Contact Name */
+            contact_name: string;
+            /** Contact Email */
+            contact_email: string;
+            /** Contact Phone */
+            contact_phone: string | null;
+            /** Website */
+            website: string | null;
+            address: components["schemas"]["Address"];
+            /** Tax Id */
+            tax_id: string | null;
+            /** Registration Number */
+            registration_number: string | null;
+            /** Iata Number */
+            iata_number: string | null;
+            /** Agreement Reference */
+            agreement_reference: string | null;
+            /** Agreement Signed At */
+            agreement_signed_at: string | null;
+            /** Risk Rating */
+            risk_rating: string | null;
+            /** Notes */
+            notes: string | null;
+        };
+        /** Team */
+        Team: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Branch Id
+             * Format: uuid
+             */
+            branch_id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+        };
+        /** TeamCreate */
+        TeamCreate: {
+            /** Name */
+            name: string;
+        };
+        /** TeamUpdate */
+        TeamUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Status */
+            status?: ("active" | "closed") | null;
+        };
+        /** TransitionRequest */
+        TransitionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "start_review" | "activate" | "reject" | "suspend" | "reinstate" | "close";
+            /** Reason */
+            reason?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1617,6 +2853,996 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_v1_partner_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerApplication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationReceipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_partners_v1_admin_partners_get: {
+        parameters: {
+            query?: {
+                status?: ("applied" | "under_review" | "active" | "suspended" | "rejected" | "closed") | null;
+                partner_type?: ("agency" | "corporate" | "wholesaler") | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_partner_v1_admin_partners_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_partner_v1_admin_partners__partner_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_partner_v1_admin_partners__partner_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_v1_admin_partners__partner_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_v1_admin_partners__partner_id__transitions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_document_v1_admin_partners__partner_id__documents__document_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_download_v1_admin_partners__partner_id__documents__document_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_relationship_v1_admin_partners__partner_id__relationships_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Relationship"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_relationship_v1_admin_partners__partner_id__relationships__relationship_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                relationship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_invite_v1_admin_partners__partner_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_resend_v1_admin_partners__partner_id__invitations__invitation_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_revoke_v1_admin_partners__partner_id__invitations__invitation_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_member_status_v1_admin_partners__partner_id__members__user_id___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                user_id: string;
+                action: "deactivate" | "reactivate";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_partner_v1_partner_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPartner"];
+                };
+            };
+        };
+    };
+    accept_invitation_v1_partner_invitations_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPartner"];
+                };
+            };
+        };
+    };
+    update_profile_v1_partner_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPartner"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_v1_partner_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"][];
+                };
+            };
+        };
+    };
+    upload_document_v1_partner_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document_v1_partner_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_download_v1_partner_documents__document_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_organisation_v1_partner_organisation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"][];
+                };
+            };
+        };
+    };
+    create_branch_v1_partner_branches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_branch_v1_partner_branches__branch_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_team_v1_partner_branches__branch_id__teams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                branch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_team_v1_partner_teams__team_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_v1_partner_users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"][];
+                };
+            };
+        };
+    };
+    list_invitations_v1_partner_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"][];
+                };
+            };
+        };
+    };
+    invite_v1_partner_invitations_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_v1_partner_invitations__invitation_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_v1_partner_invitations__invitation_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_status_v1_partner_users__user_id___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                action: "deactivate" | "reactivate";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
                 };
             };
             /** @description Validation Error */

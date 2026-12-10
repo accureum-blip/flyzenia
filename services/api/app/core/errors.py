@@ -44,6 +44,10 @@ class Unprocessable(AppError):
     status_code, code, title = 422, "unprocessable", "Unprocessable request"
 
 
+class TooManyRequests(AppError):
+    status_code, code, title = 429, "rate_limited", "Too many requests"
+
+
 class IdempotencyKeyMissing(AppError):
     status_code, code, title = 400, "idempotency_key_missing", "Idempotency-Key header is required"
 

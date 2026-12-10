@@ -17,6 +17,15 @@ class PermissionGrant(BaseModel):
     scope_id: UUID | None
 
 
+class MePartner(BaseModel):
+    id: UUID
+    partner_code: str
+    legal_name: str
+    partner_type: str
+    status: str
+    membership_status: str
+
+
 class Me(BaseModel):
     id: UUID
     email: str | None
@@ -28,6 +37,7 @@ class Me(BaseModel):
     status: str
     mfa_verified: bool
     permissions: list[PermissionGrant]
+    partner: MePartner | None = None
 
 
 @router.get("/me", response_model=Me, summary="Current user, tenant and effective permissions")
@@ -47,8 +57,21 @@ async def get_me(principal: CurrentPrincipal, uow: Uow) -> Me:
     ).first()
     if row is None:
         raise NotFound("Profile not found")
+    async with uow.system():
+        partner = (
+            await uow.execute(
+                """
+                select p.id, p.partner_code, p.legal_name, p.partner_type::text as partner_type,
+                       p.status::text as status, m.status::text as membership_status
+                from public.b2b_partner_users m join public.b2b_partners p on p.id = m.partner_id
+                where m.user_id = :id
+                """,
+                {"id": principal.user_id},
+            )
+        ).first()
     return Me(
         **row._mapping,
         mfa_verified=principal.aal == "aal2",
         permissions=[PermissionGrant(**p) for p in await my_permissions(uow)],
+        partner=MePartner(**partner._mapping) if partner else None,
     )

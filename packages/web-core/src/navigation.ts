@@ -6,6 +6,13 @@ export interface NavItem {
   label: string;
   href: string;
   anyOf: string[];
+  /** "partner": only for members of a partner account; "internal": never for them. */
+  audience?: "partner" | "internal";
+}
+
+export interface NavContext {
+  /** The user belongs to a partner account (agency, corporate, wholesaler). */
+  isPartnerMember: boolean;
 }
 
 export interface NavGroup {
@@ -16,6 +23,14 @@ export interface NavGroup {
 export const consoleNavigation: NavGroup[] = [
   { label: "Overview", items: [{ label: "Dashboard", href: "/", anyOf: [] }] },
   {
+    label: "My company",
+    items: [
+      { label: "Company & onboarding", href: "/company", anyOf: [], audience: "partner" },
+      { label: "Branches & teams", href: "/organisation", anyOf: ["organisation.manage"], audience: "partner" },
+      { label: "Colleagues", href: "/company/users", anyOf: ["users.read"], audience: "partner" },
+    ],
+  },
+  {
     label: "Booking Operations",
     items: [
       { label: "All bookings", href: "/bookings", anyOf: ["bookings.read"] },
@@ -25,8 +40,7 @@ export const consoleNavigation: NavGroup[] = [
   {
     label: "B2B Management",
     items: [
-      { label: "Partner accounts", href: "/partners", anyOf: ["partners.read"] },
-      { label: "Organisation", href: "/organisation", anyOf: ["organisation.manage"] },
+      { label: "Partner accounts", href: "/partners", anyOf: ["partners.read"], audience: "internal" },
       { label: "Resellers", href: "/resellers", anyOf: ["resellers.manage"] },
     ],
   },
@@ -58,15 +72,20 @@ export const consoleNavigation: NavGroup[] = [
   {
     label: "System",
     items: [
-      { label: "Users & roles", href: "/users", anyOf: ["users.read"] },
+      { label: "Users & roles", href: "/users", anyOf: ["users.read"], audience: "internal" },
       { label: "Audit log", href: "/audit", anyOf: ["audit.read"] },
     ],
   },
 ];
 
-export function visibleNavigation(permissions: Iterable<string>): NavGroup[] {
+export function visibleNavigation(permissions: Iterable<string>, context: NavContext): NavGroup[] {
   const held = new Set(permissions);
+  const forAudience = (i: NavItem) =>
+    i.audience === undefined || (i.audience === "partner") === context.isPartnerMember;
   return consoleNavigation
-    .map((g) => ({ ...g, items: g.items.filter((i) => i.anyOf.length === 0 || i.anyOf.some((p) => held.has(p))) }))
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((i) => forAudience(i) && (i.anyOf.length === 0 || i.anyOf.some((p) => held.has(p)))),
+    }))
     .filter((g) => g.items.length > 0);
 }

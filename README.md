@@ -26,6 +26,7 @@ pnpm db:start                                       # Supabase: migrations + see
 docker compose -f infra/docker-compose.yml up -d redis
 
 cd services/api && cp .env.example .env && uv sync
+# in .env set SUPABASE_SECRET_KEY to SECRET_KEY from `pnpm db:status` (partner invitations and documents)
 uv run uvicorn app.main:app --reload --port 8000    # http://127.0.0.1:8000/docs
 # With JOBS_MODE=celery (production-like), also run:
 uv run celery -A app.workers.celery_app worker -l info
@@ -45,8 +46,25 @@ Seeded users (password `Password123!`, local only):
 | customer@flyzenia.local | B2C customer |
 | brandadmin@demo.local | Brand admin of the `demo-brand` white-label tenant |
 | shopper@demo.local | Customer of `demo-brand` |
+| b2b@flyzenia.local | B2B Manager (platform): partner onboarding and approval |
+| owner@skyline.local | Partner owner of Skyline Travel (active agency, branches and teams on) |
+| branchmgr@skyline.local | Branch manager of Skyline's London HQ branch |
+| agent@skyline.local | Travel agent at Skyline (team Leisure) |
 
-Studio: http://127.0.0.1:54323 · Mail (booking emails land here): http://127.0.0.1:54324
+There is also an open application from "Bluebird Engineering plc" (corporate) waiting for review.
+
+Studio: http://127.0.0.1:54323 · Mail (booking and invitation emails land here): http://127.0.0.1:54324
+
+### Partner onboarding (Phase 2)
+
+1. A business applies at http://localhost:3001/apply, or staff create the partner at **Partner accounts → New partner**.
+2. Staff start the review. The contact is invited as partner owner; the email in Mailpit links to `/auth/accept`.
+3. The owner sets a password, completes the company profile and uploads documents (**Company & onboarding**).
+4. Staff approve the documents, record the agreement reference and **Activate**. The owner's roles then take effect.
+5. Staff enable branches and teams in the partner settings as needed. The owner then builds them and invites
+   colleagues; a user can only grant roles whose permissions they hold themselves.
+
+Roles, scopes and the permission matrix are in [docs/PERMISSIONS.md](docs/PERMISSIONS.md).
 
 ### Development supplier and payments
 
