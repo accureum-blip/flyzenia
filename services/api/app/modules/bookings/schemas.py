@@ -1,0 +1,174 @@
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any, ClassVar, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.core.money import CurrencyAmounts
+
+NAME = Field(min_length=1, max_length=60, pattern=r"^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$")
+
+
+class PassengerIn(BaseModel):
+    passenger_type: Literal["adult", "child", "infant"]
+    title: Literal["mr", "ms", "mrs", "mx", "dr", "miss", "mstr"] | None = None
+    given_name: str = NAME
+    family_name: str = NAME
+    date_of_birth: date | None = None
+    gender: Literal["female", "male", "unspecified"] = "unspecified"
+    nationality: str | None = Field(None, pattern=r"^[A-Z]{2}$")
+    document_type: Literal["passport", "national_id"] | None = None
+    document_number: str | None = Field(None, min_length=5, max_length=20, pattern=r"^[A-Za-z0-9]+$")
+    document_expiry: date | None = None
+    document_country: str | None = Field(None, pattern=r"^[A-Z]{2}$")
+
+    @model_validator(mode="after")
+    def _check(self) -> "PassengerIn":
+        today = datetime.now(UTC).date()
+        if self.passenger_type != "adult" and self.date_of_birth is None:
+            raise ValueError("date_of_birth is required for children and infants")
+        if self.date_of_birth and self.date_of_birth >= today:
+            raise ValueError("date_of_birth must be in the past")
+        if self.document_number and not self.document_type:
+            raise ValueError("document_type is required with document_number")
+        if self.document_expiry and self.document_expiry < today:
+            raise ValueError("travel document has expired")
+        return self
+
+
+class ContactIn(BaseModel):
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: str | None = Field(None, max_length=30, pattern=r"^\+?[0-9 ()-]{6,30}$")
+
+
+class BookingCreate(BaseModel):
+    offer_id: UUID
+    expected_total: Decimal = Field(description="Total the customer agreed to; a different current price is rejected")
+    passengers: list[PassengerIn] = Field(min_length=1, max_length=9)
+    contact: ContactIn
+
+
+class PaymentCreate(BaseModel):
+    payment_token: str = Field(min_length=4, max_length=200,
+                               description="PSP token from the browser SDK (mock: tok_visa, tok_decline)")
+
+
+class CancelRequest(BaseModel):
+    reason: str | None = Field(None, max_length=500)
+
+
+class SegmentOut(BaseModel):
+    carrier: str
+    carrier_name: str
+    flight_number: str
+    origin: str
+    destination: str
+    departure_at: datetime
+    arrival_at: datetime
+    cabin: str
+
+
+class ItemOut(BaseModel):
+    sequence: int
+    origin: str | None
+    destination: str | None
+    departure_at: datetime | None
+    arrival_at: datetime | None
+    segments: list[SegmentOut]
+    fare_brand: str | None
+    refundable: bool | None
+
+
+class PassengerOut(BaseModel):
+    id: UUID
+    passenger_type: str
+    title: str | None
+    given_name: str
+    family_name: str
+    date_of_birth: date | None
+    document_type: str | None
+    document_number_masked: str | None
+    ticket_number: str | None
+
+
+class PaymentOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("amount", "captured_amount", "refunded_amount")
+    id: UUID
+    method: str
+    status: str
+    currency: str
+    amount: Decimal
+    captured_amount: Decimal
+    refunded_amount: Decimal
+    failure_code: str | None
+    failure_message: str | None
+    created_at: datetime
+
+
+class HistoryOut(BaseModel):
+    from_status: str | None
+    to_status: str
+    occurred_at: datetime
+    reason: str | None
+
+
+class CommercialOut(BaseModel):
+    """Internal pricing snapshot; only returned to users with pricing.read."""
+
+    supplier_currency: str
+    supplier_amount: Decimal
+    fx_rate: Decimal
+    base_amount: Decimal
+    markup_amount: Decimal
+    fees_amount: Decimal
+    total_amount: Decimal
+    applied_rules: list[dict[str, Any]]
+
+
+class BookingSummary(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("total_amount",)
+    id: UUID
+    reference: str
+    status: str
+    sales_channel: str
+    currency: str
+    total_amount: Decimal
+    origin: str | None
+    destination: str | None
+    departure_at: datetime | None
+    lead_passenger: str | None
+    contact_email: str
+    created_at: datetime
+
+
+class BookingOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("total_amount", "customer_refund_amount")
+    id: UUID
+    reference: str
+    status: str
+    sales_channel: str
+    tenant_id: UUID
+    currency: str
+    total_amount: Decimal
+    contact_email: str
+    contact_phone: str | None
+    provider_code: str
+    supplier_reference: str | None
+    offer_expires_at: datetime
+    created_at: datetime
+    confirmed_at: datetime | None
+    ticketed_at: datetime | None
+    cancelled_at: datetime | None
+    cancellation_reason: str | None
+    failure_reason: str | None
+    supplier_refund_status: str
+    customer_refund_status: str
+    customer_refund_amount: Decimal | None
+    items: list[ItemOut]
+    passengers: list[PassengerOut]
+    payments: list[PaymentOut]
+    history: list[HistoryOut]
+    commercial: CommercialOut | None
+    can_pay: bool
+    can_cancel: bool

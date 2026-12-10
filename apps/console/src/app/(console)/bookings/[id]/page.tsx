@@ -1,0 +1,90 @@
+import { newActionKey, serverApi } from "@flyzenia/web-core/server";
+import Link from "next/link";
+import { Suspense } from "react";
+import { money, StatusBadge, when } from "@/lib/format";
+import { CancelForm } from "./cancel-form";
+
+export default function BookingDetailPage({ params }: PageProps<"/bookings/[id]">) {
+  return (
+    <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+      <Detail params={params} />
+    </Suspense>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (<><dt className="text-gray-500">{label}</dt><dd>{children}</dd></>);
+}
+
+async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const api = await serverApi();
+  const { data: b } = await api.GET("/v1/bookings/{booking_id}", { params: { path: { booking_id: id } } });
+  if (!b) return <p>Booking not found or not visible to you. <Link href="/bookings" className="underline">Back</Link></p>;
+  const c = b.commercial;
+  return (
+    <div className="flex flex-col gap-6 text-sm">
+      <div className="flex items-center gap-4">
+        <h1 className="font-mono text-2xl font-semibold">{b.reference}</h1>
+        <StatusBadge status={b.status} />
+        <span className="text-gray-500">{b.sales_channel} · {b.provider_code}</span>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
+          <Row label="Total">{money(b.total_amount, b.currency)}</Row>
+          <Row label="Airline ref">{b.supplier_reference ?? "—"}</Row>
+          <Row label="Contact">{b.contact_email} {b.contact_phone}</Row>
+          <Row label="Created">{when(b.created_at)}</Row>
+          <Row label="Confirmed">{when(b.confirmed_at)}</Row>
+          <Row label="Ticketed">{when(b.ticketed_at)}</Row>
+          <Row label="Cancelled">{when(b.cancelled_at)} {b.cancellation_reason}</Row>
+          <Row label="Failure">{b.failure_reason ?? "—"}</Row>
+          <Row label="Supplier refund">{b.supplier_refund_status}</Row>
+          <Row label="Customer refund">{b.customer_refund_status} {money(b.customer_refund_amount, b.currency)}</Row>
+        </dl>
+        {c ? (
+          <div>
+            <h2 className="mb-2 font-semibold">Commercial snapshot (at booking)</h2>
+            <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
+              <Row label="Supplier amount">{money(c.supplier_amount, c.supplier_currency)}</Row>
+              <Row label="FX rate">{c.fx_rate}</Row>
+              <Row label="Base (converted)">{money(c.base_amount, b.currency)}</Row>
+              <Row label="Markup">{money(c.markup_amount, b.currency)}</Row>
+              <Row label="Fees">{money(c.fees_amount, b.currency)}</Row>
+              <Row label="Total">{money(c.total_amount, b.currency)}</Row>
+            </dl>
+            <ul className="mt-2 text-xs text-gray-500">
+              {c.applied_rules.map((r, i) => <li key={i}>{String(r.kind)}: {String(r.name)} → {String(r.amount)}</li>)}
+            </ul>
+          </div>
+        ) : <p className="text-gray-500">Commercial details require pricing.read.</p>}
+      </div>
+
+      <section>
+        <h2 className="mb-2 font-semibold">Itinerary</h2>
+        {b.items.map((i) => (
+          <div key={i.sequence}>{i.origin}→{i.destination} · {when(i.departure_at)} → {when(i.arrival_at)} ·{" "}
+            {i.segments.map((s) => s.flight_number).join(", ")} · {i.fare_brand}</div>
+        ))}
+      </section>
+      <section>
+        <h2 className="mb-2 font-semibold">Passengers</h2>
+        {b.passengers.map((p) => (
+          <div key={p.id}>{p.given_name} {p.family_name} ({p.passenger_type}) {p.document_number_masked ?? ""} {p.ticket_number ?? ""}</div>
+        ))}
+      </section>
+      <section>
+        <h2 className="mb-2 font-semibold">Payments</h2>
+        {b.payments.map((p) => (
+          <div key={p.id}>{p.method} · {p.status} · {money(p.amount, p.currency)} captured {money(p.captured_amount, p.currency)}
+            {" "}refunded {money(p.refunded_amount, p.currency)} {p.failure_code ?? ""}</div>
+        ))}
+      </section>
+      <section>
+        <h2 className="mb-2 font-semibold">Status history</h2>
+        {b.history.map((h, i) => <div key={i}>{when(h.occurred_at)} · {h.from_status ?? "∅"} → {h.to_status} · {h.reason}</div>)}
+      </section>
+      {b.can_cancel && <CancelForm bookingId={b.id} actionKey={newActionKey()} />}
+    </div>
+  );
+}

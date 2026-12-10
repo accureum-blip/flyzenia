@@ -9,6 +9,12 @@ export interface AuthFormState {
   message?: string;
 }
 
+/** Only same-site relative paths are allowed as post-login destinations. */
+function safeNext(formData: FormData): string {
+  const next = String(formData.get("next") ?? "/");
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+
 function credentials(formData: FormData) {
   return {
     email: String(formData.get("email") ?? "").trim(),
@@ -20,7 +26,7 @@ export async function signIn(_: AuthFormState, formData: FormData): Promise<Auth
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(credentials(formData));
   if (error) return { error: error.message };
-  redirect("/");
+  redirect(safeNext(formData));
 }
 
 export async function signUp(_: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -35,7 +41,7 @@ export async function signUp(_: AuthFormState, formData: FormData): Promise<Auth
   });
   if (error) return { error: error.message };
   if (!data.session) return { message: "Check your email to confirm your account." };
-  redirect("/");
+  redirect(safeNext(formData));
 }
 
 export async function signOut(): Promise<void> {

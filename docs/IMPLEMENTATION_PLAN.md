@@ -151,13 +151,25 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 - CI: lint, typecheck, unit tests, migration check against a throwaway Supabase, RLS tests.
 - **Done when:** a user signs up locally, gets a role, and an RLS test proves tenant isolation.
 
-### Phase 1 — Shared commerce core + B2C (5–6 weeks)
-- Migrations 003–007. Mock flight provider + one real flight provider sandbox.
-- Search → offer cache (Redis) → revalidate → book → pay (gateway sandbox) → confirm → ticket (Celery) → email.
-- Pricing engine v1 (platform markup + fees), commercial snapshot, ledger v1.
-- Customer/traveller profiles, "My trips", cancellation request flow.
-- Admin: bookings list/detail, providers on/off, basic dashboard.
-- **Done when:** end-to-end B2C flight booking on staging with sandbox supplier + payment, no duplicate booking on retried requests.
+### Phase 1 — Shared commerce core + B2C (5–6 weeks) — ✅ built 10 Dec 2026
+> Delivered: migrations 004 (customers/travellers), 005 (providers, routing settings, health logs, pricing rules,
+> FX), 006 (searches, bookings, items, passengers, tickets, immutable commercial snapshot, DB-enforced status
+> machine + history), 007 (double-entry ledger with balance/immutability/idempotency guarantees, payments,
+> payment events, refunds, notification outbox). Backend: provider adapter contract + mock supplier, routing
+> resolution (§11.1) with timeouts/circuit breaker/health logs, pricing engine v1, search with Redis offer cache
+> bound to tenant+channel, booking create (price re-validation, idempotent), card payment via PSP interface (mock),
+> Celery fulfilment (book → capture → ticket) and cancellation/refund jobs, keyed idempotently at every external
+> call, plus expiry/recovery/email sweepers. Storefront: search, results, checkout, My trips, retry payment,
+> cancel. Console: bookings list/detail (with commercial snapshot), provider routing management.
+>
+> Known gaps / follow-ups:
+> - Real flight supplier and payment gateway adapters (decisions still open, §8).
+> - FX rates are a static dev table; needs a rate feed. Supplier payable is booked in selling currency; once real
+>   suppliers settle in their own currency, add FX gain/loss accounts.
+> - The commercial snapshot is taken at booking creation (price is locked there and not re-priced at
+>   confirmation); revisit if suppliers can re-price at ticketing.
+> - Saved travellers (table exists) are not yet used by the UI; guest checkout is not supported (sign-in required).
+> - Real PSP card entry (hosted fields / 3-D Secure) replaces the test-token selector.
 
 ### Phase 2 — Partner management & tenant isolation (blueprint P1) (3–4 weeks)
 - Migration 008. Partner application/invite, verification (documents in Storage), activation, suspension.

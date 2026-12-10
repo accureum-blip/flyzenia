@@ -14,7 +14,7 @@ idempotency records commit or roll back together.
 """
 
 import json
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
@@ -26,6 +26,11 @@ from sqlalchemy.pool import NullPool
 
 from app.core.auth import OptionalPrincipal, Principal
 from app.core.config import Settings, get_settings
+from app.core.context import get_request_info
+from app.core.logging import get_logger
+
+log = get_logger(__name__)
+AfterCommit = Callable[[], Awaitable[None]]
 
 
 def build_engine(settings: Settings, *, for_worker: bool = False) -> AsyncEngine:
@@ -47,6 +52,15 @@ class UnitOfWork:
         self.conn = conn
         self.principal = principal
         self._in_user_role = False
+        self._after_commit: list[AfterCommit] = []
+
+    def after_commit(self, callback: AfterCommit) -> None:
+        """Run `callback` once the transaction has committed (e.g. enqueue a job)."""
+        self._after_commit.append(callback)
+
+    async def set_status_reason(self, reason: str | None) -> None:
+        """Reason recorded by the booking status-history trigger for the next transition."""
+        await self.execute("select set_config('app.status_reason', :r, true)", {"r": reason or ""})
 
     async def _enter_user_role(self) -> None:
         assert self.principal is not None
@@ -96,10 +110,22 @@ class Database:
         async with self.engine.connect() as conn:
             async with conn.begin():
                 uow = UnitOfWork(conn, principal)
+                # Picked up by triggers (e.g. booking status history).
+                await uow.execute(
+                    "select set_config('app.actor_user_id', :uid, true), set_config('app.correlation_id', :cid, true)",
+                    {"uid": str(principal.user_id) if principal else "",
+                     "cid": get_request_info().correlation_id or ""},
+                )
                 if principal is not None:
                     # Claims are also set for system context so auth.uid() works in functions.
                     await uow._enter_user_role()
                 yield uow
+        # Committed. Failures here must not fail the request: background sweepers recover.
+        for callback in uow._after_commit:
+            try:
+                await callback()
+            except Exception:
+                log.exception("after_commit_failed")
 
     async def dispose(self) -> None:
         await self.engine.dispose()

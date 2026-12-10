@@ -1,0 +1,95 @@
+import asyncio
+import json
+from typing import Any
+from uuid import UUID, uuid4
+
+from app.core.db import UnitOfWork
+from app.core.errors import Conflict
+from app.core.logging import get_logger
+from app.core.runtime import runtime
+from app.modules.pricing.service import Pricer
+from app.modules.provider_routing.service import (
+    ProviderConfig,
+    call_provider,
+    provider_by_code,
+    resolve_providers,
+)
+from app.modules.sales.context import SalesContext
+from app.modules.search.offers import CachedOffer, load_offer, new_offer_id, save_offer
+from app.modules.search.schemas import FlightSearchRequest, FlightSearchResponse, PricedOfferOut
+from app.suppliers.base import FlightSearchCriteria, SupplierError, SupplierOffer, SupplierRejected
+
+log = get_logger(__name__)
+
+
+async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRequest) -> FlightSearchResponse:
+    rt = runtime()
+    criteria = FlightSearchCriteria(**req.model_dump())
+    providers = await resolve_providers(uow, ctx)
+
+    results = await asyncio.gather(
+        *[call_provider(rt.db, rt.redis, p, "search", lambda prov: prov.search(criteria)) for p in providers],
+        return_exceptions=True,
+    )
+    per_provider: list[dict[str, Any]] = []
+    offers_by_provider: list[tuple[ProviderConfig, SupplierOffer]] = []
+    for config, result in zip(providers, results, strict=True):
+        if isinstance(result, BaseException):
+            if not isinstance(result, SupplierError):
+                log.error("provider_search_crashed", provider=config.code, error=repr(result))
+            per_provider.append({"code": config.code, "offers": 0, "error": type(result).__name__})
+            continue
+        per_provider.append({"code": config.code, "offers": len(result)})
+        offers_by_provider.extend((config, o) for o in result)
+
+    pricer = await Pricer.for_context(uow, ctx, {o.currency for _, o in offers_by_provider})
+    cached = []
+    for config, supplier_offer in offers_by_provider:
+        offer = CachedOffer(id=new_offer_id(), provider_id=config.id, supplier=supplier_offer,
+                            price=pricer.price_offer(supplier_offer), tenant_id=ctx.tenant_id,
+                            channel=ctx.channel, user_id=ctx.user_id)
+        await save_offer(rt.redis, offer, rt.settings.offer_ttl_seconds)
+        cached.append(offer)
+    cached.sort(key=lambda o: (o.price.total_amount, o.supplier.journeys[0].departure_at))
+
+    search_id = uuid4()
+    async with uow.system():
+        await uow.execute(
+            """insert into public.search_requests
+                 (id, tenant_id, sales_channel, user_id, partner_id, criteria, providers, result_count)
+               values (:id, :tenant, cast(:channel as public.sales_channel), :user, :partner,
+                       cast(:criteria as jsonb), cast(:providers as jsonb), :n)""",
+            {"id": search_id, "tenant": ctx.tenant_id, "channel": ctx.channel, "user": ctx.user_id,
+             "partner": ctx.partner_id, "criteria": req.model_dump_json(), "providers": json.dumps(per_provider),
+             "n": len(cached)},
+        )
+    return FlightSearchResponse(
+        search_id=search_id, currency=ctx.currency, offers=[o.to_public() for o in cached],
+        providers_queried=len(providers), providers_failed=sum(1 for p in per_provider if "error" in p),
+    )
+
+
+async def revalidate_offer(uow: UnitOfWork, ctx: SalesContext, offer_id: UUID) -> tuple[CachedOffer, bool]:
+    """Re-check availability and price with the supplier; returns (offer, price_changed)."""
+    rt = runtime()
+    offer = await load_offer(rt.redis, offer_id, ctx)
+    config = await provider_by_code(uow, offer.supplier.provider_code)
+    eligible = {p.id for p in await resolve_providers(uow, ctx)}
+    if config is None or config.id not in eligible:
+        raise Conflict("This offer is no longer available", extra={"code": "offer_unavailable"})
+    try:
+        fresh: SupplierOffer = await call_provider(rt.db, rt.redis, config, "price",
+                                                   lambda prov: prov.price(offer.supplier.offer_ref))
+    except SupplierRejected as exc:
+        raise Conflict("This offer is no longer available", extra={"code": "offer_unavailable"}) from exc
+    pricer = await Pricer.for_context(uow, ctx, {fresh.currency})
+    repriced = CachedOffer(id=offer.id, provider_id=offer.provider_id, supplier=fresh,
+                           price=pricer.price_offer(fresh), tenant_id=offer.tenant_id, channel=offer.channel,
+                           user_id=offer.user_id)
+    await save_offer(rt.redis, repriced, rt.settings.offer_ttl_seconds)
+    return repriced, repriced.price.total_amount != offer.price.total_amount
+
+
+def priced_offer_out(offer: CachedOffer, changed: bool, previous_total=None) -> PricedOfferOut:
+    return PricedOfferOut(**offer.to_public().model_dump(), price_changed=changed,
+                          previous_total=previous_total if changed else None)

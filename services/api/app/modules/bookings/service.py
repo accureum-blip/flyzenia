@@ -1,0 +1,216 @@
+"""Booking commands: create from an offer, pay, request cancellation.
+
+Supplier booking, capture, ticketing and refunds happen in background jobs
+(app.modules.bookings.fulfilment) so a slow supplier never holds an HTTP
+request or a database transaction open.
+"""
+
+import json
+from collections import Counter
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from app.core import audit
+from app.core.crypto import encrypt_pii, last4
+from app.core.db import UnitOfWork
+from app.core.errors import Conflict, Forbidden, NotFound, Unauthenticated, Unprocessable
+from app.core.jobs import enqueue
+from app.core.runtime import runtime
+from app.modules.bookings import queries
+from app.modules.bookings.schemas import BookingCreate, BookingOut, CancelRequest, PaymentCreate
+from app.modules.customers.service import ensure_self_customer
+from app.modules.payments.gateway import get_gateway
+from app.modules.sales.context import SalesContext
+from app.modules.search.service import revalidate_offer
+
+PAYMENT_WINDOW = timedelta(minutes=30)
+
+
+async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate) -> BookingOut:
+    p = uow.principal
+    if p is None:
+        raise Unauthenticated("Sign in to book")
+    if ctx.channel not in ("b2c", "white_label"):
+        raise Forbidden("This channel books through the partner portal")  # B2B arrives in Phase 3
+
+    offer, _ = await revalidate_offer(uow, ctx, body.offer_id)
+    price = offer.price
+    if price.total_amount != body.expected_total:
+        raise Conflict("The price has changed", extra={
+            "code": "price_changed", "new_total": str(price.total_amount), "currency": price.currency})
+
+    wanted = Counter(px.passenger_type for px in body.passengers)
+    if dict(wanted) != dict(offer.supplier.passengers):
+        raise Unprocessable("Passengers do not match the offer",
+                            extra={"expected": dict(offer.supplier.passengers), "received": dict(wanted)})
+
+    lead = next(px for px in body.passengers if px.passenger_type == "adult")
+    customer_id = await ensure_self_customer(
+        uow, ctx, full_name=f"{lead.given_name} {lead.family_name}", email=body.contact.email,
+        phone=body.contact.phone)
+    expires_at = min(offer.supplier.expires_at, datetime.now(UTC) + PAYMENT_WINDOW)
+
+    async with uow.system():
+        booking_id = (await uow.execute(
+            """
+            insert into public.bookings
+              (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, provider_id, provider_code,
+               supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at)
+            values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :provider,
+                    :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires)
+            returning id
+            """,
+            {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id, "user": p.user_id,
+             "partner": ctx.partner_id, "provider": offer.provider_id, "provider_code": offer.supplier.provider_code,
+             "offer_ref": offer.supplier.offer_ref, "currency": price.currency, "total": price.total_amount,
+             "email": body.contact.email, "phone": body.contact.phone, "expires": expires_at},
+        )).scalar_one()
+
+        for seq, j in enumerate(offer.supplier.journeys, start=1):
+            details = {
+                "segments": [{**s.__dict__, "departure_at": s.departure_at.isoformat(),
+                              "arrival_at": s.arrival_at.isoformat()} for s in j.segments],
+                "fare_brand": offer.supplier.fare.brand, "refundable": offer.supplier.fare.refundable,
+                "checked_bags": offer.supplier.fare.checked_bags, "duration_minutes": j.duration_minutes,
+            }
+            await uow.execute(
+                """insert into public.booking_items
+                     (booking_id, sequence, origin, destination, departure_at, arrival_at, details)
+                   values (:b, :seq, :o, :d, :dep, :arr, cast(:details as jsonb))""",
+                {"b": booking_id, "seq": seq, "o": j.origin, "d": j.destination, "dep": j.departure_at,
+                 "arr": j.arrival_at, "details": json.dumps(details)},
+            )
+
+        for seq, px in enumerate(body.passengers, start=1):
+            await uow.execute(
+                """insert into public.booking_passengers
+                     (booking_id, sequence, passenger_type, title, given_name, family_name, date_of_birth, gender,
+                      nationality, document_type, document_number_enc, document_number_last4, document_expiry,
+                      document_country)
+                   values (:b, :seq, cast(:ptype as public.traveller_type), :title, :given, :family, :dob,
+                           cast(:gender as public.gender), :nat, :doc_type, :doc_enc, :doc_last4, :doc_exp,
+                           :doc_country)""",
+                {"b": booking_id, "seq": seq, "ptype": px.passenger_type, "title": px.title,
+                 "given": px.given_name.strip(), "family": px.family_name.strip(), "dob": px.date_of_birth,
+                 "gender": px.gender, "nat": px.nationality, "doc_type": px.document_type,
+                 "doc_enc": encrypt_pii(px.document_number), "doc_last4": last4(px.document_number),
+                 "doc_exp": px.document_expiry, "doc_country": px.document_country},
+            )
+
+        await uow.execute(
+            """insert into public.booking_commercial_snapshots
+                 (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
+                  selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
+                  applied_rules, pricing_inputs)
+               values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
+                       cast(:rules as jsonb), cast(:inputs as jsonb))""",
+            {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
+             "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
+             "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
+             "fees": price.fees_amount, "total": price.total_amount,
+             "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs)},
+        )
+
+    await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,
+                       tenant_id=ctx.tenant_id,
+                       after={"total": str(price.total_amount), "currency": price.currency,
+                              "channel": ctx.channel, "provider": offer.supplier.provider_code})
+    return await queries.get_booking(uow, booking_id)
+
+
+async def _lock_booking(uow: UnitOfWork, booking_id: UUID):
+    async with uow.system():
+        b = (await uow.execute(
+            """select id, reference, tenant_id, status::text as status, booked_by_user_id, currency, total_amount,
+                      offer_expires_at, contact_email::text as contact_email
+               from public.bookings where id = :id for update""", {"id": booking_id})).first()
+    if b is None:
+        raise NotFound("Booking not found")
+    return b
+
+
+async def _require_actor(uow: UnitOfWork, b, permission: str) -> None:
+    p = uow.principal
+    if p is None:
+        raise Unauthenticated()
+    if b.booked_by_user_id == p.user_id:
+        return
+    if await uow.has_permission(permission) or await uow.has_permission(permission, "tenant", b.tenant_id):
+        return
+    # Do not reveal whether someone else's booking exists.
+    visible = (await uow.execute("select 1 from public.bookings where id = :id", {"id": b.id})).first()
+    if visible is None:
+        raise NotFound("Booking not found")
+    raise Forbidden(f"Missing permission '{permission}'")
+
+
+async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) -> BookingOut:
+    b = await _lock_booking(uow, booking_id)
+    await _require_actor(uow, b, "bookings.amend")
+    if b.status not in queries.PAYABLE:
+        raise Conflict(f"Booking cannot be paid in status '{b.status}'")
+    if b.offer_expires_at <= datetime.now(UTC):
+        raise Conflict("The payment window has closed; please search again", extra={"code": "booking_expired"})
+
+    rt = runtime()
+    gateway = get_gateway(rt.redis, rt.settings.payment_gateway)
+    async with uow.system():
+        attempt = (await uow.execute("select count(*) + 1 from public.payments where booking_id = :id",
+                                     {"id": booking_id})).scalar_one()
+    result = await gateway.authorise(
+        amount=b.total_amount, currency=b.currency, token=body.payment_token,
+        idempotency_key=f"auth:{booking_id}:{attempt}", description=f"Booking {b.reference}")
+
+    async with uow.system():
+        payment_id = (await uow.execute(
+            """insert into public.payments (booking_id, tenant_id, method, gateway, gateway_reference, status,
+                                            currency, amount, failure_code, failure_message)
+               values (:b, :t, 'card', :gw, :ref, cast(:status as public.payment_status), :cur, :amt, :fc, :fm)
+               returning id""",
+            {"b": booking_id, "t": b.tenant_id, "gw": gateway.name, "ref": result.reference,
+             "status": "authorised" if result.success else "failed", "cur": b.currency, "amt": b.total_amount,
+             "fc": result.error_code, "fm": result.error_message},
+        )).scalar_one()
+        await uow.execute(
+            """insert into public.payment_events (payment_id, kind, amount, success, gateway_reference,
+                                                  gateway_status, error_code)
+               values (:p, 'authorise', :amt, :ok, :ref, :st, :err)""",
+            {"p": payment_id, "amt": b.total_amount, "ok": result.success, "ref": result.reference,
+             "st": result.status, "err": result.error_code},
+        )
+        if result.success:
+            await uow.set_status_reason("payment authorised")
+            await uow.execute("update public.bookings set status = 'payment_authorised', payment_source = 'card' "
+                              "where id = :id", {"id": booking_id})
+        else:
+            await uow.set_status_reason(f"payment declined: {result.error_code}")
+            await uow.execute("update public.bookings set status = 'payment_failed' where id = :id",
+                              {"id": booking_id})
+
+    await audit.record(uow, action="booking.payment_authorised" if result.success else "booking.payment_failed",
+                       resource_type="booking", resource_id=booking_id, tenant_id=b.tenant_id,
+                       metadata={"payment_id": str(payment_id), "error_code": result.error_code})
+    if result.success:
+        enqueue(uow, "bookings.fulfil", booking_id=str(booking_id))
+    return await queries.get_booking(uow, booking_id)
+
+
+async def request_cancellation(uow: UnitOfWork, booking_id: UUID, body: CancelRequest) -> BookingOut:
+    b = await _lock_booking(uow, booking_id)
+    await _require_actor(uow, b, "bookings.cancel")
+    reason = body.reason or "requested by customer"
+    async with uow.system():
+        if b.status in queries.PAYABLE:
+            await uow.set_status_reason(reason)
+            await uow.execute("update public.bookings set status = 'cancelled', cancelled_at = now(), "
+                              "cancellation_reason = :r where id = :id", {"id": booking_id, "r": reason})
+        elif b.status in ("confirmed", "ticketed"):
+            await uow.set_status_reason(reason)
+            await uow.execute("update public.bookings set status = 'cancel_requested', cancellation_reason = :r "
+                              "where id = :id", {"id": booking_id, "r": reason})
+            enqueue(uow, "bookings.cancel", booking_id=str(booking_id))
+        else:
+            raise Conflict(f"Booking cannot be cancelled in status '{b.status}'")
+    await audit.record(uow, action="booking.cancel_requested", resource_type="booking", resource_id=booking_id,
+                       tenant_id=b.tenant_id, metadata={"reason": reason, "from_status": b.status})
+    return await queries.get_booking(uow, booking_id)

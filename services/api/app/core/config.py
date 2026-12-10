@@ -1,8 +1,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEV_PII_KEY = "ZGV2LW9ubHktcGlpLWtleS0zMmJ5dGVzLWxvbmctISE="  # base64 of 32 bytes; dev only
 
 
 class Settings(BaseSettings):
@@ -34,10 +36,34 @@ class Settings(BaseSettings):
     # Privileged (platform staff) routes require an MFA-verified session (aal2).
     require_mfa_for_staff: bool = False
 
+    # "celery": jobs go to the worker queue. "inline": run in-process after commit (tests/local without workers).
+    jobs_mode: Literal["celery", "inline"] = "celery"
+
+    # Application-level encryption for passport / ID numbers. The default is a well-known
+    # development key and is refused outside local/test.
+    pii_encryption_key: SecretStr = SecretStr(DEV_PII_KEY)
+
+    offer_ttl_seconds: int = 1200
+    payment_gateway: Literal["mock"] = "mock"
+
+    smtp_enabled: bool = True
+    smtp_host: str = "127.0.0.1"
+    smtp_port: int = 54325          # Mailpit from `supabase start`
+    mail_from: str = "Flyzenia <bookings@flyzenia.local>"
+
     cors_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:3001",
                                  "http://127.0.0.1:3000", "http://127.0.0.1:3001"]
     )
+
+    @model_validator(mode="after")
+    def _no_dev_secrets_outside_local(self) -> "Settings":
+        if self.environment in ("staging", "production"):
+            if self.pii_encryption_key.get_secret_value() == DEV_PII_KEY:
+                raise ValueError("PII_ENCRYPTION_KEY must be set outside local/test")
+            if self.jobs_mode != "celery":
+                raise ValueError("JOBS_MODE must be 'celery' outside local/test")
+        return self
 
     @property
     def jwks_url(self) -> str:

@@ -1,9 +1,11 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useActionState, useState } from "react";
 import { signIn, signUp, type AuthFormState } from "./actions";
 
 export function LoginForm() {
+  const next = useSearchParams().get("next") ?? "/";
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
     mode === "signin" ? signIn : signUp,
@@ -12,6 +14,7 @@ export function LoginForm() {
 
   return (
     <form action={action} className="flex w-full max-w-sm flex-col gap-3">
+      <input type="hidden" name="next" value={next} />
       <h1 className="text-2xl font-semibold">{mode === "signin" ? "Sign in" : "Create an account"}</h1>
       {mode === "signup" && (
         <input name="full_name" placeholder="Full name" className="rounded border px-3 py-2" />

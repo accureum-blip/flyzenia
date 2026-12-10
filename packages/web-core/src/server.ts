@@ -32,16 +32,23 @@ export async function getAccessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
+export interface ServerApiOptions {
+  /** Storefront apps send their host so anonymous calls are priced for the right brand. */
+  storefront?: boolean;
+}
+
 /** Typed Flyzenia API client that forwards the user's token and a correlation id. */
-export async function serverApi() {
+export async function serverApi(options: ServerApiOptions = {}) {
   const token = await getAccessToken();
   const correlationId = (await headers()).get("x-correlation-id") ?? crypto.randomUUID();
+  const host = options.storefront ? await requestHost() : null;
   return createApiClient({
     baseUrl: env.apiUrl,
     getAccessToken: async () => token,
     fetch: (input, init) => {
       const request = new Request(input, init);
       request.headers.set("x-correlation-id", correlationId);
+      if (host) request.headers.set("x-storefront-host", host);
       return fetch(request, { cache: "no-store" });
     },
   });
@@ -51,4 +58,18 @@ export async function serverApi() {
 export async function requestHost(): Promise<string> {
   const h = await headers();
   return (h.get("x-forwarded-host") ?? h.get("host") ?? "localhost").split(",")[0].trim();
+}
+
+/** A new idempotency key for one user action; render it into the form so a resubmit reuses it. */
+export function newActionKey(): string {
+  return crypto.randomUUID();
+}
+
+/** Problem+json body returned by the API on errors. */
+export interface ApiProblem {
+  code?: string;
+  title?: string;
+  detail?: string | null;
+  status?: number;
+  [key: string]: unknown;
 }

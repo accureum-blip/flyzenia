@@ -72,6 +72,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/flights/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search flights across the providers enabled for the caller's channel */
+        post: operations["search_v1_flights_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/flights/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Re-validate an offer with the supplier and return its current price */
+        get: operations["get_offer_v1_flights_offers__offer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own bookings */
+        get: operations["my_bookings_v1_bookings_get"];
+        put?: never;
+        /** Create a booking from an offer (re-validates price; idempotent) */
+        post: operations["create_booking_v1_bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Booking detail (visibility enforced by RLS) */
+        get: operations["get_booking_v1_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorise payment; on success the booking is sent to the supplier (idempotent) */
+        post: operations["pay_v1_bookings__booking_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request cancellation (idempotent) */
+        post: operations["cancel_v1_bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/role-assignments": {
         parameters: {
             query?: never;
@@ -123,6 +226,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All bookings visible to the caller */
+        get: operations["list_bookings_v1_admin_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Providers, routing settings and 24h health */
+        get: operations["list_providers_v1_admin_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Global enable/disable, timeout */
+        patch: operations["patch_provider_v1_admin_providers__provider_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enable/disable a provider for a channel, tenant, partner type, partner or API client */
+        put: operations["upsert_setting_v1_admin_providers__provider_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}/settings/{setting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a routing setting */
+        delete: operations["delete_setting_v1_admin_providers__provider_id__settings__setting_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -159,10 +347,289 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** BookingCreate */
+        BookingCreate: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Expected Total
+             * @description Total the customer agreed to; a different current price is rejected
+             */
+            expected_total: number | string;
+            /** Passengers */
+            passengers: components["schemas"]["PassengerIn"][];
+            contact: components["schemas"]["ContactIn"];
+        };
+        /** BookingOut */
+        BookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Sales Channel */
+            sales_channel: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Contact Email */
+            contact_email: string;
+            /** Contact Phone */
+            contact_phone: string | null;
+            /** Provider Code */
+            provider_code: string;
+            /** Supplier Reference */
+            supplier_reference: string | null;
+            /**
+             * Offer Expires At
+             * Format: date-time
+             */
+            offer_expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Ticketed At */
+            ticketed_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancellation Reason */
+            cancellation_reason: string | null;
+            /** Failure Reason */
+            failure_reason: string | null;
+            /** Supplier Refund Status */
+            supplier_refund_status: string;
+            /** Customer Refund Status */
+            customer_refund_status: string;
+            /** Customer Refund Amount */
+            customer_refund_amount: string | null;
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
+            /** Passengers */
+            passengers: components["schemas"]["PassengerOut"][];
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+            /** History */
+            history: components["schemas"]["HistoryOut"][];
+            commercial: components["schemas"]["CommercialOut"] | null;
+            /** Can Pay */
+            can_pay: boolean;
+            /** Can Cancel */
+            can_cancel: boolean;
+        };
+        /** BookingSummary */
+        BookingSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Sales Channel */
+            sales_channel: string;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Origin */
+            origin: string | null;
+            /** Destination */
+            destination: string | null;
+            /** Departure At */
+            departure_at: string | null;
+            /** Lead Passenger */
+            lead_passenger: string | null;
+            /** Contact Email */
+            contact_email: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CancelRequest */
+        CancelRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * CommercialOut
+         * @description Internal pricing snapshot; only returned to users with pricing.read.
+         */
+        CommercialOut: {
+            /** Supplier Currency */
+            supplier_currency: string;
+            /** Supplier Amount */
+            supplier_amount: string;
+            /** Fx Rate */
+            fx_rate: string;
+            /** Base Amount */
+            base_amount: string;
+            /** Markup Amount */
+            markup_amount: string;
+            /** Fees Amount */
+            fees_amount: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Applied Rules */
+            applied_rules: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** ContactIn */
+        ContactIn: {
+            /** Email */
+            email: string;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** FareTermsOut */
+        FareTermsOut: {
+            /** Brand */
+            brand: string;
+            /** Refundable */
+            refundable: boolean;
+            /** Checked Bags */
+            checked_bags: number;
+            /** Cabin Bags */
+            cabin_bags: number;
+        };
+        /** FlightSearchRequest */
+        FlightSearchRequest: {
+            /**
+             * Origin
+             * @description IATA airport/city code
+             */
+            origin: string;
+            /**
+             * Destination
+             * @description IATA airport/city code
+             */
+            destination: string;
+            /**
+             * Departure Date
+             * Format: date
+             */
+            departure_date: string;
+            /** Return Date */
+            return_date?: string | null;
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Children
+             * @default 0
+             */
+            children: number;
+            /**
+             * Infants
+             * @default 0
+             */
+            infants: number;
+            /**
+             * Cabin
+             * @default economy
+             * @enum {string}
+             */
+            cabin: "economy" | "premium_economy" | "business" | "first";
+        };
+        /** FlightSearchResponse */
+        FlightSearchResponse: {
+            /**
+             * Search Id
+             * Format: uuid
+             */
+            search_id: string;
+            /** Currency */
+            currency: string;
+            /** Offers */
+            offers: components["schemas"]["OfferOut"][];
+            /** Providers Queried */
+            providers_queried: number;
+            /** Providers Failed */
+            providers_failed: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /** From Status */
+            from_status: string | null;
+            /** To Status */
+            to_status: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /** ItemOut */
+        ItemOut: {
+            /** Sequence */
+            sequence: number;
+            /** Origin */
+            origin: string | null;
+            /** Destination */
+            destination: string | null;
+            /** Departure At */
+            departure_at: string | null;
+            /** Arrival At */
+            arrival_at: string | null;
+            /** Segments */
+            segments: components["schemas"]["app__modules__bookings__schemas__SegmentOut"][];
+            /** Fare Brand */
+            fare_brand: string | null;
+            /** Refundable */
+            refundable: boolean | null;
+        };
+        /** JourneyOut */
+        JourneyOut: {
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Stops */
+            stops: number;
+            /** Segments */
+            segments: components["schemas"]["app__modules__search__schemas__SegmentOut"][];
         };
         /** Me */
         Me: {
@@ -193,6 +660,122 @@ export interface components {
             /** Permissions */
             permissions: components["schemas"]["PermissionGrant"][];
         };
+        /** OfferOut */
+        OfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Journeys */
+            journeys: components["schemas"]["JourneyOut"][];
+            fare: components["schemas"]["FareTermsOut"];
+            /** Passengers */
+            passengers: {
+                [key: string]: number;
+            };
+            /** Validating Carrier */
+            validating_carrier: string;
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** PassengerIn */
+        PassengerIn: {
+            /**
+             * Passenger Type
+             * @enum {string}
+             */
+            passenger_type: "adult" | "child" | "infant";
+            /** Title */
+            title?: ("mr" | "ms" | "mrs" | "mx" | "dr" | "miss" | "mstr") | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Gender
+             * @default unspecified
+             * @enum {string}
+             */
+            gender: "female" | "male" | "unspecified";
+            /** Nationality */
+            nationality?: string | null;
+            /** Document Type */
+            document_type?: ("passport" | "national_id") | null;
+            /** Document Number */
+            document_number?: string | null;
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /** Document Country */
+            document_country?: string | null;
+        };
+        /** PassengerOut */
+        PassengerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Passenger Type */
+            passenger_type: string;
+            /** Title */
+            title: string | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Document Type */
+            document_type: string | null;
+            /** Document Number Masked */
+            document_number_masked: string | null;
+            /** Ticket Number */
+            ticket_number: string | null;
+        };
+        /** PaymentCreate */
+        PaymentCreate: {
+            /**
+             * Payment Token
+             * @description PSP token from the browser SDK (mock: tok_visa, tok_decline)
+             */
+            payment_token: string;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Method */
+            method: string;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /** Captured Amount */
+            captured_amount: string;
+            /** Refunded Amount */
+            refunded_amount: string;
+            /** Failure Code */
+            failure_code: string | null;
+            /** Failure Message */
+            failure_message: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** PermissionGrant */
         PermissionGrant: {
             /** Permission Code */
@@ -201,6 +784,105 @@ export interface components {
             scope_type: string;
             /** Scope Id */
             scope_id: string | null;
+        };
+        /**
+         * PriceOut
+         * @description Customer-facing price. Supplier cost and markup are never exposed.
+         */
+        PriceOut: {
+            /** Currency */
+            currency: string;
+            /** Fare Amount */
+            fare_amount: string;
+            /** Fees Amount */
+            fees_amount: string;
+            /** Total Amount */
+            total_amount: string;
+        };
+        /** PricedOfferOut */
+        PricedOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Journeys */
+            journeys: components["schemas"]["JourneyOut"][];
+            fare: components["schemas"]["FareTermsOut"];
+            /** Passengers */
+            passengers: {
+                [key: string]: number;
+            };
+            /** Validating Carrier */
+            validating_carrier: string;
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Price Changed */
+            price_changed: boolean;
+            /** Previous Total */
+            previous_total: string | null;
+        };
+        /** ProviderOut */
+        ProviderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Adapter */
+            adapter: string;
+            /** Product */
+            product: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Timeout Ms */
+            timeout_ms: number;
+            /** Settings */
+            settings: components["schemas"]["ProviderSetting"][];
+            /** Calls 24H */
+            calls_24h: number;
+            /** Success Rate 24H */
+            success_rate_24h: number | null;
+            /** Avg Latency Ms 24H */
+            avg_latency_ms_24h: number | null;
+            /** Circuit Open */
+            circuit_open: boolean;
+        };
+        /** ProviderPatch */
+        ProviderPatch: {
+            /** Is Enabled */
+            is_enabled?: boolean | null;
+            /** Timeout Ms */
+            timeout_ms?: number | null;
+        };
+        /** ProviderSetting */
+        ProviderSetting: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Value */
+            scope_value: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Priority */
+            priority: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** PublicTenant */
         PublicTenant: {
@@ -270,6 +952,23 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** SettingUpsert */
+        SettingUpsert: {
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "channel" | "tenant" | "partner_type" | "partner" | "api_client";
+            /** Scope Value */
+            scope_value: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /**
+             * Priority
+             * @default 100
+             */
+            priority: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -282,6 +981,58 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** SegmentOut */
+        app__modules__bookings__schemas__SegmentOut: {
+            /** Carrier */
+            carrier: string;
+            /** Carrier Name */
+            carrier_name: string;
+            /** Flight Number */
+            flight_number: string;
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
+            /** Cabin */
+            cabin: string;
+        };
+        /** SegmentOut */
+        app__modules__search__schemas__SegmentOut: {
+            /** Carrier */
+            carrier: string;
+            /** Carrier Name */
+            carrier_name: string;
+            /** Flight Number */
+            flight_number: string;
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
+            /** Cabin */
+            cabin: string;
+            /** Aircraft */
+            aircraft: string | null;
         };
     };
     responses: never;
@@ -385,6 +1136,241 @@ export interface operations {
             };
         };
     };
+    search_v1_flights_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlightSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlightSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offer_v1_flights_offers__offer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricedOfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_bookings_v1_bookings_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_booking_v1_bookings_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_booking_v1_bookings__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_v1_bookings__booking_id__payments_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_v1_bookings__booking_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_role_assignment_v1_admin_role_assignments_post: {
         parameters: {
             query?: never;
@@ -473,6 +1459,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bookings_v1_admin_bookings_get: {
+        parameters: {
+            query?: {
+                status?: ("pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
+                reference?: string | null;
+                channel?: ("b2c" | "b2b" | "white_label" | "api") | null;
+                /** @description Keyset pagination on created_at */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_providers_v1_admin_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"][];
+                };
+            };
+        };
+    };
+    patch_provider_v1_admin_providers__provider_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_setting_v1_admin_providers__provider_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_setting_v1_admin_providers__provider_id__settings__setting_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+                setting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
                 };
             };
             /** @description Validation Error */

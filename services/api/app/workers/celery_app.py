@@ -27,10 +27,10 @@ celery_app.conf.update(
     result_expires=3600,
     timezone="UTC",
     beat_schedule={
-        "purge-expired-idempotency-keys": {
-            "task": "maintenance.purge_idempotency_keys",
-            "schedule": 3600.0,
-        },
+        "purge-expired-idempotency-keys": {"task": "maintenance.purge_idempotency_keys", "schedule": 3600.0},
+        "expire-unpaid-bookings": {"task": "bookings.expire_unpaid", "schedule": 60.0},
+        "recover-stuck-bookings": {"task": "bookings.recover", "schedule": 120.0},
+        "sweep-notifications": {"task": "notifications.sweep", "schedule": 120.0},
     },
 )
 

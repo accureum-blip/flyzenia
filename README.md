@@ -27,7 +27,9 @@ docker compose -f infra/docker-compose.yml up -d redis
 
 cd services/api && cp .env.example .env && uv sync
 uv run uvicorn app.main:app --reload --port 8000    # http://127.0.0.1:8000/docs
-uv run celery -A app.workers.celery_app worker -l info   # optional
+# With JOBS_MODE=celery (production-like), also run:
+uv run celery -A app.workers.celery_app worker -l info
+uv run celery -A app.workers.celery_app beat -l info    # expiry, recovery and email sweepers
 
 # each app: copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from `pnpm db:status`
 pnpm dev:storefront                                 # http://localhost:3000  (demo brand: http://demo.localhost:3000)
@@ -44,7 +46,22 @@ Seeded users (password `Password123!`, local only):
 | brandadmin@demo.local | Brand admin of the `demo-brand` white-label tenant |
 | shopper@demo.local | Customer of `demo-brand` |
 
-Studio: http://127.0.0.1:54323 · Mail: http://127.0.0.1:54324
+Studio: http://127.0.0.1:54323 · Mail (booking emails land here): http://127.0.0.1:54324
+
+### Development supplier and payments
+
+Flights come from a deterministic **mock supplier** (any 3-letter codes; fictional carriers) and payments
+from a **mock gateway**. Both sit behind interfaces (`app/suppliers/base.py`, `app/modules/payments/gateway.py`)
+that real providers implement.
+
+| Input | Effect |
+|---|---|
+| card token `tok_visa` / `tok_decline` / `tok_insufficient_funds` | approved / declined / declined |
+| origin or destination `DRF` | price rises 7% on re-validation (price-change flow) |
+| destination `ERR` | supplier unavailable (5 in a row opens the circuit breaker for 30 s) |
+| passenger family name `Soldout` | supplier rejects the booking; payment is voided |
+| passenger family name `Flaky` | first supplier attempt fails transiently; the job retries |
+| fare brand `Saver` / `Flex` | cancellation refunds taxes only / total minus 50 USD per passenger |
 
 ## Tests
 

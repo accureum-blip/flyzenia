@@ -1,0 +1,65 @@
+from app.core.db import UnitOfWork
+from app.modules.pricing.engine import FxTable, PriceBreakdown, PricingInput, PricingRule, price
+from app.modules.sales.context import SalesContext
+from app.suppliers.base import SupplierOffer
+
+
+async def load_rules(uow: UnitOfWork, ctx: SalesContext, product: str = "flight") -> list[PricingRule]:
+    async with uow.system():
+        rows = (await uow.execute(
+            """
+            select id, name, kind::text as kind, sales_channel::text as sales_channel, tenant_id, conditions,
+                   percent, fixed_amount, currency, per_passenger, priority, effective_from
+            from public.pricing_rules
+            where is_active and product = :product
+              and effective_from <= now() and (effective_to is null or effective_to > now())
+              and (sales_channel is null or sales_channel::text = :channel)
+              and (tenant_id is null or tenant_id = :tenant)
+            """,
+            {"product": product, "channel": ctx.channel, "tenant": ctx.tenant_id},
+        )).mappings().all()
+    return [PricingRule(**r) for r in rows]
+
+
+async def load_fx(uow: UnitOfWork, currencies: set[str], quote: str) -> FxTable:
+    """Latest rate from each currency into the selling currency."""
+    bases = sorted(c for c in currencies if c != quote)
+    if not bases:
+        return {}
+    async with uow.system():
+        rows = (await uow.execute(
+            """
+            select distinct on (base) base, quote, rate, source
+            from public.fx_rates
+            where quote = :quote and base = any(:bases) and valid_from <= now()
+            order by base, valid_from desc
+            """,
+            {"quote": quote, "bases": bases},
+        )).all()
+    return {(r.base, r.quote): (r.rate, r.source) for r in rows}
+
+
+class Pricer:
+    """Prices many offers for one sales context with a single rules/FX load."""
+
+    def __init__(self, ctx: SalesContext, rules: list[PricingRule], fx: FxTable) -> None:
+        self.ctx, self.rules, self.fx = ctx, rules, fx
+
+    @classmethod
+    async def for_context(cls, uow: UnitOfWork, ctx: SalesContext, supplier_currencies: set[str]) -> "Pricer":
+        rules = await load_rules(uow, ctx)
+        fx = await load_fx(uow, supplier_currencies | {r.currency for r in rules}, ctx.currency)
+        return cls(ctx, rules, fx)
+
+    def price_offer(self, offer: SupplierOffer) -> PriceBreakdown:
+        first, last = offer.journeys[0], offer.journeys[0]
+        return price(
+            PricingInput(
+                supplier_amount=offer.total_amount, supplier_taxes=offer.taxes_amount,
+                supplier_currency=offer.currency, selling_currency=self.ctx.currency,
+                passengers=sum(offer.passengers.values()), channel=self.ctx.channel, tenant_id=self.ctx.tenant_id,
+                origin=first.origin, destination=last.destination, provider_code=offer.provider_code,
+                cabin=first.segments[0].cabin,
+            ),
+            self.rules, self.fx,
+        )

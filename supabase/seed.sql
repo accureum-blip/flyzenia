@@ -49,3 +49,28 @@ union all
 select '10000000-0000-0000-0000-000000000002'::uuid, id, 'platform'::public.scope_type, null::uuid from public.roles where code = 'operations_admin' and tenant_id is null
 union all
 select '10000000-0000-0000-0000-000000000004'::uuid, id, 'tenant'::public.scope_type, '00000000-0000-0000-0000-0000000000b1'::uuid from public.roles where code = 'tenant_admin' and tenant_id is null;
+
+-- -----------------------------------------------------------------------------
+-- Phase 1: mock flight provider, routing, pricing rules, FX (dev values)
+-- -----------------------------------------------------------------------------
+insert into public.flight_api_providers (id, code, name, adapter, is_enabled, timeout_ms)
+values ('20000000-0000-0000-0000-000000000001', 'mock', 'Mock Flights (dev)', 'mock', true, 5000);
+
+insert into public.provider_channel_settings (provider_id, scope_type, scope_value, is_enabled, priority) values
+  ('20000000-0000-0000-0000-000000000001', 'channel', 'b2c',         true, 10),
+  ('20000000-0000-0000-0000-000000000001', 'channel', 'white_label', true, 10),
+  ('20000000-0000-0000-0000-000000000001', 'channel', 'b2b',         true, 10);
+
+insert into public.pricing_rules (name, kind, sales_channel, tenant_id, percent, fixed_amount, currency, per_passenger, priority) values
+  ('Platform default markup',     'markup',      null,          null,                                   5.0, 0,  'USD', false, 100),
+  ('B2C booking fee',             'service_fee', 'b2c',         null,                                   0,   12, 'USD', false, 100),
+  ('Demo brand markup',           'markup',      'white_label', '00000000-0000-0000-0000-0000000000b1', 8.0, 0,  'EUR', false, 50),
+  ('Demo brand per-passenger fee','service_fee', 'white_label', '00000000-0000-0000-0000-0000000000b1', 0,   7,  'EUR', true,  50);
+
+insert into public.fx_rates (base, quote, rate, source) values
+  ('USD', 'EUR', 0.9200000000, 'dev-static'),
+  ('EUR', 'USD', 1.0870000000, 'dev-static'),
+  ('USD', 'GBP', 0.7900000000, 'dev-static'),
+  ('GBP', 'USD', 1.2660000000, 'dev-static'),
+  ('USD', 'INR', 84.0000000000, 'dev-static'),
+  ('INR', 'USD', 0.0119000000, 'dev-static');
