@@ -200,8 +200,7 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > Known gaps / follow-ups:
 > - An email that already has a platform account (e.g. a B2C customer) cannot be invited to a partner; that needs
 >   an explicit account-linking flow.
-> - `require_mfa` is stored per partner but not yet enforced for partner users. Enforce it with the agent portal
->   (Phase 3).
+> - ~~`require_mfa` is stored per partner but not yet enforced for partner users.~~ Enforced in Phase 3.
 > - The invitation token hash is stored in the outbox payload until delivery. Move it to a short-lived store or
 >   redact it after sending.
 > - Partner users cannot yet change each other's roles from the portal (staff can, via role assignments). Add a
@@ -209,31 +208,64 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > - Document virus scanning is still needed before production.
 
 ### Phase 3 — Agency portal & B2B bookings (blueprint P2) (3–4 weeks)
-- Agent portal: customer profiles, search with partner-scoped routing, quotes, booking, servicing.
+- Migration 009. Agent portal: customer profiles, search with partner-scoped routing, quotes, booking, servicing.
 - Booking ownership/attribution fields populated; branch/team visibility enforced.
 
+> **✅ Built.**
+> - **Migration 009.**
+>   - Bookings gain `team_id` and `quote_id`. Visibility (`can_read_booking`) covers the team.
+>   - Agents (`travel_agent`, `reseller_agent`) lose `bookings.read`, so they see only their own bookings.
+>   - Customers gain type, notes and creator.
+>   - New `quotes` table (`QT…` references), with `can_read_quote` and RLS.
+> - **API, under `/v1/partner`:**
+>   - Dashboard (scoped to what the caller may see).
+>   - Partner-wide customer profiles with saved travellers (passports encrypted, masked on output).
+>   - Quotes: create, email, withdraw, book. If the cached offer has expired, booking a quote searches again for the
+>     same flights by `match_key`.
+>   - Bookings: offer or quote, saved or new passengers. Attribution covers partner, branch, team, agent, customer
+>     and quote. The partner's `max_booking_amount`, `daily_booking_limit` and allowed payment methods are enforced.
+>   - Email itinerary.
+> - **Search for partner users.** Prices are in the partner's currency on the b2b channel; an offer belongs to the
+>   partner that searched.
+> - **Servicing.** The creator may pay; cancelling needs `bookings.cancel` at a covering scope. Staff servicing is
+>   unchanged.
+> - **MFA.** `require_mfa` is enforced on every desk call (`aal2`). The console has TOTP enrolment
+>   (`/account/security`) and a code step at sign-in (`/auth/mfa`).
+> - **Console agent desk.** Dashboard, Search & book, offer page (customer picker, booking form with saved
+>   travellers and a price-change confirmation, quote form), Quotes, Bookings (pay, cancel, itinerary) and Customers.
+> - **Tests.** pgTAP `004_agency_visibility`, `test_phase3_agency.py`, and a console e2e that submits the real
+>   server-action forms.
+>
+> Known gaps / follow-ups:
+> - Amendments (date/name changes) are not supported yet; agents cancel and rebook.
+> - The agency pays by card on the customer's behalf (`customer_payment`). Wallet and credit payment, agency markup
+>   and commission statements are Phase 4.
+> - Quotes hold a snapshot price. Booking re-checks it, and a change is shown to the agent to accept; no automatic
+>   re-quote email.
+> - A staff "act as partner" view is not built. Staff service partner bookings from **All bookings**.
+
 ### Phase 4 — B2B commercials, wallet, credit (blueprint P3) (4 weeks)
-- Migration 009. Pricing profiles, effective-dated markup/commission rules, negotiated rates.
+- Migration 010. Pricing profiles, effective-dated markup/commission rules, negotiated rates.
 - Wallet top-up, credit limits, holds/captures/releases, adjustments (Finance Admin, audited).
 - Credit-limit enforcement before confirmation; ledger reconciliation job.
 
 ### Phase 5 — Corporate travel (blueprint P4) (3–4 weeks)
-- Migration 010. Employees, departments/cost centres, policies, approval rules & flows, cost allocation, company credit/invoice billing.
+- Migration 011. Employees, departments/cost centres, policies, approval rules & flows, cost allocation, company credit/invoice billing.
 
 ### Phase 6 — Wholesaler/reseller (blueprint P5) (2–3 weeks)
-- Migration 011. Reseller terms, downstream references, optional sub-reseller hierarchy, downstream attribution and restricted statements.
+- Migration 012. Reseller terms, downstream references, optional sub-reseller hierarchy, downstream attribution and restricted statements.
 
 ### Phase 7 — Finance & reporting (blueprint P6) (3 weeks)
 - Migrations 014, 017. Invoices, statements, invoice ageing, refunds/chargebacks views, partner/corporate/supplier reports, CSV export.
 
 ### Phase 8 — White-label (3 weeks)
-- Migration 012. Tenant onboarding, custom domains (DNS verification + TLS at the edge), theming, brand pricing/currencies/products, brand-scoped users/bookings and routing, subscription billing.
+- Migration 013. Tenant onboarding, custom domains (DNS verification + TLS at the edge), theming, brand pricing/currencies/products, brand-scoped users/bookings and routing, subscription billing.
 
 ### Phase 9 — API distribution (3 weeks)
-- Migration 013. API client registration, hashed keys + scopes, plans, Redis rate limits, usage metering → billing, webhooks with signed payloads and retries, public OpenAPI docs.
+- Migration 014. API client registration, hashed keys + scopes, plans, Redis rate limits, usage metering → billing, webhooks with signed payloads and retries, public OpenAPI docs.
 
 ### Phase 10 — Marketing integrations & optimisation (blueprint P7, ongoing)
-- Migration 015. Metasearch feeds/deeplinks with master + scoped toggles (never coupled to inventory providers), attribution events, provider performance-based routing.
+- Migration 016. Metasearch feeds/deeplinks with master + scoped toggles (never coupled to inventory providers), attribution events, provider performance-based routing.
 
 Hotels/other products can slot in after Phase 3 by adding a hotel adapter — the booking model is product-agnostic (`booking_items.product_type`).
 

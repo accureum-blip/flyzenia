@@ -44,6 +44,14 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "partner_suspended": ("{partner} has been suspended",
                           "Hi {name},\n\nYour partner account {partner_code} is suspended and its users cannot "
                           "book until it is reinstated.\n\nReason: {reason}\n\nPlease contact support."),
+    "quote_sent": ("Your travel quote {reference} from {agency}",
+                   "Hi {name},\n\n{agency} has prepared this quote for you:\n\n{itinerary}\n\n"
+                   "Total: {total} {currency}\nQuote valid until {valid_until}. Prices are confirmed with the "
+                   "airline when you book.\n{notes}\nReply to {agent} to go ahead."),
+    "booking_itinerary": ("Itinerary for booking {reference}",
+                          "Hi {name},\n\nHere is your itinerary from {agency}.\n"
+                          "Booking {reference}, airline reference {airline_reference}:\n\n{itinerary}\n\n"
+                          "Have a good trip!"),
     "partner_closed": ("{partner} has been closed",
                        "Hi {name},\n\nYour partner account {partner_code} is closed.\n\nReason: {reason}"),
 }

@@ -791,6 +791,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales overview for what the caller may see */
+        get: operations["get_dashboard_v1_partner_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The partner's customers */
+        get: operations["list_customers_v1_partner_customers_get"];
+        put?: never;
+        /** Create a customer profile */
+        post: operations["create_customer_v1_partner_customers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer profile with travellers, bookings and quotes */
+        get: operations["get_customer_v1_partner_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit or close a customer */
+        patch: operations["update_customer_v1_partner_customers__customer_id__patch"];
+        trace?: never;
+    };
+    "/v1/partner/customers/{customer_id}/travellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a traveller on the customer's profile */
+        post: operations["add_traveller_v1_partner_customers__customer_id__travellers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/customers/{customer_id}/travellers/{traveller_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a saved traveller (omit document_number to keep the stored one) */
+        put: operations["update_traveller_v1_partner_customers__customer_id__travellers__traveller_id__put"];
+        post?: never;
+        /** Remove a saved traveller */
+        delete: operations["delete_traveller_v1_partner_customers__customer_id__travellers__traveller_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quotes the caller may see */
+        get: operations["list_quotes_v1_partner_quotes_get"];
+        put?: never;
+        /** Quote an offer to a customer */
+        post: operations["create_quote_v1_partner_quotes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/quotes/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quote detail */
+        get: operations["get_quote_v1_partner_quotes__quote_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/quotes/{quote_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email the quote to the customer */
+        post: operations["send_quote_v1_partner_quotes__quote_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/quotes/{quote_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a quote */
+        post: operations["cancel_quote_v1_partner_quotes__quote_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner bookings the caller may see (own, team, branch or all, by role) */
+        get: operations["list_bookings_v1_partner_bookings_get"];
+        put?: never;
+        /** Book an offer or a quote for a customer (re-validates price; idempotent) */
+        post: operations["create_booking_v1_partner_bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/bookings/{booking_id}/send-itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email the itinerary to the customer (or another address) */
+        post: operations["send_itinerary_v1_partner_bookings__booking_id__send_itinerary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -949,6 +1141,23 @@ export interface components {
             can_pay: boolean;
             /** Can Cancel */
             can_cancel: boolean;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Branch Name */
+            branch_name?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Booked By Name */
+            booked_by_name?: string | null;
+            /** Quote Id */
+            quote_id?: string | null;
         };
         /** BookingSummary */
         BookingSummary: {
@@ -1053,6 +1262,127 @@ export interface components {
             email: string;
             /** Phone */
             phone?: string | null;
+        };
+        /** CustomerDetail */
+        CustomerDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Customer Type */
+            customer_type: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Traveller Count */
+            traveller_count: number;
+            /** Booking Count */
+            booking_count: number;
+            /** Travellers */
+            travellers: components["schemas"]["TravellerOut"][];
+            /** Bookings */
+            bookings: components["schemas"]["PartnerBookingSummary"][];
+            /** Quotes */
+            quotes: components["schemas"]["QuoteSummary"][];
+        };
+        /** CustomerIn */
+        CustomerIn: {
+            /**
+             * Customer Type
+             * @default individual
+             * @enum {string}
+             */
+            customer_type: "individual" | "company";
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** CustomerOut */
+        CustomerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Customer Type */
+            customer_type: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Traveller Count */
+            traveller_count: number;
+            /** Booking Count */
+            booking_count: number;
+        };
+        /** CustomerUpdate */
+        CustomerUpdate: {
+            /** Customer Type */
+            customer_type?: ("individual" | "company") | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Status */
+            status?: ("active" | "closed") | null;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Currency */
+            currency: string;
+            /** Bookings This Month */
+            bookings_this_month: number;
+            /** Sales This Month */
+            sales_this_month: string;
+            /** Awaiting Payment */
+            awaiting_payment: number;
+            /** In Progress */
+            in_progress: number;
+            /** Open Quotes */
+            open_quotes: number;
+            /** Customers */
+            customers: number;
+            /** Recent Bookings */
+            recent_bookings: components["schemas"]["PartnerBookingSummary"][];
+            /** Scope Label */
+            scope_label: string;
         };
         /** Document */
         Document: {
@@ -1274,6 +1604,11 @@ export interface components {
             /** Refundable */
             refundable: boolean | null;
         };
+        /** ItinerarySend */
+        ItinerarySend: {
+            /** Email */
+            email?: string | null;
+        };
         /** JourneyOut */
         JourneyOut: {
             /** Origin */
@@ -1344,6 +1679,11 @@ export interface components {
             status: string;
             /** Membership Status */
             membership_status: string;
+            /**
+             * Require Mfa
+             * @description Partner requires two-factor sign-in for the agent desk
+             */
+            require_mfa: boolean;
         };
         /** Member */
         Member: {
@@ -1526,6 +1866,77 @@ export interface components {
             address?: components["schemas"]["Address"];
             /** Message */
             message?: string | null;
+        };
+        /**
+         * PartnerBookingCreate
+         * @description Book an offer (or a quote) for one of the partner's customers.
+         */
+        PartnerBookingCreate: {
+            /** Offer Id */
+            offer_id?: string | null;
+            /** Quote Id */
+            quote_id?: string | null;
+            /**
+             * Customer Id
+             * @description Required with offer_id; a quote already names its customer
+             */
+            customer_id?: string | null;
+            /**
+             * Expected Total
+             * @description Total the customer agreed to; a different current price is rejected
+             */
+            expected_total: number | string;
+            /** Passengers */
+            passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
+            /** @description Defaults to the customer's email and phone */
+            contact?: components["schemas"]["ContactIn"] | null;
+            /**
+             * Save Travellers
+             * @description Add newly entered passengers to the customer's profile
+             * @default false
+             */
+            save_travellers: boolean;
+        };
+        /** PartnerBookingSummary */
+        PartnerBookingSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Sales Channel */
+            sales_channel: string;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Origin */
+            origin: string | null;
+            /** Destination */
+            destination: string | null;
+            /** Departure At */
+            departure_at: string | null;
+            /** Lead Passenger */
+            lead_passenger: string | null;
+            /** Contact Email */
+            contact_email: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Agent Name */
+            agent_name: string | null;
+            /** Branch Name */
+            branch_name: string | null;
+            /** Team Name */
+            team_name: string | null;
         };
         /**
          * PartnerCreate
@@ -2026,6 +2437,132 @@ export interface components {
             /** Default Locale */
             default_locale: string;
         };
+        /** QuoteCreate */
+        QuoteCreate: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Notes
+             * @description Shown to the customer on the quote
+             */
+            notes?: string | null;
+            /**
+             * Valid Hours
+             * @description How long the quote is offered; the price is re-checked with the airline when booking
+             * @default 48
+             */
+            valid_hours: number;
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "sent" | "booked" | "cancelled" | "expired";
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Route */
+            route: string;
+            /** Departure At */
+            departure_at: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Booking Id */
+            booking_id: string | null;
+            offer: components["schemas"]["OfferOut"];
+            /** Notes */
+            notes: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent To */
+            sent_to: string | null;
+            /** Can Book */
+            can_book: boolean;
+        };
+        /** QuoteSend */
+        QuoteSend: {
+            /** Email */
+            email?: string | null;
+        };
+        /** QuoteSummary */
+        QuoteSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "sent" | "booked" | "cancelled" | "expired";
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Route */
+            route: string;
+            /** Departure At */
+            departure_at: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Booking Id */
+            booking_id: string | null;
+        };
         /** Relationship */
         Relationship: {
             /**
@@ -2123,6 +2660,19 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** SavedTravellerRef */
+        SavedTravellerRef: {
+            /**
+             * Traveller Id
+             * Format: uuid
+             */
+            traveller_id: string;
+            /**
+             * Passenger Type
+             * @enum {string}
+             */
+            passenger_type: "adult" | "child" | "infant";
+        };
         /** SettingUpsert */
         SettingUpsert: {
             /**
@@ -2204,6 +2754,61 @@ export interface components {
             action: "start_review" | "activate" | "reject" | "suspend" | "reinstate" | "close";
             /** Reason */
             reason?: string | null;
+        };
+        /** TravellerIn */
+        TravellerIn: {
+            /** Title */
+            title?: ("mr" | "ms" | "mrs" | "mx" | "dr" | "miss" | "mstr") | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Gender
+             * @default unspecified
+             * @enum {string}
+             */
+            gender: "female" | "male" | "unspecified";
+            /** Nationality */
+            nationality?: string | null;
+            /** Document Type */
+            document_type?: ("passport" | "national_id") | null;
+            /** Document Number */
+            document_number?: string | null;
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /** Document Country */
+            document_country?: string | null;
+        };
+        /** TravellerOut */
+        TravellerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Gender */
+            gender: string;
+            /** Nationality */
+            nationality: string | null;
+            /** Document Type */
+            document_type: string | null;
+            /** Document Number Masked */
+            document_number_masked: string | null;
+            /** Document Expiry */
+            document_expiry: string | null;
+            /** Document Country */
+            document_country: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -3843,6 +4448,535 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_v1_partner_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    list_customers_v1_partner_customers_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_customer_v1_partner_customers_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_v1_partner_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_v1_partner_customers__customer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_traveller_v1_partner_customers__customer_id__travellers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravellerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_traveller_v1_partner_customers__customer_id__travellers__traveller_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                traveller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravellerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_traveller_v1_partner_customers__customer_id__travellers__traveller_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                traveller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quotes_v1_partner_quotes_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "sent" | "booked" | "cancelled" | "expired") | null;
+                mine?: boolean;
+                customer_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_quote_v1_partner_quotes_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quote_v1_partner_quotes__quote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_quote_v1_partner_quotes__quote_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteSend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_quote_v1_partner_quotes__quote_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bookings_v1_partner_bookings_get: {
+        parameters: {
+            query?: {
+                status?: ("pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
+                reference?: string | null;
+                mine?: boolean;
+                customer_id?: string | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerBookingSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_booking_v1_partner_bookings_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerBookingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_itinerary_v1_partner_bookings__booking_id__send_itinerary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItinerarySend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
                 };
             };
             /** @description Validation Error */

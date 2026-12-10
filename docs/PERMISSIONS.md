@@ -1,7 +1,7 @@
 # Roles and permissions
 
 This matrix lists the system roles (blueprint §6). It was generated from the database seed in migrations 002 and
-008, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
+008, with the changes from 009, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
 the API and RLS policies both call it.
 
 ## How a permission applies
@@ -19,6 +19,18 @@ the API and RLS policies both call it.
   - wholesaler: owner, admin, reseller admin/agent, branch/team manager, finance user.
 - **Escalation guard:** a user can grant a role only if they hold every permission in it at that scope. Platform
   staff who hold `roles.assign` platform-wide (super admin, B2B manager) may assign partner-side roles.
+- **Booking and quote visibility** (migration 009, `app.can_read_booking` / `app.can_read_quote`):
+  - Everyone sees bookings and quotes **they created**.
+  - `bookings.read` widens that to the scope of the role: a team manager sees the team's, a branch manager the
+    branch's (and its teams'), a partner owner/admin all of the partner's.
+  - `travel_agent` and `reseller_agent` do **not** hold `bookings.read`, so an agent sees only their own work.
+  - Each partner booking records partner, branch, team, agent and customer (`bookings.partner_id`, `branch_id`,
+    `team_id`, `created_by_user_id`, `customer_id`); branch and team come from the agent's home assignment.
+  - Customers are shared across the whole partner: any agent can book for any of the partner's customers.
+  - Servicing: the creator may pay for their own booking. Cancelling needs `bookings.cancel` at a scope that
+    covers the booking.
+- **Two-factor:** when a partner turns on `require_mfa`, every agent desk call (search, customers, quotes,
+  bookings) needs an `aal2` session. `/v1/me` stays open so the console can explain and link to enrolment.
 - **Onboarding exception:** while a partner is `under_review`, its active owner/admin may edit the company profile
   and upload documents, even though their roles are not in force yet.
 
@@ -78,7 +90,7 @@ the API and RLS policies both call it.
 | `bookings.amend` | ● | ● | ● | ● |  |  |  |  |  |  |  |
 | `bookings.cancel` | ● | ● | ● |  |  | ● |  |  | ● |  |  |
 | `bookings.create` | ● | ● | ● | ● | ● | ● |  |  | ● | ● |  |
-| `bookings.read` | ● | ● | ● | ● | ● | ● | ● |  | ● | ● |  |
+| `bookings.read` | ● | ● | ● | ● |  | ● | ● |  | ● |  |  |
 | `search.execute` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● |  |
 | `pricing.manage` | ● |  |  |  |  |  |  |  | ● |  |  |
 | `pricing.read` | ● | ● |  |  |  |  |  |  | ● |  |  |

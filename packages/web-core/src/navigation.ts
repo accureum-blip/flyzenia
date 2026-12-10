@@ -23,6 +23,16 @@ export interface NavGroup {
 export const consoleNavigation: NavGroup[] = [
   { label: "Overview", items: [{ label: "Dashboard", href: "/", anyOf: [] }] },
   {
+    label: "Agent desk",
+    items: [
+      { label: "Desk", href: "/desk", anyOf: [], audience: "partner" },
+      { label: "Search & book", href: "/desk/search", anyOf: ["search.execute"], audience: "partner" },
+      { label: "Quotes", href: "/desk/quotes", anyOf: ["bookings.create", "bookings.read"], audience: "partner" },
+      { label: "Bookings", href: "/desk/bookings", anyOf: ["bookings.create", "bookings.read"], audience: "partner" },
+      { label: "Customers", href: "/desk/customers", anyOf: ["customers.read"], audience: "partner" },
+    ],
+  },
+  {
     label: "My company",
     items: [
       { label: "Company & onboarding", href: "/company", anyOf: [], audience: "partner" },
@@ -33,8 +43,8 @@ export const consoleNavigation: NavGroup[] = [
   {
     label: "Booking Operations",
     items: [
-      { label: "All bookings", href: "/bookings", anyOf: ["bookings.read"] },
-      { label: "Customers", href: "/customers", anyOf: ["customers.read"] },
+      { label: "All bookings", href: "/bookings", anyOf: ["bookings.read"], audience: "internal" },
+      { label: "Customers", href: "/customers", anyOf: ["customers.read"], audience: "internal" },
     ],
   },
   {
@@ -74,6 +84,7 @@ export const consoleNavigation: NavGroup[] = [
     items: [
       { label: "Users & roles", href: "/users", anyOf: ["users.read"], audience: "internal" },
       { label: "Audit log", href: "/audit", anyOf: ["audit.read"] },
+      { label: "Account security", href: "/account/security", anyOf: [] },
     ],
   },
 ];

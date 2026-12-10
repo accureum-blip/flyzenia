@@ -14,7 +14,9 @@ export async function signIn(_: SignInState, formData: FormData): Promise<SignIn
     password: String(formData.get("password") ?? ""),
   });
   if (error) return { error: error.message };
-  redirect("/");
+  // A user with an authenticator app finishes signing in with a code (session goes aal1 -> aal2).
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  redirect(aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2" ? "/auth/mfa" : "/");
 }
 
 export async function signOut(): Promise<void> {

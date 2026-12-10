@@ -66,13 +66,16 @@ select lives_ok(
   'legal transition is accepted');
 
 -- ------------------------------------------------------------------ ledger --
+-- Own tenant, so the fixtures never collide with accounts created by API tests.
+insert into public.tenants (id, code, name, kind, status)
+values ('0e000000-0000-0000-0000-00000000000e', 'ledger-test', 'Ledger test', 'white_label', 'active');
 insert into public.ledger_accounts (id, tenant_id, code, currency, normal_side, name) values
-  ('11000000-0000-0000-0000-000000000001', app.platform_tenant_id(), 'psp_clearing', 'USD', 'debit', 'PSP clearing'),
-  ('11000000-0000-0000-0000-000000000002', app.platform_tenant_id(), 'customer_deposits', 'USD', 'credit', 'Customer deposits'),
-  ('11000000-0000-0000-0000-000000000003', app.platform_tenant_id(), 'customer_deposits', 'EUR', 'credit', 'Customer deposits EUR');
+  ('11000000-0000-0000-0000-000000000001', '0e000000-0000-0000-0000-00000000000e', 'psp_clearing', 'USD', 'debit', 'PSP clearing'),
+  ('11000000-0000-0000-0000-000000000002', '0e000000-0000-0000-0000-00000000000e', 'customer_deposits', 'USD', 'credit', 'Customer deposits'),
+  ('11000000-0000-0000-0000-000000000003', '0e000000-0000-0000-0000-00000000000e', 'customer_deposits', 'EUR', 'credit', 'Customer deposits EUR');
 
 insert into public.ledger_transactions (id, tenant_id, kind, external_ref, description)
-values ('12000000-0000-0000-0000-000000000001', app.platform_tenant_id(), 'payment_capture', 'test:capture:1', 'balanced');
+values ('12000000-0000-0000-0000-000000000001', '0e000000-0000-0000-0000-00000000000e', 'payment_capture', 'test:capture:1', 'balanced');
 insert into public.ledger_entries (transaction_id, account_id, amount, currency) values
   ('12000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000001',  100, 'USD'),
   ('12000000-0000-0000-0000-000000000001', '11000000-0000-0000-0000-000000000002', -100, 'USD');
@@ -80,12 +83,12 @@ select lives_ok($$ set constraints ledger_entries_balanced immediate $$, 'balanc
 set constraints ledger_entries_balanced deferred;
 
 select throws_ok($$ insert into public.ledger_transactions (tenant_id, kind, external_ref, description)
-                    values (app.platform_tenant_id(), 'payment_capture', 'test:capture:1', 'dup') $$,
+                    values ('0e000000-0000-0000-0000-00000000000e', 'payment_capture', 'test:capture:1', 'dup') $$,
   '23505', null, 'the same economic event cannot be posted twice');
 
 savepoint unbalanced;
 insert into public.ledger_transactions (id, tenant_id, kind, external_ref, description)
-values ('12000000-0000-0000-0000-000000000002', app.platform_tenant_id(), 'adjustment', 'test:bad:1', 'unbalanced');
+values ('12000000-0000-0000-0000-000000000002', '0e000000-0000-0000-0000-00000000000e', 'adjustment', 'test:bad:1', 'unbalanced');
 insert into public.ledger_entries (transaction_id, account_id, amount, currency) values
   ('12000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000001',  100, 'USD'),
   ('12000000-0000-0000-0000-000000000002', '11000000-0000-0000-0000-000000000002',  -90, 'USD');

@@ -47,7 +47,8 @@ async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRe
     for config, supplier_offer in offers_by_provider:
         offer = CachedOffer(id=new_offer_id(), provider_id=config.id, supplier=supplier_offer,
                             price=pricer.price_offer(supplier_offer), tenant_id=ctx.tenant_id,
-                            channel=ctx.channel, user_id=ctx.user_id)
+                            channel=ctx.channel, user_id=ctx.user_id, partner_id=ctx.partner_id,
+                            criteria=req.model_dump(mode="json"))
         await save_offer(rt.redis, offer, rt.settings.offer_ttl_seconds)
         cached.append(offer)
     cached.sort(key=lambda o: (o.price.total_amount, o.supplier.journeys[0].departure_at))
@@ -85,7 +86,7 @@ async def revalidate_offer(uow: UnitOfWork, ctx: SalesContext, offer_id: UUID) -
     pricer = await Pricer.for_context(uow, ctx, {fresh.currency})
     repriced = CachedOffer(id=offer.id, provider_id=offer.provider_id, supplier=fresh,
                            price=pricer.price_offer(fresh), tenant_id=offer.tenant_id, channel=offer.channel,
-                           user_id=offer.user_id)
+                           user_id=offer.user_id, partner_id=offer.partner_id, criteria=offer.criteria)
     await save_offer(rt.redis, repriced, rt.settings.offer_ttl_seconds)
     return repriced, repriced.price.total_amount != offer.price.total_amount
 

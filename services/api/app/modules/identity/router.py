@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.auth import CurrentPrincipal
 from app.core.db import Uow
@@ -24,6 +24,7 @@ class MePartner(BaseModel):
     partner_type: str
     status: str
     membership_status: str
+    require_mfa: bool = Field(description="Partner requires two-factor sign-in for the agent desk")
 
 
 class Me(BaseModel):
@@ -62,8 +63,10 @@ async def get_me(principal: CurrentPrincipal, uow: Uow) -> Me:
             await uow.execute(
                 """
                 select p.id, p.partner_code, p.legal_name, p.partner_type::text as partner_type,
-                       p.status::text as status, m.status::text as membership_status
+                       p.status::text as status, m.status::text as membership_status,
+                       coalesce(s.require_mfa, false) as require_mfa
                 from public.b2b_partner_users m join public.b2b_partners p on p.id = m.partner_id
+                left join public.b2b_partner_settings s on s.partner_id = p.id
                 where m.user_id = :id
                 """,
                 {"id": principal.user_id},

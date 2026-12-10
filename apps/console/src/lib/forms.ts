@@ -4,6 +4,8 @@ import type { ApiProblem, Schemas } from "@flyzenia/web-core/server";
 export interface FormState {
   error?: string;
   ok?: string;
+  /** Set when the airline price changed: the form shows it and asks again. */
+  newTotal?: string;
 }
 
 export function problem(e: unknown): FormState {

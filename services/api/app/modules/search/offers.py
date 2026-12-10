@@ -26,6 +26,8 @@ class CachedOffer:
     tenant_id: UUID
     channel: str
     user_id: UUID | None
+    partner_id: UUID | None = None
+    criteria: dict[str, Any] | None = None   # the search that produced it (quotes search again with it)
 
     def to_json(self) -> str:
         return json.dumps({
@@ -33,6 +35,8 @@ class CachedOffer:
             "supplier": _offer_adapter.dump_python(self.supplier, mode="json"),
             "price": self.price.to_json(), "tenant_id": str(self.tenant_id), "channel": self.channel,
             "user_id": str(self.user_id) if self.user_id else None,
+            "partner_id": str(self.partner_id) if self.partner_id else None,
+            "criteria": self.criteria,
         })
 
     @classmethod
@@ -43,6 +47,8 @@ class CachedOffer:
             supplier=_offer_adapter.validate_python(d["supplier"]), price=PriceBreakdown.from_json(d["price"]),
             tenant_id=UUID(d["tenant_id"]), channel=d["channel"],
             user_id=UUID(d["user_id"]) if d["user_id"] else None,
+            partner_id=UUID(d["partner_id"]) if d.get("partner_id") else None,
+            criteria=d.get("criteria"),
         )
 
     def to_public(self) -> OfferOut:
@@ -82,7 +88,7 @@ async def load_offer(redis: Redis, offer_id: UUID, ctx: SalesContext) -> CachedO
     if raw is None:
         raise NotFound("Offer has expired; please search again")
     offer = CachedOffer.from_json(str(raw))
-    # Offers priced for one tenant/channel can never be used from another.
-    if offer.tenant_id != ctx.tenant_id or offer.channel != ctx.channel:
+    # Offers priced for one tenant/channel/partner can never be used from another.
+    if offer.tenant_id != ctx.tenant_id or offer.channel != ctx.channel or offer.partner_id != ctx.partner_id:
         raise NotFound("Offer has expired; please search again")
     return offer

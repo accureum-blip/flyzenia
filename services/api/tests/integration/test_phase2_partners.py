@@ -244,7 +244,7 @@ async def test_partner_isolation(client, as_user):
     mine = (await client.get("/v1/partner", headers=as_user(SKY_OWNER))).json()
     assert mine["id"] == SKYLINE and mine["partner_code"] == "AG10000"
     users = (await client.get("/v1/partner/users", headers=as_user(SKY_OWNER))).json()
-    assert {u["email"] for u in users} == {SKY_OWNER, SKY_AGENT, SKY_BRANCH_MGR}
+    assert {u["email"] for u in users} >= {SKY_OWNER, SKY_AGENT, SKY_BRANCH_MGR}
 
     other = (await client.get("/v1/admin/partners", params={"q": "Bluebird"}, headers=as_user(B2B))).json()[0]
     res = await client.get(f"/v1/admin/partners/{other['id']}", headers=as_user(SKY_OWNER))

@@ -16,3 +16,21 @@ export function StatusBadge({ status }: { status: string }) {
     : status === "cancelled" ? "bg-gray-200 text-gray-700" : "bg-amber-100 text-amber-800";
   return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tone}`}>{status.replaceAll("_", " ")}</span>;
 }
+
+export function time(iso: string): string {
+  return new Date(iso).toISOString().slice(11, 16);
+}
+
+export function day(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+export function duration(minutes: number): string {
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+}
+
+export function QuoteBadge({ status }: { status: string }) {
+  const tone = status === "booked" ? "bg-green-100 text-green-800"
+    : ["cancelled", "expired"].includes(status) ? "bg-gray-200 text-gray-700" : "bg-sky-100 text-sky-800";
+  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tone}`}>{status}</span>;
+}

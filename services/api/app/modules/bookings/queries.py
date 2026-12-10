@@ -61,7 +61,8 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                   total_amount, contact_email::text as contact_email, contact_phone, provider_code,
                   supplier_reference, offer_expires_at, created_at, confirmed_at, ticketed_at, cancelled_at,
                   cancellation_reason, failure_reason, supplier_refund_status::text as supplier_refund_status,
-                  customer_refund_status::text as customer_refund_status, customer_refund_amount
+                  customer_refund_status::text as customer_refund_status, customer_refund_amount,
+                  customer_id, partner_id, quote_id
            from public.bookings where id = :id""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
@@ -105,9 +106,20 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                   total_amount, applied_rules
            from public.booking_commercial_snapshots where booking_id = :id""", {"id": booking_id})).first()
 
+    # Names for attribution: read as the backend once the caller has been shown the booking.
+    async with uow.system():
+        names = (await uow.execute(
+            """select c.full_name as customer_name, br.name as branch_name, t.name as team_name,
+                      coalesce(u.full_name, u.email::text) as booked_by_name
+               from public.bookings b join public.customers c on c.id = b.customer_id
+               left join public.b2b_branches br on br.id = b.branch_id
+               left join public.b2b_teams t on t.id = b.team_id
+               left join public.user_profiles u on u.id = b.booked_by_user_id
+               where b.id = :id""", {"id": booking_id})).one()
+
     not_expired = b.offer_expires_at > datetime.now(UTC)
     return BookingOut(
-        **b._mapping, items=items, passengers=passengers, payments=payments, history=history,
+        **b._mapping, **names._mapping, items=items, passengers=passengers, payments=payments, history=history,
         commercial=CommercialOut(**snap._mapping) if snap else None,
         can_pay=b.status in PAYABLE and not_expired,
         can_cancel=b.status in CANCELLABLE,

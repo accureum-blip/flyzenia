@@ -1,0 +1,35 @@
+import type { paths } from "@flyzenia/api-client";
+import { serverApi } from "@flyzenia/web-core/server";
+import { Suspense } from "react";
+import { STATUSES } from "@/lib/format";
+import { BookingTable, DeskRefused, Loading, one, type Query } from "../ui";
+
+type ListQuery = NonNullable<paths["/v1/partner/bookings"]["get"]["parameters"]["query"]>;
+
+export default function DeskBookingsPage({ searchParams }: PageProps<"/desk/bookings">) {
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Bookings</h1>
+      <form className="flex gap-3 text-sm">
+        <input name="reference" placeholder="Reference (FZ…)" className="rounded border px-3 py-1.5" />
+        <select name="status" defaultValue="" className="rounded border px-3 py-1.5" aria-label="Status">
+          <option value="">Any status</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}
+        </select>
+        <label className="flex items-center gap-1"><input type="checkbox" name="mine" value="true" /> Only mine</label>
+        <button className="rounded bg-slate-900 px-3 py-1.5 text-white">Filter</button>
+      </form>
+      <Suspense fallback={<Loading />}><List searchParams={searchParams} /></Suspense>
+    </div>
+  );
+}
+
+async function List({ searchParams }: { searchParams: Promise<Query> }) {
+  const q = await searchParams;
+  const api = await serverApi();
+  const query: ListQuery = {
+    status: one(q, "status") as ListQuery["status"], reference: one(q, "reference"), mine: one(q, "mine") === "true", limit: 100,
+  };
+  const { data, error } = await api.GET("/v1/partner/bookings", { params: { query } });
+  return data ? <BookingTable rows={data} /> : <DeskRefused error={error} />;
+}

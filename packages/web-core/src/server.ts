@@ -1,6 +1,7 @@
 import "server-only";
 import { createApiClient } from "@flyzenia/api-client";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { env } from "./env";
 
@@ -9,6 +10,7 @@ export type { Schemas } from "@flyzenia/api-client";
 /** Supabase client bound to the request cookies (Server Components, Server Functions, Route Handlers). */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
+  await io(); // supabase-js reads the clock to check session expiry: keep that out of prerendering
   return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),

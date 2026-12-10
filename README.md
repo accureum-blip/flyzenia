@@ -66,6 +66,24 @@ Studio: http://127.0.0.1:54323 · Mail (booking and invitation emails land here)
 
 Roles, scopes and the permission matrix are in [docs/PERMISSIONS.md](docs/PERMISSIONS.md).
 
+### Agent desk (Phase 3)
+
+Sign in as `agent@skyline.local` and open **Agent desk**:
+
+1. **Customers**: create a profile and save travellers. Passports are encrypted at rest and only the last four
+   characters are shown.
+2. **Search & book**: prices are in the agency's currency. Select an offer and pick the customer. Then either:
+   - **book**: saved or new passengers; a price change is shown for the agent to accept; or
+   - **send a quote**: emailed to the customer, and bookable until it expires, at the price then.
+3. **Bookings**: take payment (test tokens below), email the itinerary, cancel (needs `bookings.cancel`).
+
+Who sees what: agents see their own bookings and quotes. Team and branch managers see their team's or branch's,
+and owners and admins see everything for the partner. Every booking records partner, branch, team, agent and
+customer.
+
+If staff turn on **Require MFA** in the partner settings, agents must set up an authenticator app at
+**Account security**, then enter a code at each sign-in.
+
 ### Development supplier and payments
 
 Flights come from a deterministic **mock supplier** (any 3-letter codes; fictional carriers) and payments

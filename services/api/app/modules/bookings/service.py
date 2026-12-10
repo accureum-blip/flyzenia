@@ -7,7 +7,9 @@ request or a database transaction open.
 
 import json
 from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from app.core import audit
@@ -16,14 +18,50 @@ from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthenticated, Unprocessable
 from app.core.jobs import enqueue
 from app.core.runtime import runtime
+from app.modules.agency.access import load_agent, require_in_scope
 from app.modules.bookings import queries
-from app.modules.bookings.schemas import BookingCreate, BookingOut, CancelRequest, PaymentCreate
+from app.modules.bookings.schemas import (
+    BookingCreate,
+    BookingOut,
+    CancelRequest,
+    ContactIn,
+    PassengerIn,
+    PaymentCreate,
+)
 from app.modules.customers.service import ensure_self_customer
 from app.modules.payments.gateway import get_gateway
 from app.modules.sales.context import SalesContext
+from app.modules.search.offers import CachedOffer
 from app.modules.search.service import revalidate_offer
 
 PAYMENT_WINDOW = timedelta(minutes=30)
+
+
+@dataclass(frozen=True)
+class Attribution:
+    """Who sold a B2B booking (blueprint §9.2). Empty for B2C and white-label."""
+    partner_id: UUID | None = None
+    parent_partner_id: UUID | None = None
+    organisation_id: UUID | None = None
+    branch_id: UUID | None = None
+    team_id: UUID | None = None
+    quote_id: UUID | None = None
+
+
+def check_price(offer: CachedOffer, expected_total: Decimal) -> None:
+    price = offer.price
+    if price.total_amount != expected_total:
+        raise Conflict("The price has changed", extra={
+            "code": "price_changed", "new_total": str(price.total_amount), "currency": price.currency})
+
+
+def check_passengers(offer: CachedOffer, passengers: list[PassengerIn]) -> None:
+    wanted = Counter(px.passenger_type for px in passengers)
+    if dict(wanted) != dict(offer.supplier.passengers):
+        raise Unprocessable("Passengers do not match the offer",
+                            extra={"expected": dict(offer.supplier.passengers), "received": dict(wanted)})
+    if not any(px.passenger_type == "adult" for px in passengers):
+        raise Unprocessable("At least one adult is required")
 
 
 async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate) -> BookingOut:
@@ -31,39 +69,44 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
     if p is None:
         raise Unauthenticated("Sign in to book")
     if ctx.channel not in ("b2c", "white_label"):
-        raise Forbidden("This channel books through the partner portal")  # B2B arrives in Phase 3
+        raise Forbidden("Partner users book through the agent desk (/v1/partner/bookings)")
 
     offer, _ = await revalidate_offer(uow, ctx, body.offer_id)
-    price = offer.price
-    if price.total_amount != body.expected_total:
-        raise Conflict("The price has changed", extra={
-            "code": "price_changed", "new_total": str(price.total_amount), "currency": price.currency})
-
-    wanted = Counter(px.passenger_type for px in body.passengers)
-    if dict(wanted) != dict(offer.supplier.passengers):
-        raise Unprocessable("Passengers do not match the offer",
-                            extra={"expected": dict(offer.supplier.passengers), "received": dict(wanted)})
-
+    check_price(offer, body.expected_total)
+    check_passengers(offer, body.passengers)
     lead = next(px for px in body.passengers if px.passenger_type == "adult")
     customer_id = await ensure_self_customer(
         uow, ctx, full_name=f"{lead.given_name} {lead.family_name}", email=body.contact.email,
         phone=body.contact.phone)
+    booking_id = await insert_booking(uow, ctx, offer, body.passengers, body.contact, customer_id, Attribution())
+    return await queries.get_booking(uow, booking_id)
+
+
+async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer, passengers: list[PassengerIn],
+                         contact: ContactIn, customer_id: UUID, who: Attribution) -> UUID:
+    """Write booking, items, passengers and the commercial snapshot; audit it. Caller has authorised."""
+    assert uow.principal is not None
+    price = offer.price
     expires_at = min(offer.supplier.expires_at, datetime.now(UTC) + PAYMENT_WINDOW)
 
     async with uow.system():
-        booking_id = (await uow.execute(
+        booking_id: UUID = (await uow.execute(
             """
             insert into public.bookings
-              (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, provider_id, provider_code,
+              (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, parent_partner_id,
+               organisation_id, branch_id, team_id, quote_id, provider_id, provider_code,
                supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at)
-            values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :provider,
+            values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :parent,
+                    :org, :branch, :team, :quote, :provider,
                     :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires)
             returning id
             """,
-            {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id, "user": p.user_id,
-             "partner": ctx.partner_id, "provider": offer.provider_id, "provider_code": offer.supplier.provider_code,
-             "offer_ref": offer.supplier.offer_ref, "currency": price.currency, "total": price.total_amount,
-             "email": body.contact.email, "phone": body.contact.phone, "expires": expires_at},
+            {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id, "user": uow.principal.user_id,
+             "partner": who.partner_id, "parent": who.parent_partner_id, "org": who.organisation_id,
+             "branch": who.branch_id, "team": who.team_id, "quote": who.quote_id, "provider": offer.provider_id,
+             "provider_code": offer.supplier.provider_code, "offer_ref": offer.supplier.offer_ref,
+             "currency": price.currency, "total": price.total_amount, "email": contact.email,
+             "phone": contact.phone, "expires": expires_at},
         )).scalar_one()
 
         for seq, j in enumerate(offer.supplier.journeys, start=1):
@@ -81,7 +124,7 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
                  "arr": j.arrival_at, "details": json.dumps(details)},
             )
 
-        for seq, px in enumerate(body.passengers, start=1):
+        for seq, px in enumerate(passengers, start=1):
             await uow.execute(
                 """insert into public.booking_passengers
                      (booking_id, sequence, passenger_type, title, given_name, family_name, date_of_birth, gender,
@@ -113,26 +156,31 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
 
     await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,
                        tenant_id=ctx.tenant_id,
-                       after={"total": str(price.total_amount), "currency": price.currency,
-                              "channel": ctx.channel, "provider": offer.supplier.provider_code})
-    return await queries.get_booking(uow, booking_id)
+                       after={"total": str(price.total_amount), "currency": price.currency, "channel": ctx.channel,
+                              "provider": offer.supplier.provider_code,
+                              "partner_id": str(who.partner_id) if who.partner_id else None,
+                              "quote_id": str(who.quote_id) if who.quote_id else None})
+    return booking_id
 
 
 async def _lock_booking(uow: UnitOfWork, booking_id: UUID):
     async with uow.system():
         b = (await uow.execute(
             """select id, reference, tenant_id, status::text as status, booked_by_user_id, currency, total_amount,
-                      offer_expires_at, contact_email::text as contact_email
+                      offer_expires_at, contact_email::text as contact_email, partner_id, branch_id, team_id
                from public.bookings where id = :id for update""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
     return b
 
 
-async def _require_actor(uow: UnitOfWork, b, permission: str) -> None:
+async def _require_actor(uow: UnitOfWork, b, permission: str, *, creator_may: bool = True) -> None:
     p = uow.principal
     if p is None:
         raise Unauthenticated()
+    if b.partner_id is not None and p.partner_id is not None:
+        await _require_partner_actor(uow, b, permission, creator_may=creator_may)
+        return
     if b.booked_by_user_id == p.user_id:
         return
     if await uow.has_permission(permission) or await uow.has_permission(permission, "tenant", b.tenant_id):
@@ -144,9 +192,30 @@ async def _require_actor(uow: UnitOfWork, b, permission: str) -> None:
     raise Forbidden(f"Missing permission '{permission}'")
 
 
+async def _require_partner_actor(uow: UnitOfWork, b, permission: str, *, creator_may: bool) -> None:
+    """Partner bookings: the partner must be active; the agent who made it may complete it,
+    anything else needs the permission at the booking's own branch/team/partner scope."""
+    agent = await load_agent(uow)
+    if agent.partner_id != b.partner_id:
+        raise NotFound("Booking not found")
+    if creator_may and b.booked_by_user_id == agent.user_id:
+        return
+    visible = (await uow.execute("select 1 from public.bookings where id = :id", {"id": b.id})).first()
+    if visible is None:
+        raise NotFound("Booking not found")
+    await require_in_scope(uow, permission, partner_id=b.partner_id, branch_id=b.branch_id, team_id=b.team_id)
+
+
 async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) -> BookingOut:
     b = await _lock_booking(uow, booking_id)
-    await _require_actor(uow, b, "bookings.amend")
+    await _require_actor(uow, b, "bookings.create" if b.partner_id else "bookings.amend")
+    if b.partner_id is not None:
+        async with uow.system():
+            methods = (await uow.execute("select payment_methods from public.b2b_partner_settings "
+                                         "where partner_id = :p", {"p": b.partner_id})).scalar_one()
+        if "customer_payment" not in methods:
+            raise Unprocessable("Card payment is not enabled for your account",
+                                extra={"code": "payment_method_not_allowed", "allowed": list(methods)})
     if b.status not in queries.PAYABLE:
         raise Conflict(f"Booking cannot be paid in status '{b.status}'")
     if b.offer_expires_at <= datetime.now(UTC):
@@ -197,7 +266,7 @@ async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) ->
 
 async def request_cancellation(uow: UnitOfWork, booking_id: UUID, body: CancelRequest) -> BookingOut:
     b = await _lock_booking(uow, booking_id)
-    await _require_actor(uow, b, "bookings.cancel")
+    await _require_actor(uow, b, "bookings.cancel", creator_may=False)
     reason = body.reason or "requested by customer"
     async with uow.system():
         if b.status in queries.PAYABLE:

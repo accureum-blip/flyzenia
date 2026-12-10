@@ -172,3 +172,11 @@ class BookingOut(CurrencyAmounts, BaseModel):
     commercial: CommercialOut | None
     can_pay: bool
     can_cancel: bool
+    # Who sold it (B2B); empty for B2C.
+    customer_id: UUID
+    customer_name: str | None = None
+    partner_id: UUID | None = None
+    branch_name: str | None = None
+    team_name: str | None = None
+    booked_by_name: str | None = None
+    quote_id: UUID | None = None

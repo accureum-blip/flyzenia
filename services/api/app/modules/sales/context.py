@@ -1,12 +1,14 @@
 """Who is selling, to whom, through which channel. Drives routing, pricing and attribution."""
 
 from dataclasses import dataclass
+from typing import Any
 from uuid import UUID
 
 from fastapi import Request
 
 from app.core.db import UnitOfWork
 from app.core.errors import NotFound, Unprocessable
+from app.modules.agency.access import require_agent
 
 STOREFRONT_HOST_HEADER = "x-storefront-host"
 
@@ -58,8 +60,18 @@ async def resolve_sales_context(uow: UnitOfWork, request: Request) -> SalesConte
                 {"host": host})).first()
     if row is None:
         raise NotFound("No active storefront for this request")
-    partner_id = p.partner_id if p else None
+    if p is not None and p.partner_id is not None:
+        return await _partner_context(uow, row)
     return SalesContext(
         tenant_id=row.id, tenant_code=row.code, tenant_kind=row.kind, currency=row.default_currency,
-        channel=_channel_for(row.kind, partner_id), user_id=p.user_id if p else None, partner_id=partner_id,
+        channel=_channel_for(row.kind, None), user_id=p.user_id if p else None,
+    )
+
+
+async def _partner_context(uow: UnitOfWork, tenant: Any) -> SalesContext:
+    """Partner users sell on the B2B channel, in their partner's currency, while the partner is active."""
+    agent = await require_agent(uow, "search.execute")
+    return SalesContext(
+        tenant_id=tenant.id, tenant_code=tenant.code, tenant_kind=tenant.kind, currency=agent.currency,
+        channel="b2b", user_id=agent.user_id, partner_id=agent.partner_id, partner_type=agent.partner_type,
     )
