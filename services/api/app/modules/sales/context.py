@@ -23,6 +23,7 @@ class SalesContext:
     user_id: UUID | None = None
     partner_id: UUID | None = None     # Phase 2+
     partner_type: str | None = None
+    pricing_profile_id: UUID | None = None
     api_client_id: UUID | None = None  # Phase 9
 
     def as_dict(self) -> dict[str, str | None]:
@@ -30,6 +31,7 @@ class SalesContext:
             "tenant_id": str(self.tenant_id), "tenant_code": self.tenant_code, "channel": self.channel,
             "currency": self.currency, "user_id": str(self.user_id) if self.user_id else None,
             "partner_id": str(self.partner_id) if self.partner_id else None,
+            "pricing_profile_id": str(self.pricing_profile_id) if self.pricing_profile_id else None,
             "api_client_id": str(self.api_client_id) if self.api_client_id else None,
         }
 
@@ -74,4 +76,5 @@ async def _partner_context(uow: UnitOfWork, tenant: Any) -> SalesContext:
     return SalesContext(
         tenant_id=tenant.id, tenant_code=tenant.code, tenant_kind=tenant.kind, currency=agent.currency,
         channel="b2b", user_id=agent.user_id, partner_id=agent.partner_id, partner_type=agent.partner_type,
+        pricing_profile_id=agent.pricing_profile_id,
     )

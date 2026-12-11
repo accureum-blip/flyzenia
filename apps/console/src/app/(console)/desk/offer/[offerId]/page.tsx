@@ -38,6 +38,12 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
           <span className="text-gray-500">{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {pax} · offer held until {when(o.expires_at)} UTC</span>
           <span className="text-lg font-semibold">{money(o.price.total_amount, o.price.currency)}</span>
         </div>
+        {o.price.partner && (
+          <div className="text-right text-xs text-gray-600">
+            net {money(o.price.partner.net_amount, o.price.currency)} + your markup {money(o.price.partner.agency_markup_amount, o.price.currency)}
+            {" · "}commission {money(o.price.partner.commission_amount, o.price.currency)}
+          </div>
+        )}
         {o.price_changed && (
           <p role="alert" className="text-sm text-amber-700">
             The airline changed the price from {money(o.previous_total, o.price.currency)} to {money(o.price.total_amount, o.price.currency)}.

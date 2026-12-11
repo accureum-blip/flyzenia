@@ -68,6 +68,14 @@ class FareTermsOut(BaseModel):
     cabin_bags: int
 
 
+class PartnerPriceOut(BaseModel):
+    """For partner users only: what the partner pays and earns. Platform cost and markup stay hidden."""
+
+    net_amount: Decimal = Field(description="Charged to the partner's wallet or credit")
+    agency_markup_amount: Decimal = Field(description="The partner's own markup, included in total_amount")
+    commission_amount: Decimal = Field(description="Paid to the partner when the booking is ticketed")
+
+
 class PriceOut(BaseModel):
     """Customer-facing price. Supplier cost and markup are never exposed."""
 
@@ -75,6 +83,7 @@ class PriceOut(BaseModel):
     fare_amount: Decimal
     fees_amount: Decimal
     total_amount: Decimal
+    partner: PartnerPriceOut | None = None
 
 
 class OfferOut(BaseModel):

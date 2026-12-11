@@ -6,7 +6,11 @@ import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { InviteForm } from "@/components/invite-form";
 import { AddressFields, Checklist, PartnerStatusBadge, ROLE_LABELS } from "@/components/partner-ui";
+import { EarningsStatement, FundsCards, RulesTable, TransactionsTable } from "@/components/funds-ui";
 import { when } from "@/lib/format";
+import { permissionCodes, requireMe } from "@/lib/session";
+import { adjustWallet, payOutEarnings, setCredit, settleCredit } from "../../finance/actions";
+import { assignProfile } from "../../pricing/actions";
 import {
   addRelationship, removeRelationship, reviewDocument, staffInvitationAction, staffInvite, staffMemberStatus,
   transition, updatePartner, updateSettings,
@@ -88,6 +92,9 @@ async function PartnerDetail({ params }: { params: Promise<{ id: string }> }) {
       <Members p={p} />
       <ProfileForm p={p} />
       <SettingsForm p={p} />
+      <Suspense fallback={<p className="text-sm text-gray-400">Loading commercials…</p>}>
+        <Commercials p={p} />
+      </Suspense>
       <Organisation p={p} />
       <Relationships p={p} />
       <p className="text-sm"><Link className="text-sky-700 underline" href={`/audit?resource_type=partner&resource_id=${p.id}`}>Audit history</Link></p>
@@ -311,6 +318,111 @@ function Relationships({ p }: { p: Partner }) {
           </Field>
           <Submit>Attach</Submit>
         </ActionForm>
+      )}
+    </section>
+  );
+}
+
+/** Pricing profile, agency markup, wallet, credit and earnings (finance and B2B staff). */
+async function Commercials({ p }: { p: Partner }) {
+  const api = await serverApi();
+  const path = { params: { path: { partner_id: p.id } } };
+  const [me, { data: funds }, { data: txns }, { data: earnings }, { data: profiles }, { data: markups }] = await Promise.all([
+    requireMe(),
+    api.GET("/v1/admin/partners/{partner_id}/funds", path),
+    api.GET("/v1/admin/partners/{partner_id}/funds/transactions", { params: { path: { partner_id: p.id }, query: { limit: 50 } } }),
+    api.GET("/v1/admin/partners/{partner_id}/earnings", path),
+    api.GET("/v1/admin/pricing-profiles"),
+    api.GET("/v1/admin/partners/{partner_id}/markups", path),
+  ]);
+  const can = new Set(permissionCodes(me));
+  const c = p.currency;
+  return (
+    <section className="flex flex-col gap-6">
+      <h2 className="font-semibold">Commercials</h2>
+      {profiles && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">Pricing profile</h3>
+          <ActionForm action={assignProfile} className="flex items-center gap-2">
+            <input type="hidden" name="partner_id" value={p.id} />
+            <select name="pricing_profile_id" defaultValue={p.settings.pricing_profile_id ?? ""} className={inputClass}
+              disabled={!can.has("pricing.manage")} aria-label="Pricing profile">
+              <option value="">Platform default B2B pricing</option>
+              {profiles.filter((x) => x.status === "active" || x.id === p.settings.pricing_profile_id).map((x) => (
+                <option key={x.id} value={x.id}>{x.name}</option>
+              ))}
+            </select>
+            {can.has("pricing.manage") && <Submit tone="plain">Save</Submit>}
+            {p.settings.pricing_profile_id && <Link href={`/pricing/${p.settings.pricing_profile_id}`} className="text-sm text-sky-700 underline">View rules</Link>}
+          </ActionForm>
+        </div>
+      )}
+      {markups && (
+        <div>
+          <h3 className="mb-1 text-sm font-semibold">Partner&apos;s own markup</h3>
+          <RulesTable rules={markups} />
+        </div>
+      )}
+      {funds && <FundsCards s={funds} />}
+      {funds && (
+        <div className="grid max-w-5xl grid-cols-2 gap-6">
+          {can.has("wallet.manage") && (
+            <ActionForm action={adjustWallet} className="flex flex-col gap-2 rounded border p-3">
+              <h3 className="text-sm font-semibold">Wallet adjustment</h3>
+              <input type="hidden" name="partner_id" value={p.id} />
+              <input type="hidden" name="action_key" value={newActionKey()} />
+              <Field label={`Amount (${c}); negative debits`}><input name="amount" type="number" step="0.01" required className={inputClass} /></Field>
+              <Field label="Reason (audited, shown to the partner)"><input name="reason" required minLength={5} className={inputClass} /></Field>
+              <div><Submit>Adjust wallet</Submit></div>
+            </ActionForm>
+          )}
+          {can.has("credit.manage") && (
+            <ActionForm action={setCredit} className="flex flex-col gap-2 rounded border p-3">
+              <h3 className="text-sm font-semibold">Credit facility</h3>
+              <input type="hidden" name="partner_id" value={p.id} />
+              <Field label={`Limit (${c})`}><input name="credit_limit" type="number" step="0.01" min="0" required defaultValue={funds.credit?.credit_limit ?? "0"} className={inputClass} /></Field>
+              <Field label="Status">
+                <select name="status" defaultValue={funds.credit?.status ?? "active"} className={inputClass}>
+                  <option value="active">active</option><option value="frozen">frozen (no new bookings on credit)</option>
+                </select>
+              </Field>
+              <Field label="Payment terms (days)"><input name="payment_terms_days" type="number" min="0" max="120" defaultValue={funds.credit?.payment_terms_days ?? 30} className={inputClass} /></Field>
+              <div><Submit>Save credit</Submit></div>
+            </ActionForm>
+          )}
+          {can.has("credit.manage") && funds.credit && (
+            <ActionForm action={settleCredit} className="flex flex-col gap-2 rounded border p-3">
+              <h3 className="text-sm font-semibold">Record a settlement</h3>
+              <input type="hidden" name="partner_id" value={p.id} />
+              <input type="hidden" name="action_key" value={newActionKey()} />
+              <Field label={`Amount received (${c})`}><input name="amount" type="number" step="0.01" min="0.01" required className={inputClass} /></Field>
+              <Field label="Bank reference"><input name="reference" required minLength={3} className={inputClass} /></Field>
+              <Field label="Note"><input name="note" className={inputClass} /></Field>
+              <div><Submit>Record settlement</Submit></div>
+            </ActionForm>
+          )}
+          {can.has("wallet.manage") && (
+            <ActionForm action={payOutEarnings} className="flex flex-col gap-2 rounded border p-3">
+              <h3 className="text-sm font-semibold">Pay earnings</h3>
+              <input type="hidden" name="partner_id" value={p.id} />
+              <input type="hidden" name="action_key" value={newActionKey()} />
+              <p className="text-sm text-gray-600">Moves commission and markup owed into the partner&apos;s wallet; commission on bookings cancelled after an earlier payout is deducted.</p>
+              <div><Submit>Pay into wallet</Submit></div>
+            </ActionForm>
+          )}
+        </div>
+      )}
+      {txns && (
+        <div>
+          <h3 className="mb-1 text-sm font-semibold">Movements</h3>
+          <TransactionsTable rows={txns} bookingHref={(b) => `/bookings/${b}`} />
+        </div>
+      )}
+      {earnings && (
+        <div>
+          <h3 className="mb-1 text-sm font-semibold">Earnings</h3>
+          <EarningsStatement s={earnings} bookingHref={(b) => `/bookings/${b}`} />
+        </div>
       )}
     </section>
   );

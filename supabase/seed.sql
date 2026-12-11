@@ -139,3 +139,42 @@ values ('30000000-0000-0000-0000-000000000002', 'Travel Desk', 'travel@bluebird.
         'Applicant message: about 40 trips a month, mostly UK domestic and Europe.');
 insert into public.b2b_partner_settings (partner_id) values ('30000000-0000-0000-0000-000000000002');
 insert into public.b2b_organisations (partner_id, name) values ('30000000-0000-0000-0000-000000000002', 'Bluebird Engineering');
+
+-- -----------------------------------------------------------------------------
+-- Phase 4: B2B commercials (dev values)
+-- -----------------------------------------------------------------------------
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000010', 'finance@flyzenia.local',  'Finance Admin');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000011', 'finance@skyline.local',   'Sky Finance');
+update public.user_profiles set actor_type = 'platform_staff' where id = '10000000-0000-0000-0000-000000000010';
+update public.user_profiles set actor_type = 'partner_user', partner_id = '30000000-0000-0000-0000-000000000001'
+ where id = '10000000-0000-0000-0000-000000000011';
+insert into public.b2b_partner_users (partner_id, user_id, job_title, status, activated_at) values
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000011', 'Accounts', 'active', now());
+insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id)
+select x.user_id, r.id, x.scope::public.scope_type, x.scope_id
+from (values
+  ('10000000-0000-0000-0000-000000000010'::uuid, 'finance_admin',        'platform', null::uuid),
+  ('10000000-0000-0000-0000-000000000011'::uuid, 'partner_finance_user', 'partner',  '30000000-0000-0000-0000-000000000001'::uuid)
+) as x(user_id, role_code, scope, scope_id)
+join public.roles r on r.code = x.role_code and r.tenant_id is null;
+
+-- Pricing profile for standard agencies: lower platform markup, a net-fare discount and 1.5% commission
+insert into public.b2b_pricing_profiles (id, tenant_id, name, description, created_by)
+values ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Agency Standard',
+        'Default terms for IATA agencies', '10000000-0000-0000-0000-000000000006');
+insert into public.pricing_rules (name, kind, sales_channel, pricing_profile_id, percent, fixed_amount, currency, priority) values
+  ('Agency Standard markup',     'markup',              'b2b', '50000000-0000-0000-0000-000000000001', 3.0, 0, 'GBP', 100),
+  ('Agency Standard net fares',  'negotiated_discount', 'b2b', '50000000-0000-0000-0000-000000000001', 1.0, 0, 'GBP', 100),
+  ('Agency Standard commission', 'commission',          'b2b', '50000000-0000-0000-0000-000000000001', 1.5, 0, 'GBP', 100);
+-- Skyline's own markup on what its customers pay
+insert into public.pricing_rules (name, kind, sales_channel, partner_id, percent, fixed_amount, currency, per_passenger, priority, created_by) values
+  ('Skyline service charge', 'agency_markup', 'b2b', '30000000-0000-0000-0000-000000000001', 0, 15, 'GBP', true, 100,
+   '10000000-0000-0000-0000-000000000007');
+
+update public.b2b_partner_settings
+   set pricing_profile_id = '50000000-0000-0000-0000-000000000001',
+       payment_methods = array['customer_payment', 'wallet', 'credit']
+ where partner_id = '30000000-0000-0000-0000-000000000001';
+insert into public.b2b_credit_accounts (partner_id, tenant_id, currency, credit_limit, payment_terms_days, updated_by)
+values ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'GBP', 5000, 30,
+        '10000000-0000-0000-0000-000000000010');

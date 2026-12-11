@@ -11,7 +11,7 @@ from redis.asyncio import Redis
 from app.core.errors import NotFound
 from app.modules.pricing.engine import PriceBreakdown
 from app.modules.sales.context import SalesContext
-from app.modules.search.schemas import FareTermsOut, JourneyOut, OfferOut, PriceOut, SegmentOut
+from app.modules.search.schemas import FareTermsOut, JourneyOut, OfferOut, PartnerPriceOut, PriceOut, SegmentOut
 from app.suppliers.base import SupplierOffer
 
 _offer_adapter = TypeAdapter(SupplierOffer)
@@ -65,8 +65,12 @@ class CachedOffer:
             passengers={str(k): v for k, v in self.supplier.passengers.items()},
             validating_carrier=self.supplier.validating_carrier,
             price=PriceOut(currency=self.price.currency,
-                           fare_amount=self.price.base_amount + self.price.markup_amount,
-                           fees_amount=self.price.fees_amount, total_amount=self.price.total_amount),
+                           fare_amount=self.price.total_amount - self.price.fees_amount,
+                           fees_amount=self.price.fees_amount, total_amount=self.price.total_amount,
+                           partner=PartnerPriceOut(net_amount=self.price.net_amount,
+                                                   agency_markup_amount=self.price.agency_markup_amount,
+                                                   commission_amount=self.price.commission_amount)
+                           if self.partner_id else None),
             expires_at=self.supplier.expires_at,
         )
 

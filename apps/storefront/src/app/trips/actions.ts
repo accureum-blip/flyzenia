@@ -12,7 +12,7 @@ export async function retryPayment(_: TripActionState, form: FormData): Promise<
   const { error } = await api.POST("/v1/bookings/{booking_id}/payments", {
     params: { path: { booking_id: String(form.get("booking_id")) },
               header: { "Idempotency-Key": String(form.get("action_key")) } },
-    body: { payment_token: String(form.get("payment_token")) },
+    body: { method: "card", payment_token: String(form.get("payment_token")) },
   });
   refresh();
   return error ? { error: (error as ApiProblem).detail ?? "Payment could not be processed." } : {};

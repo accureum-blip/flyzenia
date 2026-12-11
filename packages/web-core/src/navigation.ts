@@ -38,6 +38,8 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Company & onboarding", href: "/company", anyOf: [], audience: "partner" },
       { label: "Branches & teams", href: "/organisation", anyOf: ["organisation.manage"], audience: "partner" },
       { label: "Colleagues", href: "/company/users", anyOf: ["users.read"], audience: "partner" },
+      { label: "Wallet & credit", href: "/company/funds", anyOf: ["wallet.read", "credit.read"], audience: "partner" },
+      { label: "Agency markup", href: "/company/markups", anyOf: ["pricing.read"], audience: "partner" },
     ],
   },
   {
@@ -57,8 +59,8 @@ export const consoleNavigation: NavGroup[] = [
   {
     label: "Commercials & Finance",
     items: [
-      { label: "Pricing & markups", href: "/pricing", anyOf: ["pricing.read"] },
-      { label: "Wallets & credit", href: "/finance/wallets", anyOf: ["wallet.read", "credit.read"] },
+      { label: "Pricing profiles", href: "/pricing", anyOf: ["pricing.read"], audience: "internal" },
+      { label: "Ledger reconciliation", href: "/finance/reconciliation", anyOf: ["finance.reconcile"], audience: "internal" },
       { label: "Invoices & statements", href: "/finance/invoices", anyOf: ["invoices.read"] },
     ],
   },

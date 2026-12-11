@@ -14,11 +14,12 @@ NOW = datetime.now(UTC)
 
 
 def rule(kind="markup", *, channel=None, tenant=None, percent="0", fixed="0", currency="USD", per_pax=False,
-         priority=100, conditions=None, age_days=0, name=None):
+         priority=100, conditions=None, age_days=0, name=None, profile=None, partner=None):
     return PricingRule(id=uuid4(), name=name or f"{kind}-{channel}-{tenant}", kind=kind, sales_channel=channel,
                        tenant_id=tenant, conditions=conditions or {}, percent=Decimal(percent),
                        fixed_amount=Decimal(fixed), currency=currency, per_passenger=per_pax, priority=priority,
-                       effective_from=NOW - timedelta(days=age_days))
+                       effective_from=NOW - timedelta(days=age_days), pricing_profile_id=profile,
+                       partner_id=partner)
 
 
 def inp(**kw):
@@ -57,7 +58,7 @@ def test_price_components_and_exact_total():
     assert p.fees_amount == Decimal("14.00")             # 7 EUR x 2 passengers
     assert p.total_amount == p.base_amount + p.markup_amount + p.fees_amount
     assert [r["kind"] for r in p.applied_rules] == ["markup", "service_fee"]
-    assert p.inputs["engine"] == "pricing-v1"
+    assert p.inputs["engine"] == "pricing-v2"
 
 
 def test_missing_fx_rate_is_an_error():
@@ -78,3 +79,59 @@ def test_routing_disabled_anywhere_wins_and_specific_priority_applies():
     assert decide([channel_on, tenant_on]) == (True, 3)
     assert decide([channel_on, tenant_off]) == (False, 0)
     assert decide([]) == (False, 0)  # opt-in: no applicable setting means not routed
+
+
+PROFILE = uuid4()
+PARTNER = uuid4()
+
+
+def test_profile_and_partner_rules_outrank_tenant_rules():
+    rules = [rule(name="tenant", tenant=TENANT, percent="8"), rule(name="profile", profile=PROFILE, percent="3"),
+             rule(name="other-profile", profile=uuid4(), percent="1")]
+    b2b = inp(channel="b2b", partner_id=PARTNER, pricing_profile_id=PROFILE)
+    assert select_rule(rules, "markup", b2b).name == "profile"
+    assert select_rule(rules, "markup", inp()).name == "tenant"           # no profile: profile rules don't apply
+    assert select_rule(rules, "markup", inp(pricing_profile_id=uuid4())).name == "tenant"
+
+
+def test_partner_only_kinds_need_a_partner():
+    rules = [rule("commission", percent="1.5"), rule("negotiated_discount", percent="1"),
+             rule("agency_markup", partner=PARTNER, fixed="15")]
+    for kind in ("commission", "negotiated_discount", "agency_markup"):
+        assert select_rule(rules, kind, inp()) is None
+    assert select_rule(rules, "agency_markup", inp(partner_id=uuid4())) is None  # someone else's markup
+    assert select_rule(rules, "agency_markup", inp(partner_id=PARTNER)) is not None
+
+
+def test_carrier_and_fare_brand_conditions():
+    r = rule(conditions={"carrier": "BA", "fare_brand": "Basic"}, percent="2")
+    assert select_rule([r], "markup", inp(carrier="BA", fare_brand="Basic")) is r
+    assert select_rule([r], "markup", inp(carrier="VS", fare_brand="Basic")) is None
+
+
+def test_b2b_breakdown_discount_markup_net_agency_commission():
+    rules = [rule("negotiated_discount", percent="1", profile=PROFILE),
+             rule("markup", percent="3", profile=PROFILE),
+             rule("service_fee", fixed="5", per_pax=True),
+             rule("agency_markup", fixed="15", per_pax=True, partner=PARTNER),
+             rule("commission", percent="1.5", profile=PROFILE)]
+    p = price(inp(channel="b2b", partner_id=PARTNER, pricing_profile_id=PROFILE), rules, {})
+    assert p.base_amount == Decimal("200.00")
+    assert p.discount_amount == Decimal("2.00")          # 1 % of base
+    assert p.markup_amount == Decimal("5.94")            # 3 % of (base - discount) = 198 * 0.03
+    assert p.fees_amount == Decimal("10.00")
+    assert p.net_amount == Decimal("213.94")             # 198 + 5.94 + 10
+    assert p.agency_markup_amount == Decimal("30.00")    # 15 x 2 passengers
+    assert p.total_amount == Decimal("243.94")
+    assert p.commission_amount == Decimal("2.97")        # 1.5 % of 198
+    assert [r["kind"] for r in p.applied_rules] == ["negotiated_discount", "markup", "service_fee",
+                                                   "agency_markup", "commission"]
+    again = type(p).from_json(p.to_json())
+    assert again == p and again.net_amount == p.net_amount
+
+
+def test_old_snapshots_without_partner_fields_still_load():
+    p = price(inp(), [rule(percent="5")], {})
+    legacy = {k: v for k, v in p.to_json().items() if k not in ("discount_amount", "agency_markup_amount")}
+    again = type(p).from_json(legacy)
+    assert again.discount_amount == 0 and again.agency_markup_amount == 0 and again.net_amount == p.total_amount

@@ -1,0 +1,196 @@
+import type { Schemas } from "@flyzenia/web-core/server";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { money, when } from "@/lib/format";
+
+type Summary = Schemas["FundsSummary"];
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="min-w-56 rounded border p-4">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex justify-between gap-6 text-sm">
+      <span className="text-gray-600">{label}</span>
+      <span className={strong ? "font-semibold" : ""}>{value}</span>
+    </div>
+  );
+}
+
+/** Wallet, credit and earnings owed, side by side. */
+export function FundsCards({ s }: { s: Summary }) {
+  const c = s.currency;
+  return (
+    <div className="flex flex-wrap gap-4">
+      {s.wallet && (
+        <Card title="Wallet">
+          <Line label="Available" value={money(s.wallet.available, c)} strong />
+          <Line label="Held for bookings" value={money(s.wallet.held, c)} />
+          <Line label="Balance" value={money(s.wallet.balance, c)} />
+        </Card>
+      )}
+      {s.credit ? (
+        <Card title={`Credit${s.credit.status === "frozen" ? " (on hold)" : ""}`}>
+          <Line label="Available" value={money(s.credit.available, c)} strong />
+          <Line label="Limit" value={money(s.credit.credit_limit, c)} />
+          <Line label="Used (to settle)" value={money(s.credit.used, c)} />
+          <Line label="Held for bookings" value={money(s.credit.held, c)} />
+          <Line label="Terms" value={`${s.credit.payment_terms_days} days`} />
+        </Card>
+      ) : (
+        <Card title="Credit"><p className="text-sm text-gray-500">No credit facility.</p></Card>
+      )}
+      {s.earnings_payable != null && (
+        <Card title="Earnings owed">
+          <Line label="Commission & markup" value={money(s.earnings_payable, c)} strong />
+          <p className="mt-1 max-w-56 text-xs text-gray-500">Paid into the wallet by our finance team.</p>
+        </Card>
+      )}
+      <Card title="Payment methods">
+        <p className="text-sm">{s.payment_methods.map((m) => METHOD_LABEL[m] ?? m).join(", ")}</p>
+      </Card>
+    </div>
+  );
+}
+
+export const METHOD_LABEL: Record<string, string> = {
+  customer_payment: "Customer card",
+  card: "Customer card",
+  wallet: "Wallet",
+  credit: "Credit account",
+};
+
+const KIND_LABEL: Record<string, string> = {
+  top_up: "Top-up",
+  hold: "Hold",
+  capture: "Charged",
+  release: "Hold released",
+  refund: "Refund",
+  adjustment: "Adjustment",
+  settlement: "Settlement",
+  earnings_payout: "Earnings paid",
+};
+
+export function TransactionsTable({ rows, bookingHref }: { rows: Schemas["FundsTransactionOut"][]; bookingHref?: (id: string) => string }) {
+  if (!rows.length) return <p className="text-sm text-gray-500">No movements yet.</p>;
+  return (
+    <table className="text-sm">
+      <thead>
+        <tr className="text-left text-gray-500">
+          <th className="pr-4">When</th><th className="pr-4">Account</th><th className="pr-4">Movement</th>
+          <th className="pr-4 text-right">Amount</th><th className="pr-4 text-right">Balance / used after</th>
+          <th className="pr-4 text-right">Held after</th><th className="pr-4">Booking / reference</th><th>By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((t) => (
+          <tr key={t.id} className="border-t">
+            <td className="py-1.5 pr-4 text-gray-500">{when(t.created_at)}</td>
+            <td className="pr-4">{t.account}</td>
+            <td className="pr-4">{KIND_LABEL[t.kind] ?? t.kind}{t.note ? <span className="text-gray-500"> · {t.note}</span> : null}</td>
+            <td className="pr-4 text-right">{money(t.amount, t.currency)}</td>
+            <td className="pr-4 text-right">{money(t.balance_after, t.currency)}</td>
+            <td className="pr-4 text-right">{money(t.held_after, t.currency)}</td>
+            <td className="pr-4 font-mono">
+              {t.booking_id && t.booking_reference && bookingHref
+                ? <Link href={bookingHref(t.booking_id)} className="text-sky-700 underline">{t.booking_reference}</Link>
+                : t.booking_reference ?? t.reference ?? "—"}
+            </td>
+            <td className="text-gray-500">{t.created_by_name ?? "system"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function EarningsStatement({ s, bookingHref }: { s: Schemas["EarningsStatement"]; bookingHref?: (id: string) => string }) {
+  const c = s.currency;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-6 text-sm">
+        <span>Owed now <strong>{money(s.payable, c)}</strong></span>
+        <span>Commission earned {money(s.commission_earned, c)}</span>
+        <span>Markup earned {money(s.markup_earned, c)}</span>
+        <span>Paid out {money(s.paid_out, c)}</span>
+        <span>Reversed {money(s.reversed, c)}</span>
+      </div>
+      {s.items.length === 0 ? <p className="text-sm text-gray-500">Nothing earned yet.</p> : (
+        <table className="text-sm">
+          <thead>
+            <tr className="text-left text-gray-500">
+              <th className="pr-4">Booking</th><th className="pr-4">Kind</th><th className="pr-4 text-right">Amount</th>
+              <th className="pr-4">Status</th><th className="pr-4">Earned</th><th>Paid / reversed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.items.map((e) => (
+              <tr key={e.id} className="border-t">
+                <td className="py-1.5 pr-4 font-mono">
+                  {bookingHref ? <Link href={bookingHref(e.booking_id)} className="text-sky-700 underline">{e.booking_reference}</Link> : e.booking_reference}
+                </td>
+                <td className="pr-4">{e.kind === "commission" ? "Commission" : "Your markup (card sale)"}</td>
+                <td className="pr-4 text-right">{money(e.amount, e.currency)}</td>
+                <td className="pr-4">{e.status}</td>
+                <td className="pr-4 text-gray-500">{when(e.earned_at)}</td>
+                <td className="text-gray-500">{e.reversed_at ? `reversed ${when(e.reversed_at)}` : when(e.paid_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+const RULE_KIND: Record<string, string> = {
+  markup: "Platform markup",
+  service_fee: "Service fee",
+  negotiated_discount: "Negotiated discount",
+  commission: "Commission",
+  agency_markup: "Agency markup",
+};
+
+function ruleAmount(r: Schemas["RuleOut"]): string {
+  const parts = [];
+  if (Number(r.percent) > 0) parts.push(`${Number(r.percent)} %`);
+  if (Number(r.fixed_amount) > 0) parts.push(`${money(r.fixed_amount, r.currency)}${r.per_passenger ? " per passenger" : ""}`);
+  return parts.join(" + ");
+}
+
+/** Pricing rules; `end` renders a stop button for rules still in force. */
+export function RulesTable({ rules, end }: { rules: Schemas["RuleOut"][]; end?: (r: Schemas["RuleOut"]) => ReactNode }) {
+  if (!rules.length) return <p className="text-sm text-gray-500">No rules.</p>;
+  return (
+    <table className="text-sm">
+      <thead>
+        <tr className="text-left text-gray-500">
+          <th className="pr-4">Name</th><th className="pr-4">Kind</th><th className="pr-4">Amount</th>
+          <th className="pr-4">Only when</th><th className="pr-4">Priority</th><th className="pr-4">From</th>
+          <th className="pr-4">Until</th><th className="pr-4">State</th><th />
+        </tr>
+      </thead>
+      <tbody>
+        {rules.map((r) => (
+          <tr key={r.id} className={`border-t ${r.in_force ? "" : "text-gray-400"}`}>
+            <td className="py-1.5 pr-4">{r.name}</td>
+            <td className="pr-4">{RULE_KIND[r.kind] ?? r.kind}</td>
+            <td className="pr-4">{ruleAmount(r)}</td>
+            <td className="pr-4">{Object.entries(r.conditions).map(([k, v]) => `${k}=${v}`).join(", ") || "always"}</td>
+            <td className="pr-4">{r.priority}</td>
+            <td className="pr-4">{when(r.effective_from)}</td>
+            <td className="pr-4">{when(r.effective_to)}</td>
+            <td className="pr-4">{r.in_force ? "in force" : "ended"}</td>
+            <td>{r.in_force && end ? end(r) : null}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

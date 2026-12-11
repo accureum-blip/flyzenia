@@ -1,6 +1,7 @@
 """Booking read models. These run in the caller's context, so RLS decides visibility."""
 
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from app.core.db import UnitOfWork
@@ -11,7 +12,9 @@ from app.modules.bookings.schemas import (
     CommercialOut,
     HistoryOut,
     ItemOut,
+    PartnerPricingOut,
     PassengerOut,
+    PaymentOption,
     PaymentOut,
 )
 
@@ -103,7 +106,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     ]
     snap = (await uow.execute(
         """select supplier_currency, supplier_amount, fx_rate, base_amount, markup_amount, fees_amount,
-                  total_amount, applied_rules
+                  total_amount, discount_amount, agency_markup_amount, commission_amount, applied_rules
            from public.booking_commercial_snapshots where booking_id = :id""", {"id": booking_id})).first()
 
     # Names for attribution: read as the backend once the caller has been shown the booking.
@@ -118,9 +121,40 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                where b.id = :id""", {"id": booking_id})).one()
 
     not_expired = b.offer_expires_at > datetime.now(UTC)
+    can_pay = b.status in PAYABLE and not_expired
+    partner_pricing, options = await _partner_view(uow, b, can_pay)
     return BookingOut(
         **b._mapping, **names._mapping, items=items, passengers=passengers, payments=payments, history=history,
         commercial=CommercialOut(**snap._mapping) if snap else None,
-        can_pay=b.status in PAYABLE and not_expired,
-        can_cancel=b.status in CANCELLABLE,
+        can_pay=can_pay, can_cancel=b.status in CANCELLABLE,
+        partner_pricing=partner_pricing, payment_options=options,
     )
+
+
+METHOD_SETTING = {"card": "customer_payment", "wallet": "wallet", "credit": "credit"}
+
+
+async def _partner_view(uow: UnitOfWork, b: Any, can_pay: bool) -> tuple[PartnerPricingOut | None, list[PaymentOption]]:
+    """Net, agency markup and commission, and how the booking may be paid: for the booking's own partner only."""
+    p = uow.principal
+    if b.partner_id is None or p is None or p.partner_id != b.partner_id:
+        if can_pay and b.partner_id is None:
+            return None, [PaymentOption(method="card", amount=b.total_amount)]
+        return None, []
+    async with uow.system():
+        row = (await uow.execute(
+            """select s.total_amount - s.agency_markup_amount as net_amount, s.agency_markup_amount,
+                      s.commission_amount, st.payment_methods,
+                      (select e.status from public.b2b_earnings e
+                        where e.booking_id = s.booking_id and e.kind = 'commission') as commission_status
+               from public.booking_commercial_snapshots s
+               join public.b2b_partner_settings st on st.partner_id = :p
+               where s.booking_id = :id""", {"id": b.id, "p": b.partner_id})).first()
+    if row is None:
+        return None, []
+    pricing = PartnerPricingOut(currency=b.currency, net_amount=row.net_amount,
+                                agency_markup_amount=row.agency_markup_amount,
+                                commission_amount=row.commission_amount, commission_status=row.commission_status)
+    options = [PaymentOption(method=m, amount=b.total_amount if m == "card" else row.net_amount)
+               for m in ("wallet", "credit", "card") if METHOD_SETTING[m] in row.payment_methods] if can_pay else []
+    return pricing, options

@@ -31,6 +31,7 @@ celery_app.conf.update(
         "expire-unpaid-bookings": {"task": "bookings.expire_unpaid", "schedule": 60.0},
         "recover-stuck-bookings": {"task": "bookings.recover", "schedule": 120.0},
         "sweep-notifications": {"task": "notifications.sweep", "schedule": 120.0},
+        "reconcile-ledger": {"task": "finance.reconcile", "schedule": 3600.0},
     },
 )
 

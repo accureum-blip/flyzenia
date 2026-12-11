@@ -79,7 +79,8 @@ async def test_anonymous_search_is_priced_per_storefront(client):
     assert direct["currency"] == "USD" and brand["currency"] == "EUR"
     assert len(direct["offers"]) == 6 and direct["providers_failed"] == 0
     o = direct["offers"][0]
-    assert set(o["price"]) == {"currency", "fare_amount", "fees_amount", "total_amount"}  # no markup/cost leak
+    assert set(o["price"]) == {"currency", "fare_amount", "fees_amount", "total_amount", "partner"}  # no cost leak
+    assert o["price"]["partner"] is None
     assert Decimal(o["price"]["fees_amount"]) == Decimal("12.00")                        # B2C booking fee
     assert Decimal(o["price"]["total_amount"]) == Decimal(o["price"]["fare_amount"]) + Decimal("12.00")
 

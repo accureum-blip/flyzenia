@@ -195,6 +195,7 @@ class PartnerSettings(BaseModel):
     max_booking_amount: Decimal | None
     daily_booking_limit: int | None
     require_mfa: bool
+    pricing_profile_id: UUID | None = Field(None, description="Set with PUT /v1/admin/partners/{id}/pricing-profile")
 
 
 class Team(BaseModel):

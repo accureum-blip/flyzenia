@@ -50,8 +50,18 @@ class BookingCreate(BaseModel):
 
 
 class PaymentCreate(BaseModel):
-    payment_token: str = Field(min_length=4, max_length=200,
-                               description="PSP token from the browser SDK (mock: tok_visa, tok_decline)")
+    method: Literal["card", "wallet", "credit"] = Field(
+        "card", description="card: the customer's card, for the total. "
+                            "wallet / credit: partner funds, for the net amount")
+    payment_token: str | None = Field(None, min_length=4, max_length=200,
+                                      description="PSP token from the browser SDK, card only "
+                                                  "(mock: tok_visa, tok_decline)")
+
+    @model_validator(mode="after")
+    def _token_for_card(self) -> "PaymentCreate":
+        if self.method == "card" and not self.payment_token:
+            raise ValueError("payment_token is required for card payments")
+        return self
 
 
 class CancelRequest(BaseModel):
@@ -123,6 +133,9 @@ class CommercialOut(BaseModel):
     markup_amount: Decimal
     fees_amount: Decimal
     total_amount: Decimal
+    discount_amount: Decimal
+    agency_markup_amount: Decimal
+    commission_amount: Decimal
     applied_rules: list[dict[str, Any]]
 
 
@@ -140,6 +153,22 @@ class BookingSummary(CurrencyAmounts, BaseModel):
     lead_passenger: str | None
     contact_email: str
     created_at: datetime
+
+
+class PaymentOption(BaseModel):
+    method: Literal["card", "wallet", "credit"]
+    amount: Decimal = Field(description="What this method is charged: the total for card, the net for partner funds")
+
+
+class PartnerPricingOut(CurrencyAmounts, BaseModel):
+    """Shown to members of the partner that made the booking."""
+
+    money_fields: ClassVar[tuple[str, ...]] = ("net_amount", "agency_markup_amount", "commission_amount")
+    currency: str
+    net_amount: Decimal
+    agency_markup_amount: Decimal
+    commission_amount: Decimal
+    commission_status: str | None = Field(description="earned, paid or reversed once ticketed")
 
 
 class BookingOut(CurrencyAmounts, BaseModel):
@@ -180,3 +209,5 @@ class BookingOut(CurrencyAmounts, BaseModel):
     team_name: str | None = None
     booked_by_name: str | None = None
     quote_id: UUID | None = None
+    partner_pricing: PartnerPricingOut | None = None
+    payment_options: list[PaymentOption] = Field(default_factory=list)

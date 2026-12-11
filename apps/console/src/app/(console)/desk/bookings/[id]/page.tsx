@@ -7,6 +7,12 @@ import { money, StatusBadge, when } from "@/lib/format";
 import { cancelBooking, pay, sendItinerary } from "../../actions";
 import { Loading, Row } from "../../ui";
 
+const METHOD_LABEL: Record<string, string> = {
+  wallet: "Wallet",
+  credit: "Credit account",
+  card: "Customer card",
+};
+
 export default function DeskBookingPage({ params }: PageProps<"/desk/bookings/[id]">) {
   return <Suspense fallback={<Loading />}><Booking params={params} /></Suspense>;
 }
@@ -17,6 +23,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
   const { data: b } = await api.GET("/v1/bookings/{booking_id}", { params: { path: { booking_id: id } } });
   if (!b) return <p className="text-sm">Booking not found or not visible to you. <Link href="/desk/bookings" className="underline">Back</Link></p>;
   const live = !["cancelled", "expired", "supplier_failed"].includes(b.status);
+  const options = b.payment_options ?? [];
   return (
     <div className="flex flex-col gap-6 text-sm">
       <div className="flex items-center gap-4">
@@ -37,19 +44,44 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         {b.customer_refund_amount && <Row label="Refund">{b.customer_refund_status} · {money(b.customer_refund_amount, b.currency)}</Row>}
       </dl>
 
-      {b.can_pay && (
+      {b.partner_pricing && (
+        <section className="max-w-2xl rounded border p-4">
+          <h2 className="mb-2 font-semibold">Your commercials</h2>
+          <dl className="grid grid-cols-[14rem_1fr] gap-y-1">
+            <Row label="Customer pays">{money(b.total_amount, b.currency)}</Row>
+            <Row label="Your markup">{money(b.partner_pricing.agency_markup_amount, b.currency)}</Row>
+            <Row label="Net (charged to wallet/credit)">{money(b.partner_pricing.net_amount, b.currency)}</Row>
+            <Row label="Commission">{money(b.partner_pricing.commission_amount, b.currency)}
+              {b.partner_pricing.commission_status ? ` · ${b.partner_pricing.commission_status}` : " · earned when ticketed"}</Row>
+          </dl>
+        </section>
+      )}
+
+      {b.can_pay && options.length > 0 && (
         <section className="max-w-2xl rounded border border-amber-300 bg-amber-50 p-4">
           <h2 className="mb-2 font-semibold">Take payment</h2>
-          <ActionForm action={pay} className="flex items-center gap-2">
+          <ActionForm action={pay} className="flex flex-col gap-2">
             <input type="hidden" name="booking_id" value={b.id} />
             <input type="hidden" name="action_key" value={newActionKey()} />
-            <select name="payment_token" className={inputClass} aria-label="Card">
-              <option value="tok_visa">Test card: approved</option>
-              <option value="tok_decline">Test card: declined</option>
-            </select>
-            <Submit>Pay {money(b.total_amount, b.currency)}</Submit>
+            {options.map((o, i) => (
+              <label key={o.method} className="flex items-center gap-2">
+                <input type="radio" name="method" value={o.method} defaultChecked={i === 0} />
+                <span className="w-48">{METHOD_LABEL[o.method] ?? o.method}</span>
+                <span className="font-medium">{money(o.amount, b.currency)}</span>
+              </label>
+            ))}
+            {options.some((o) => o.method === "card") && (
+              <select name="payment_token" className={`${inputClass} w-64`} aria-label="Card (only for card payments)">
+                <option value="tok_visa">Test card: approved</option>
+                <option value="tok_decline">Test card: declined</option>
+              </select>
+            )}
+            <div><Submit>Pay</Submit></div>
           </ActionForm>
-          <p className="mt-1 text-xs text-gray-500">Development payment provider: card entry is replaced by test tokens.</p>
+          <p className="mt-1 text-xs text-gray-500">
+            Wallet and credit are charged the net amount; you collect your markup from the customer. A card payment
+            charges the customer total and your markup is paid to you with your commission.
+          </p>
         </section>
       )}
 

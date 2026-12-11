@@ -68,12 +68,15 @@ export async function book(_: FormState, form: FormData): Promise<FormState> {
 export async function pay(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
   const id = String(form.get("booking_id"));
+  const method = String(form.get("method") ?? "card") as "card" | "wallet" | "credit";
   const { error } = await api.POST("/v1/bookings/{booking_id}/payments", {
     params: { path: { booking_id: id }, header: { "Idempotency-Key": String(form.get("action_key")) } },
-    body: { payment_token: String(form.get("payment_token")) },
+    body: method === "card"
+      ? { method, payment_token: String(form.get("payment_token")) }
+      : { method, payment_token: null },
   });
   refresh();
-  return error ? problem(error) : { ok: "Payment authorised; the booking is being confirmed with the airline." };
+  return error ? problem(error) : { ok: "Payment taken; the booking is being confirmed with the airline." };
 }
 
 export async function cancelBooking(_: FormState, form: FormData): Promise<FormState> {

@@ -9,14 +9,18 @@ async def load_rules(uow: UnitOfWork, ctx: SalesContext, product: str = "flight"
         rows = (await uow.execute(
             """
             select id, name, kind::text as kind, sales_channel::text as sales_channel, tenant_id, conditions,
-                   percent, fixed_amount, currency, per_passenger, priority, effective_from
+                   percent, fixed_amount, currency, per_passenger, priority, effective_from,
+                   pricing_profile_id, partner_id
             from public.pricing_rules
             where is_active and product = :product
               and effective_from <= now() and (effective_to is null or effective_to > now())
               and (sales_channel is null or sales_channel::text = :channel)
               and (tenant_id is null or tenant_id = :tenant)
+              and (pricing_profile_id is null or pricing_profile_id = :profile)
+              and (partner_id is null or partner_id = :partner)
             """,
-            {"product": product, "channel": ctx.channel, "tenant": ctx.tenant_id},
+            {"product": product, "channel": ctx.channel, "tenant": ctx.tenant_id,
+             "profile": ctx.pricing_profile_id, "partner": ctx.partner_id},
         )).mappings().all()
     return [PricingRule(**r) for r in rows]
 
@@ -52,14 +56,15 @@ class Pricer:
         return cls(ctx, rules, fx)
 
     def price_offer(self, offer: SupplierOffer) -> PriceBreakdown:
-        first, last = offer.journeys[0], offer.journeys[0]
+        first = offer.journeys[0]
         return price(
             PricingInput(
                 supplier_amount=offer.total_amount, supplier_taxes=offer.taxes_amount,
                 supplier_currency=offer.currency, selling_currency=self.ctx.currency,
                 passengers=sum(offer.passengers.values()), channel=self.ctx.channel, tenant_id=self.ctx.tenant_id,
-                origin=first.origin, destination=last.destination, provider_code=offer.provider_code,
-                cabin=first.segments[0].cabin,
+                origin=first.origin, destination=first.destination, provider_code=offer.provider_code,
+                cabin=first.segments[0].cabin, carrier=offer.validating_carrier, fare_brand=offer.fare.brand,
+                partner_id=self.ctx.partner_id, pricing_profile_id=self.ctx.pricing_profile_id,
             ),
             self.rules, self.fx,
         )

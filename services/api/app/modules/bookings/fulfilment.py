@@ -14,6 +14,12 @@ Ledger model (selling currency):
                                          Cr fee_revenue       fees
   cancel before ticketing   Dr customer_deposits / Cr psp_clearing    refund (full)
   cancel after ticketing    Dr supplier_payable  / Cr psp_clearing    supplier refund
+
+Partner bookings (Phase 4) add: negotiated discount (Dr negotiated_discounts), the
+agency's markup owed to the partner on card bookings (Cr partner_earnings_payable),
+and commission (see funds.earnings). Wallet and credit payments are held, captured,
+released and refunded by funds.accounts instead of the card gateway; their deposit
+is the partner's net amount, not the customer total.
 """
 
 import secrets
@@ -29,6 +35,8 @@ from app.core.jobs import TransientJobError, enqueue, job
 from app.core.logging import get_logger
 from app.core.money import ZERO, round_money
 from app.core.runtime import runtime
+from app.modules.funds import accounts as funds
+from app.modules.funds import earnings
 from app.modules.ledger.service import credit, debit, post
 from app.modules.notifications.service import queue_email
 from app.modules.payments.gateway import get_gateway
@@ -54,7 +62,8 @@ async def booking_lock(booking_id: str) -> AsyncIterator[bool]:
 
 async def _load(uow: UnitOfWork, booking_id: str) -> Any:
     return (await uow.execute(
-        """select b.*, b.status::text as status_text, s.base_amount, s.markup_amount, s.fees_amount, s.fx_rate
+        """select b.*, b.status::text as status_text, s.base_amount, s.markup_amount, s.fees_amount, s.fx_rate,
+                  s.discount_amount, s.agency_markup_amount, s.commission_amount
            from public.bookings b
            join public.booking_commercial_snapshots s on s.booking_id = b.id
            where b.id = :id for update of b""", {"id": booking_id})).first()
@@ -110,12 +119,12 @@ async def _fulfil_step(booking_id: str) -> str:
         b = await _load(uow, booking_id)
         if b is None:
             return "done"
+        if b.status_text in ("supplier_booking", "confirmed"):
+            payment = await _live_payment(uow, b.id)
         if b.status_text == "payment_authorised":
             await _transition(uow, b.id, "supplier_booking", "sending to supplier")
             return "supplier_booking"
-        if b.status_text == "confirmed" and b.ticketed_at is None:
-            payment = await _live_payment(uow, b.id)
-        elif b.status_text != "supplier_booking":
+        if not (b.status_text == "confirmed" and b.ticketed_at is None) and b.status_text != "supplier_booking":
             return "done"
         passengers = (await uow.execute(
             "select * from public.booking_passengers where booking_id = :id order by sequence",
@@ -148,7 +157,10 @@ async def _fulfil_step(booking_id: str) -> str:
 
     # confirmed -> capture payment, then ticket
     gateway = get_gateway(rt.redis, rt.settings.payment_gateway)
-    if payment is not None and payment.status == "authorised":
+    if payment is not None and payment.status == "authorised" and payment.method in funds.FUNDS_METHODS:
+        async with rt.db.unit_of_work(None) as uow:
+            await funds.capture(uow, payment.id)
+    elif payment is not None and payment.status == "authorised":
         cap = await gateway.capture(reference=payment.gateway_reference, amount=payment.amount,
                                     currency=payment.currency, idempotency_key=f"capture:{payment.id}")
         if not cap.success:
@@ -180,10 +192,19 @@ async def _fulfil_step(booking_id: str) -> str:
                 "insert into public.booking_tickets (booking_id, passenger_id, ticket_number) values (:b, :p, :n) "
                 "on conflict (ticket_number) do nothing", {"b": b.id, "p": p.id, "n": number})
         await _transition(uow, b.id, "ticketed", "tickets issued", ticketed_at=_now())
+        method = payment.method if payment is not None else "card"
+        by_card = method not in funds.FUNDS_METHODS
+        # Card: the customer paid the total. Wallet/credit: the partner paid its net (no agency markup).
+        deposited = b.total_amount if by_card else b.total_amount - b.agency_markup_amount
+        lines = [debit("customer_deposits", deposited), credit("supplier_payable", b.base_amount),
+                 debit("negotiated_discounts", b.discount_amount), credit("markup_revenue", b.markup_amount),
+                 credit("fee_revenue", b.fees_amount)]
+        if by_card and b.partner_id is not None:
+            lines.append(credit("partner_earnings_payable", b.agency_markup_amount, b.partner_id))
         await post(uow, tenant_id=b.tenant_id, kind="booking_fulfilment", external_ref=f"fulfil:{b.id}",
-                   description=f"Booking {b.reference} ticketed", currency=b.currency, booking_id=b.id,
-                   lines=[debit("customer_deposits", b.total_amount), credit("supplier_payable", b.base_amount),
-                          credit("markup_revenue", b.markup_amount), credit("fee_revenue", b.fees_amount)])
+                   description=f"Booking {b.reference} ticketed", currency=b.currency, booking_id=b.id, lines=lines)
+        await earnings.on_ticketed(uow, b, commission=b.commission_amount, agency_markup=b.agency_markup_amount,
+                                   payment_method=method)
         names = {p.id: f"{p.given_name} {p.family_name}" for p in passengers}
         tickets = "\n".join(f"  {names.get(p.id)}: {n}" for p, n in
                             zip(passengers, ticketed.ticket_numbers, strict=False))
@@ -195,7 +216,7 @@ async def _fail_and_void(b: Any, reason: str) -> None:
     rt = runtime()
     async with rt.db.unit_of_work(None) as uow:
         payment = await _live_payment(uow, b.id)
-    if payment is not None and payment.status == "authorised":
+    if payment is not None and payment.status == "authorised" and payment.method not in funds.FUNDS_METHODS:
         result = await get_gateway(rt.redis, rt.settings.payment_gateway).void(
             reference=payment.gateway_reference, idempotency_key=f"void:{payment.id}")
         if not result.success:
@@ -204,7 +225,9 @@ async def _fail_and_void(b: Any, reason: str) -> None:
         current = await _load(uow, str(b.id))
         if current.status_text != "supplier_booking":
             return
-        if payment is not None:
+        if payment is not None and payment.method in funds.FUNDS_METHODS:
+            await funds.release(uow, payment.id, f"supplier rejected: {reason}")
+        elif payment is not None:
             await uow.execute("update public.payments set status = 'voided' where id = :id and status = 'authorised'",
                               {"id": payment.id})
             await uow.execute("insert into public.payment_events (payment_id, kind, success, gateway_status) "
@@ -251,7 +274,10 @@ async def _cancel(booking_id: str) -> str:
 
     gateway = get_gateway(rt.redis, rt.settings.payment_gateway)
     refund_ref = None
-    if payment is not None and payment.status == "authorised":
+    from_funds = payment is not None and payment.method in funds.FUNDS_METHODS
+    if from_funds:
+        pass   # wallet/credit: no external call; handled in the transaction below
+    elif payment is not None and payment.status == "authorised":
         await gateway.void(reference=payment.gateway_reference, idempotency_key=f"void:{payment.id}")
     elif payment is not None and refund > ZERO:
         r = await gateway.refund(reference=payment.gateway_reference, amount=refund, currency=b.currency,
@@ -264,7 +290,14 @@ async def _cancel(booking_id: str) -> str:
         b = await _load(uow, booking_id)
         if b.status_text != "cancel_requested":
             return "done"
-        if payment is not None and payment.status == "authorised":
+        if from_funds and payment.status == "authorised":
+            await funds.release(uow, payment.id, b.cancellation_reason or "cancelled")
+        elif from_funds and refund > ZERO:
+            await funds.refund(uow, payment.id, refund, was_ticketed=was_ticketed, reason=b.cancellation_reason,
+                               metadata={"supplier_refund": str(result.refund_amount),
+                                         "supplier_currency": result.currency,
+                                         "penalty": str(result.penalty_amount)})
+        elif payment is not None and payment.status == "authorised":
             await uow.execute("update public.payments set status = 'voided' where id = :id", {"id": payment.id})
         elif payment is not None and refund > ZERO:
             new_refunded = payment.refunded_amount + refund
@@ -288,6 +321,8 @@ async def _cancel(booking_id: str) -> str:
                        booking_id=b.id, payment_id=payment.id, lines=[*lines, credit("psp_clearing", refund)],
                        metadata={"supplier_refund": str(result.refund_amount), "supplier_currency": result.currency,
                                  "penalty": str(result.penalty_amount)})
+        if was_ticketed:
+            await earnings.on_cancelled(uow, b)
         await uow.execute("update public.booking_tickets set status = :s where booking_id = :b",
                           {"b": b.id, "s": "refunded" if refund > ZERO else "voided"})
         await _transition(

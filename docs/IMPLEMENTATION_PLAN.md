@@ -238,8 +238,8 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >
 > Known gaps / follow-ups:
 > - Amendments (date/name changes) are not supported yet; agents cancel and rebook.
-> - The agency pays by card on the customer's behalf (`customer_payment`). Wallet and credit payment, agency markup
->   and commission statements are Phase 4.
+> - ~~The agency pays by card on the customer's behalf (`customer_payment`). Wallet and credit payment, agency
+>   markup and commission statements are Phase 4.~~ Built in Phase 4.
 > - Quotes hold a snapshot price. Booking re-checks it, and a change is shown to the agent to accept; no automatic
 >   re-quote email.
 > - A staff "act as partner" view is not built. Staff service partner bookings from **All bookings**.
@@ -248,6 +248,66 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 - Migration 010. Pricing profiles, effective-dated markup/commission rules, negotiated rates.
 - Wallet top-up, credit limits, holds/captures/releases, adjustments (Finance Admin, audited).
 - Credit-limit enforcement before confirmation; ledger reconciliation job.
+
+> **✅ Built.**
+> - **Migration 010.**
+>   - **Pricing.** New `b2b_pricing_profiles` table; `pricing_rules` gain profile and partner scopes. New rule kinds:
+>     `negotiated_discount`, `commission`, `agency_markup`. The commercial snapshot records discount, agency markup,
+>     profile and a generated `net_amount`, with a check that the total adds up.
+>   - **Funds.** `b2b_wallets` and `b2b_credit_accounts` are projections of partner-owned ledger accounts.
+>     `b2b_funds_transactions` is append-only.
+>   - **Earnings and checks.** `b2b_earnings` (commission and card-sale markup, with clawback) and
+>     `ledger_reconciliation_runs`.
+>   - **Access.** RLS for all of these. New permission `wallet.topup`.
+> - **Pricing engine v2.**
+>   - Specificity order: partner > profile > tenant > channel > global.
+>   - Rules can be conditioned on carrier and fare brand.
+>   - Order of calculation: base, then discount, platform markup, fees, net, agency markup, total. Commission is a
+>     percentage of base minus discount.
+>   - Search results for partners carry `price.partner` (net, agency markup, commission).
+> - **Payments from funds.**
+>   - `POST /v1/bookings/{id}/payments` takes `method` = card / wallet / credit, checked against the partner's
+>     allowed methods.
+>   - Wallet and credit hold the net under a row lock, after checking funds, credit status and limit. They capture
+>     on confirmation and release on supplier failure or cancellation before confirmation.
+>   - Refunds reduce credit used first; anything over goes to the wallet.
+>   - Every movement is a balanced ledger posting, a projection update and a funds-history row, all in one
+>     transaction.
+> - **Earnings.**
+>   - Commission is posted when the booking is ticketed and reversed on cancellation.
+>   - On card sales, the agency markup is owed to the partner.
+>   - Payouts go into the wallet, with clawback of commission paid on bookings later cancelled.
+> - **API.**
+>   - Partner (`/v1/partner`): funds, transactions, wallet top-up (card), earnings, own markups.
+>   - Staff (`/v1/admin`): partner funds, transactions and earnings; wallet adjustments; credit limit, status and
+>     terms; settlements; payouts; pricing profiles and rules; profile assignment; reconciliation runs.
+> - **Reconciliation.** `finance.reconcile` (hourly in Celery beat, or on demand) checks:
+>   - wallet balance and held against the ledger;
+>   - holds against authorised payments;
+>   - credit used and held;
+>   - earnings payable;
+>   - the per-currency trial balance.
+>
+>   Mismatches are stored and logged as errors.
+> - **Console.**
+>   - Partner: **Wallet & credit**, **Agency markup**.
+>   - Desk: a payment method choice with net and total; partner commercials on bookings; net and commission on
+>     offers.
+>   - Staff: **Pricing profiles**, partner page **Commercials**, **Ledger reconciliation**.
+> - **Tests.** pgTAP `005_funds`, engine unit tests, and `test_phase4_commercials.py`, which runs against the live
+>   stack.
+>
+> Known gaps / follow-ups:
+> - **Credit.** No invoicing, statements or overdue enforcement yet. `payment_terms_days` is recorded only;
+>   invoicing is Phase 7.
+> - **Top-ups.** Card only; bank transfers are recorded by finance as adjustments. Top-ups use the platform gateway
+>   with no 3-D Secure step.
+> - **Currency.** Funds work in the partner's currency only. A booking in another currency cannot be paid from
+>   funds (`currency_mismatch`).
+> - **Partial refunds.** Refunds on ticketed wallet or credit bookings follow the supplier refund. Commission is
+>   reversed in full on any cancellation; there are no partial commission reversals.
+> - **Reconciliation alerts** go to the log only. Route them to paging once monitoring is chosen.
+> - **Profile changes** apply to new searches. Offers already priced keep their price until they expire.
 
 ### Phase 5 — Corporate travel (blueprint P4) (3–4 weeks)
 - Migration 011. Employees, departments/cost centres, policies, approval rules & flows, cost allocation, company credit/invoice billing.

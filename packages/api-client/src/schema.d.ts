@@ -983,6 +983,350 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet, credit and earnings owed */
+        get: operations["my_funds_v1_partner_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/funds/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet and credit movements, newest first */
+        get: operations["my_transactions_v1_partner_funds_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/wallet/top-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add funds to the wallet by card (idempotent) */
+        post: operations["top_up_v1_partner_wallet_top_ups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commission and markup statement */
+        get: operations["my_earnings_v1_partner_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A partner's funds */
+        get: operations["partner_funds_v1_admin_partners__partner_id__funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/funds/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A partner's wallet and credit movements */
+        get: operations["partner_transactions_v1_admin_partners__partner_id__funds_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A partner's commission and markup statement */
+        get: operations["partner_earnings_v1_admin_partners__partner_id__earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/wallet/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Credit or debit a partner wallet (finance; audited; idempotent) */
+        post: operations["adjust_wallet_v1_admin_partners__partner_id__wallet_adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the credit limit, status and payment terms (finance; audited) */
+        put: operations["update_credit_v1_admin_partners__partner_id__credit_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/credit/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a payment from the partner against credit used (idempotent) */
+        post: operations["settle_credit_v1_admin_partners__partner_id__credit_settlements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/earnings/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay commission and markup owed into the partner's wallet (idempotent) */
+        post: operations["pay_out_v1_admin_partners__partner_id__earnings_payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reconciliation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent ledger reconciliation runs */
+        get: operations["reconciliation_runs_v1_admin_reconciliation_runs_get"];
+        put?: never;
+        /** Reconcile wallets, credit and earnings against the ledger now */
+        post: operations["run_reconciliation_v1_admin_reconciliation_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/pricing-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pricing profiles */
+        get: operations["list_profiles_v1_admin_pricing_profiles_get"];
+        put?: never;
+        /** Create a profile */
+        post: operations["create_profile_v1_admin_pricing_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/pricing-profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile with its rules (current and past) and partners */
+        get: operations["get_profile_v1_admin_pricing_profiles__profile_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename or archive */
+        patch: operations["update_profile_v1_admin_pricing_profiles__profile_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/pricing-profiles/{profile_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a markup, fee, negotiated discount or commission rule */
+        post: operations["add_rule_v1_admin_pricing_profiles__profile_id__rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/pricing-profiles/{profile_id}/rules/{rule_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a rule from now on (bookings keep their snapshot) */
+        post: operations["end_rule_v1_admin_pricing_profiles__profile_id__rules__rule_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/pricing-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a partner on a pricing profile */
+        put: operations["assign_profile_v1_admin_partners__partner_id__pricing_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/markups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A partner's own markup rules */
+        get: operations["partner_markups_v1_admin_partners__partner_id__markups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/markups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your agency markup rules */
+        get: operations["my_markups_v1_partner_markups_get"];
+        put?: never;
+        /** Add a markup on what your customers pay (in your currency) */
+        post: operations["add_markup_v1_partner_markups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/markups/{rule_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a markup rule */
+        post: operations["end_markup_v1_partner_markups__rule_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1158,6 +1502,9 @@ export interface components {
             booked_by_name?: string | null;
             /** Quote Id */
             quote_id?: string | null;
+            partner_pricing?: components["schemas"]["PartnerPricingOut"] | null;
+            /** Payment Options */
+            payment_options?: components["schemas"]["PaymentOption"][];
         };
         /** BookingSummary */
         BookingSummary: {
@@ -1251,6 +1598,12 @@ export interface components {
             fees_amount: string;
             /** Total Amount */
             total_amount: string;
+            /** Discount Amount */
+            discount_amount: string;
+            /** Agency Markup Amount */
+            agency_markup_amount: string;
+            /** Commission Amount */
+            commission_amount: string;
             /** Applied Rules */
             applied_rules: {
                 [key: string]: unknown;
@@ -1262,6 +1615,45 @@ export interface components {
             email: string;
             /** Phone */
             phone?: string | null;
+        };
+        /** CreditOut */
+        CreditOut: {
+            /** Currency */
+            currency: string;
+            /** Credit Limit */
+            credit_limit: string;
+            /**
+             * Used
+             * @description Taken for confirmed bookings and not yet settled
+             */
+            used: string;
+            /** Held */
+            held: string;
+            /** Available */
+            available: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "frozen";
+            /** Payment Terms Days */
+            payment_terms_days: number;
+        };
+        /** CreditUpdate */
+        CreditUpdate: {
+            /** Credit Limit */
+            credit_limit: number | string;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "frozen";
+            /**
+             * Payment Terms Days
+             * @default 30
+             */
+            payment_terms_days: number;
         };
         /** CustomerDetail */
         CustomerDetail: {
@@ -1434,6 +1826,61 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** EarningOut */
+        EarningOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Reference */
+            booking_reference: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "commission" | "agency_markup";
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "earned" | "paid" | "reversed";
+            /**
+             * Earned At
+             * Format: date-time
+             */
+            earned_at: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Reversed At */
+            reversed_at: string | null;
+        };
+        /** EarningsStatement */
+        EarningsStatement: {
+            /** Currency */
+            currency: string;
+            /** Payable */
+            payable: string;
+            /** Commission Earned */
+            commission_earned: string;
+            /** Markup Earned */
+            markup_earned: string;
+            /** Paid Out */
+            paid_out: string;
+            /** Reversed */
+            reversed: string;
+            /** Items */
+            items: components["schemas"]["EarningOut"][];
+        };
         /** FareTermsOut */
         FareTermsOut: {
             /** Brand */
@@ -1501,6 +1948,74 @@ export interface components {
             providers_queried: number;
             /** Providers Failed */
             providers_failed: number;
+        };
+        /** FundsMovementOut */
+        FundsMovementOut: {
+            /**
+             * Funds Transaction Id
+             * Format: uuid
+             */
+            funds_transaction_id: string;
+            summary: components["schemas"]["FundsSummary"];
+        };
+        /** FundsSummary */
+        FundsSummary: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Currency */
+            currency: string;
+            /** Payment Methods */
+            payment_methods: string[];
+            /** @description Requires wallet.read */
+            wallet: components["schemas"]["WalletOut"] | null;
+            /** @description Requires credit.read; null when there is no credit facility */
+            credit: components["schemas"]["CreditOut"] | null;
+            /**
+             * Earnings Payable
+             * @description Commission and markup owed to the partner
+             */
+            earnings_payable: string | null;
+        };
+        /** FundsTransactionOut */
+        FundsTransactionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "wallet" | "credit";
+            /** Kind */
+            kind: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Balance After */
+            balance_after: string;
+            /** Held After */
+            held_after: string;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2037,6 +2552,46 @@ export interface components {
             /** Onboarding */
             onboarding: components["schemas"]["OnboardingStep"][];
         };
+        /**
+         * PartnerPriceOut
+         * @description For partner users only: what the partner pays and earns. Platform cost and markup stay hidden.
+         */
+        PartnerPriceOut: {
+            /**
+             * Net Amount
+             * @description Charged to the partner's wallet or credit
+             */
+            net_amount: string;
+            /**
+             * Agency Markup Amount
+             * @description The partner's own markup, included in total_amount
+             */
+            agency_markup_amount: string;
+            /**
+             * Commission Amount
+             * @description Paid to the partner when the booking is ticketed
+             */
+            commission_amount: string;
+        };
+        /**
+         * PartnerPricingOut
+         * @description Shown to members of the partner that made the booking.
+         */
+        PartnerPricingOut: {
+            /** Currency */
+            currency: string;
+            /** Net Amount */
+            net_amount: string;
+            /** Agency Markup Amount */
+            agency_markup_amount: string;
+            /** Commission Amount */
+            commission_amount: string;
+            /**
+             * Commission Status
+             * @description earned, paid or reversed once ticketed
+             */
+            commission_status: string | null;
+        };
         /** PartnerProfile */
         PartnerProfile: {
             /** Contact Name */
@@ -2100,6 +2655,11 @@ export interface components {
             daily_booking_limit: number | null;
             /** Require Mfa */
             require_mfa: boolean;
+            /**
+             * Pricing Profile Id
+             * @description Set with PUT /v1/admin/partners/{id}/pricing-profile
+             */
+            pricing_profile_id?: string | null;
         };
         /** PartnerSettingsUpdate */
         PartnerSettingsUpdate: {
@@ -2277,10 +2837,30 @@ export interface components {
         /** PaymentCreate */
         PaymentCreate: {
             /**
-             * Payment Token
-             * @description PSP token from the browser SDK (mock: tok_visa, tok_decline)
+             * Method
+             * @description card: the customer's card, for the total. wallet / credit: partner funds, for the net amount
+             * @default card
+             * @enum {string}
              */
-            payment_token: string;
+            method: "card" | "wallet" | "credit";
+            /**
+             * Payment Token
+             * @description PSP token from the browser SDK, card only (mock: tok_visa, tok_decline)
+             */
+            payment_token?: string | null;
+        };
+        /** PaymentOption */
+        PaymentOption: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "card" | "wallet" | "credit";
+            /**
+             * Amount
+             * @description What this method is charged: the total for card, the net for partner funds
+             */
+            amount: string;
         };
         /** PaymentOut */
         PaymentOut: {
@@ -2311,6 +2891,17 @@ export interface components {
              */
             created_at: string;
         };
+        /** PayoutOut */
+        PayoutOut: {
+            /**
+             * Funds Transaction Id
+             * Format: uuid
+             */
+            funds_transaction_id: string;
+            /** Amount */
+            amount: string;
+            summary: components["schemas"]["FundsSummary"];
+        };
         /** PermissionGrant */
         PermissionGrant: {
             /** Permission Code */
@@ -2333,6 +2924,7 @@ export interface components {
             fees_amount: string;
             /** Total Amount */
             total_amount: string;
+            partner?: components["schemas"]["PartnerPriceOut"] | null;
         };
         /** PricedOfferOut */
         PricedOfferOut: {
@@ -2360,6 +2952,131 @@ export interface components {
             price_changed: boolean;
             /** Previous Total */
             previous_total: string | null;
+        };
+        /** ProfileAssignment */
+        ProfileAssignment: {
+            /**
+             * Pricing Profile Id
+             * @description null: the partner gets platform default B2B pricing
+             */
+            pricing_profile_id: string | null;
+        };
+        /** ProfileIn */
+        ProfileIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Status */
+            status: string;
+            /** Rule Count */
+            rule_count: number;
+            /** Partner Count */
+            partner_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+            /** Partners */
+            partners: components["schemas"]["ProfilePartner"][];
+        };
+        /** ProfilePartner */
+        ProfilePartner: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Partner Code */
+            partner_code: string | null;
+            /** Legal Name */
+            legal_name: string;
+        };
+        /** ProfileRuleIn */
+        ProfileRuleIn: {
+            /** Name */
+            name: string;
+            /**
+             * Percent
+             * @default 0
+             */
+            percent: number | string;
+            /**
+             * Fixed Amount
+             * @default 0
+             */
+            fixed_amount: number | string;
+            /**
+             * Per Passenger
+             * @default false
+             */
+            per_passenger: boolean;
+            conditions?: components["schemas"]["RuleConditions"];
+            /**
+             * Priority
+             * @description Lower wins among equally specific rules
+             * @default 100
+             */
+            priority: number;
+            /**
+             * Effective From
+             * @description Default: now
+             */
+            effective_from?: string | null;
+            /** Effective To */
+            effective_to?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "markup" | "service_fee" | "negotiated_discount" | "commission";
+        };
+        /** ProfileSummary */
+        ProfileSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Status */
+            status: string;
+            /** Rule Count */
+            rule_count: number;
+            /** Partner Count */
+            partner_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ProfileUpdate */
+        ProfileUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Status */
+            status?: ("active" | "archived") | null;
         };
         /** ProviderOut */
         ProviderOut: {
@@ -2563,6 +3280,34 @@ export interface components {
             /** Booking Id */
             booking_id: string | null;
         };
+        /** ReconciliationRunOut */
+        ReconciliationRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "ok" | "mismatch" | "failed";
+            /** Checks */
+            checks: number;
+            /** Mismatches */
+            mismatches: {
+                [key: string]: unknown;
+            }[];
+            /** Triggered By Name */
+            triggered_by_name: string | null;
+        };
         /** Relationship */
         Relationship: {
             /**
@@ -2660,6 +3405,105 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /**
+         * RuleConditions
+         * @description All given conditions must match the offer.
+         */
+        RuleConditions: {
+            /** Origin */
+            origin?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Carrier
+             * @description Validating carrier
+             */
+            carrier?: string | null;
+            /** Cabin */
+            cabin?: ("economy" | "premium_economy" | "business" | "first") | null;
+            /** Fare Brand */
+            fare_brand?: string | null;
+            /** Provider */
+            provider?: string | null;
+        };
+        /** RuleIn */
+        RuleIn: {
+            /** Name */
+            name: string;
+            /**
+             * Percent
+             * @default 0
+             */
+            percent: number | string;
+            /**
+             * Fixed Amount
+             * @default 0
+             */
+            fixed_amount: number | string;
+            /**
+             * Per Passenger
+             * @default false
+             */
+            per_passenger: boolean;
+            conditions?: components["schemas"]["RuleConditions"];
+            /**
+             * Priority
+             * @description Lower wins among equally specific rules
+             * @default 100
+             */
+            priority: number;
+            /**
+             * Effective From
+             * @description Default: now
+             */
+            effective_from?: string | null;
+            /** Effective To */
+            effective_to?: string | null;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Percent */
+            percent: string;
+            /** Fixed Amount */
+            fixed_amount: string;
+            /** Currency */
+            currency: string;
+            /** Per Passenger */
+            per_passenger: boolean;
+            /** Conditions */
+            conditions: {
+                [key: string]: string;
+            };
+            /** Priority */
+            priority: number;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** In Force */
+            in_force: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+        };
         /** SavedTravellerRef */
         SavedTravellerRef: {
             /**
@@ -2689,6 +3533,18 @@ export interface components {
              * @default 100
              */
             priority: number;
+        };
+        /** SettlementCreate */
+        SettlementCreate: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Reference
+             * @description Bank transfer or remittance reference
+             */
+            reference: string;
+            /** Note */
+            note?: string | null;
         };
         /** StaffPartnerProfile */
         StaffPartnerProfile: {
@@ -2744,6 +3600,16 @@ export interface components {
             name?: string | null;
             /** Status */
             status?: ("active" | "closed") | null;
+        };
+        /** TopUpCreate */
+        TopUpCreate: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Payment Token
+             * @description PSP token (mock: tok_visa, tok_decline)
+             */
+            payment_token: string;
         };
         /** TransitionRequest */
         TransitionRequest: {
@@ -2822,6 +3688,30 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WalletAdjustment */
+        WalletAdjustment: {
+            /**
+             * Amount
+             * @description Positive credits the wallet, negative debits it
+             */
+            amount: number | string;
+            /** Reason */
+            reason: string;
+        };
+        /** WalletOut */
+        WalletOut: {
+            /** Currency */
+            currency: string;
+            /**
+             * Balance
+             * @description All funds, including amounts held for bookings in progress
+             */
+            balance: string;
+            /** Held */
+            held: string;
+            /** Available */
+            available: string;
         };
         /** SegmentOut */
         app__modules__bookings__schemas__SegmentOut: {
@@ -4977,6 +5867,746 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_funds_v1_partner_funds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsSummary"];
+                };
+            };
+        };
+    };
+    my_transactions_v1_partner_funds_transactions_get: {
+        parameters: {
+            query?: {
+                account?: ("wallet" | "credit") | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsTransactionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_up_v1_partner_wallet_top_ups_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopUpCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsMovementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_earnings_v1_partner_earnings_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsStatement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_funds_v1_admin_partners__partner_id__funds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_transactions_v1_admin_partners__partner_id__funds_transactions_get: {
+        parameters: {
+            query?: {
+                account?: ("wallet" | "credit") | null;
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsTransactionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_earnings_v1_admin_partners__partner_id__earnings_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsStatement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_wallet_v1_admin_partners__partner_id__wallet_adjustments_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletAdjustment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsMovementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_credit_v1_admin_partners__partner_id__credit_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_credit_v1_admin_partners__partner_id__credit_settlements_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsMovementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_out_v1_admin_partners__partner_id__earnings_payouts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconciliation_runs_v1_admin_reconciliation_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationRunOut"][];
+                };
+            };
+        };
+    };
+    run_reconciliation_v1_admin_reconciliation_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationRunOut"];
+                };
+            };
+        };
+    };
+    list_profiles_v1_admin_pricing_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSummary"][];
+                };
+            };
+        };
+    };
+    create_profile_v1_admin_pricing_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_v1_admin_pricing_profiles__profile_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_profile_v1_admin_pricing_profiles__profile_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rule_v1_admin_pricing_profiles__profile_id__rules_post: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_rule_v1_admin_pricing_profiles__profile_id__rules__rule_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_profile_v1_admin_partners__partner_id__pricing_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileAssignment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileAssignment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_markups_v1_admin_partners__partner_id__markups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_markups_v1_partner_markups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+        };
+    };
+    add_markup_v1_partner_markups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_markup_v1_partner_markups__rule_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"][];
                 };
             };
             /** @description Validation Error */

@@ -29,6 +29,7 @@ from app.modules.bookings.schemas import (
     PaymentCreate,
 )
 from app.modules.customers.service import ensure_self_customer
+from app.modules.funds import accounts as funds
 from app.modules.payments.gateway import get_gateway
 from app.modules.sales.context import SalesContext
 from app.modules.search.offers import CachedOffer
@@ -144,13 +145,14 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
             """insert into public.booking_commercial_snapshots
                  (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
                   selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
-                  applied_rules, pricing_inputs)
+                  discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs)
                values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
-                       cast(:rules as jsonb), cast(:inputs as jsonb))""",
+                       :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb))""",
             {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
              "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
              "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
              "fees": price.fees_amount, "total": price.total_amount,
+             "disc": price.discount_amount, "agency": price.agency_markup_amount, "profile": ctx.pricing_profile_id,
              "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs)},
         )
 
@@ -213,13 +215,19 @@ async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) ->
         async with uow.system():
             methods = (await uow.execute("select payment_methods from public.b2b_partner_settings "
                                          "where partner_id = :p", {"p": b.partner_id})).scalar_one()
-        if "customer_payment" not in methods:
-            raise Unprocessable("Card payment is not enabled for your account",
+        if queries.METHOD_SETTING[body.method] not in methods:
+            label = {"card": "Card payment", "wallet": "Wallet payment", "credit": "Credit"}[body.method]
+            raise Unprocessable(f"{label} is not enabled for your account",
                                 extra={"code": "payment_method_not_allowed", "allowed": list(methods)})
+    elif body.method != "card":
+        raise Unprocessable("Only card payment is available", extra={"code": "payment_method_not_allowed"})
     if b.status not in queries.PAYABLE:
         raise Conflict(f"Booking cannot be paid in status '{b.status}'")
     if b.offer_expires_at <= datetime.now(UTC):
         raise Conflict("The payment window has closed; please search again", extra={"code": "booking_expired"})
+    if body.method in funds.FUNDS_METHODS:
+        return await _pay_from_funds(uow, b, body.method)
+    assert body.payment_token is not None
 
     rt = runtime()
     gateway = get_gateway(rt.redis, rt.settings.payment_gateway)
@@ -262,6 +270,23 @@ async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) ->
     if result.success:
         enqueue(uow, "bookings.fulfil", booking_id=str(booking_id))
     return await queries.get_booking(uow, booking_id)
+
+
+async def _pay_from_funds(uow: UnitOfWork, b, method: str) -> BookingOut:
+    """Hold the partner's net amount on its wallet or credit; fulfilment captures it on confirmation."""
+    async with uow.system():
+        net = (await uow.execute("select total_amount - agency_markup_amount from public.booking_commercial_snapshots "
+                                 "where booking_id = :id", {"id": b.id})).scalar_one()
+        payment_id = await funds.hold(uow, booking=b, method=method, amount=net)
+        await uow.set_status_reason(f"{method} funds held")
+        await uow.execute("update public.bookings set status = 'payment_authorised', "
+                          "payment_source = cast(:m as public.payment_source) where id = :id",
+                          {"id": b.id, "m": method})
+    await audit.record(uow, action="booking.payment_authorised", resource_type="booking", resource_id=b.id,
+                       tenant_id=b.tenant_id, metadata={"payment_id": str(payment_id), "method": method,
+                                                        "amount": str(net)})
+    enqueue(uow, "bookings.fulfil", booking_id=str(b.id))
+    return await queries.get_booking(uow, b.id)
 
 
 async def request_cancellation(uow: UnitOfWork, booking_id: UUID, body: CancelRequest) -> BookingOut:

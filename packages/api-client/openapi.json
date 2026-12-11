@@ -3454,6 +3454,1208 @@
           }
         }
       }
+    },
+    "/v1/partner/funds": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Wallet, credit and earnings owed",
+        "operationId": "my_funds_v1_partner_funds_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/funds/transactions": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Wallet and credit movements, newest first",
+        "operationId": "my_transactions_v1_partner_funds_transactions_get",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "wallet",
+                    "credit"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FundsTransactionOut"
+                  },
+                  "title": "Response My Transactions V1 Partner Funds Transactions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/wallet/top-ups": {
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Add funds to the wallet by card (idempotent)",
+        "operationId": "top_up_v1_partner_wallet_top_ups_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsMovementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/earnings": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Commission and markup statement",
+        "operationId": "my_earnings_v1_partner_earnings_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsStatement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/funds": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "A partner's funds",
+        "operationId": "partner_funds_v1_admin_partners__partner_id__funds_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/funds/transactions": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "A partner's wallet and credit movements",
+        "operationId": "partner_transactions_v1_admin_partners__partner_id__funds_transactions_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "wallet",
+                    "credit"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FundsTransactionOut"
+                  },
+                  "title": "Response Partner Transactions V1 Admin Partners  Partner Id  Funds Transactions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/earnings": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "A partner's commission and markup statement",
+        "operationId": "partner_earnings_v1_admin_partners__partner_id__earnings_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsStatement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/wallet/adjustments": {
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Credit or debit a partner wallet (finance; audited; idempotent)",
+        "operationId": "adjust_wallet_v1_admin_partners__partner_id__wallet_adjustments_post",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletAdjustment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsMovementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/credit": {
+      "put": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Set the credit limit, status and payment terms (finance; audited)",
+        "operationId": "update_credit_v1_admin_partners__partner_id__credit_put",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/credit/settlements": {
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Record a payment from the partner against credit used (idempotent)",
+        "operationId": "settle_credit_v1_admin_partners__partner_id__credit_settlements_post",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettlementCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsMovementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/earnings/payouts": {
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Pay commission and markup owed into the partner's wallet (idempotent)",
+        "operationId": "pay_out_v1_admin_partners__partner_id__earnings_payouts_post",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/reconciliation/runs": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Recent ledger reconciliation runs",
+        "operationId": "reconciliation_runs_v1_admin_reconciliation_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReconciliationRunOut"
+                  },
+                  "type": "array",
+                  "title": "Response Reconciliation Runs V1 Admin Reconciliation Runs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Reconcile wallets, credit and earnings against the ledger now",
+        "operationId": "run_reconciliation_v1_admin_reconciliation_runs_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationRunOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/pricing-profiles": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Pricing profiles",
+        "operationId": "list_profiles_v1_admin_pricing_profiles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Profiles V1 Admin Pricing Profiles Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Create a profile",
+        "operationId": "create_profile_v1_admin_pricing_profiles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/pricing-profiles/{profile_id}": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Profile with its rules (current and past) and partners",
+        "operationId": "get_profile_v1_admin_pricing_profiles__profile_id__get",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Rename or archive",
+        "operationId": "update_profile_v1_admin_pricing_profiles__profile_id__patch",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/pricing-profiles/{profile_id}/rules": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Add a markup, fee, negotiated discount or commission rule",
+        "operationId": "add_rule_v1_admin_pricing_profiles__profile_id__rules_post",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "GBP",
+              "title": "Currency"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileRuleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/pricing-profiles/{profile_id}/rules/{rule_id}/end": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Stop a rule from now on (bookings keep their snapshot)",
+        "operationId": "end_rule_v1_admin_pricing_profiles__profile_id__rules__rule_id__end_post",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          },
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/pricing-profile": {
+      "put": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Put a partner on a pricing profile",
+        "operationId": "assign_profile_v1_admin_partners__partner_id__pricing_profile_put",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileAssignment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileAssignment"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/markups": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "A partner's own markup rules",
+        "operationId": "partner_markups_v1_admin_partners__partner_id__markups_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "title": "Response Partner Markups V1 Admin Partners  Partner Id  Markups Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/markups": {
+      "get": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Your agency markup rules",
+        "operationId": "my_markups_v1_partner_markups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Markups V1 Partner Markups Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Add a markup on what your customers pay (in your currency)",
+        "operationId": "add_markup_v1_partner_markups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Add Markup V1 Partner Markups Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/markups/{rule_id}/end": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Stop a markup rule",
+        "operationId": "end_markup_v1_partner_markups__rule_id__end_post",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "title": "Response End Markup V1 Partner Markups  Rule Id  End Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4001,6 +5203,23 @@
               }
             ],
             "title": "Quote Id"
+          },
+          "partner_pricing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerPricingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_options": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOption"
+            },
+            "type": "array",
+            "title": "Payment Options"
           }
         },
         "type": "object",
@@ -4318,6 +5537,18 @@
             "type": "string",
             "title": "Total Amount"
           },
+          "discount_amount": {
+            "type": "string",
+            "title": "Discount Amount"
+          },
+          "agency_markup_amount": {
+            "type": "string",
+            "title": "Agency Markup Amount"
+          },
+          "commission_amount": {
+            "type": "string",
+            "title": "Commission Amount"
+          },
           "applied_rules": {
             "items": {
               "additionalProperties": true,
@@ -4336,6 +5567,9 @@
           "markup_amount",
           "fees_amount",
           "total_amount",
+          "discount_amount",
+          "agency_markup_amount",
+          "commission_amount",
           "applied_rules"
         ],
         "title": "CommercialOut",
@@ -4368,6 +5602,92 @@
           "email"
         ],
         "title": "ContactIn"
+      },
+      "CreditOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "credit_limit": {
+            "type": "string",
+            "title": "Credit Limit"
+          },
+          "used": {
+            "type": "string",
+            "title": "Used",
+            "description": "Taken for confirmed bookings and not yet settled"
+          },
+          "held": {
+            "type": "string",
+            "title": "Held"
+          },
+          "available": {
+            "type": "string",
+            "title": "Available"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "frozen"
+            ],
+            "title": "Status"
+          },
+          "payment_terms_days": {
+            "type": "integer",
+            "title": "Payment Terms Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "credit_limit",
+          "used",
+          "held",
+          "available",
+          "status",
+          "payment_terms_days"
+        ],
+        "title": "CreditOut"
+      },
+      "CreditUpdate": {
+        "properties": {
+          "credit_limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Credit Limit"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "frozen"
+            ],
+            "title": "Status",
+            "default": "active"
+          },
+          "payment_terms_days": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Payment Terms Days",
+            "default": 30
+          }
+        },
+        "type": "object",
+        "required": [
+          "credit_limit"
+        ],
+        "title": "CreditUpdate"
       },
       "CustomerDetail": {
         "properties": {
@@ -4914,6 +6234,138 @@
         ],
         "title": "DownloadLink"
       },
+      "EarningOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_reference": {
+            "type": "string",
+            "title": "Booking Reference"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "commission",
+              "agency_markup"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "earned",
+              "paid",
+              "reversed"
+            ],
+            "title": "Status"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earned At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_id",
+          "booking_reference",
+          "kind",
+          "currency",
+          "amount",
+          "status",
+          "earned_at",
+          "paid_at",
+          "reversed_at"
+        ],
+        "title": "EarningOut"
+      },
+      "EarningsStatement": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "payable": {
+            "type": "string",
+            "title": "Payable"
+          },
+          "commission_earned": {
+            "type": "string",
+            "title": "Commission Earned"
+          },
+          "markup_earned": {
+            "type": "string",
+            "title": "Markup Earned"
+          },
+          "paid_out": {
+            "type": "string",
+            "title": "Paid Out"
+          },
+          "reversed": {
+            "type": "string",
+            "title": "Reversed"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EarningOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "payable",
+          "commission_earned",
+          "markup_earned",
+          "paid_out",
+          "reversed",
+          "items"
+        ],
+        "title": "EarningsStatement"
+      },
       "FareTermsOut": {
         "properties": {
           "brand": {
@@ -5050,6 +6502,203 @@
           "providers_failed"
         ],
         "title": "FlightSearchResponse"
+      },
+      "FundsMovementOut": {
+        "properties": {
+          "funds_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Funds Transaction Id"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/FundsSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "funds_transaction_id",
+          "summary"
+        ],
+        "title": "FundsMovementOut"
+      },
+      "FundsSummary": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "payment_methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Payment Methods"
+          },
+          "wallet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Requires wallet.read"
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreditOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Requires credit.read; null when there is no credit facility"
+          },
+          "earnings_payable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earnings Payable",
+            "description": "Commission and markup owed to the partner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "currency",
+          "payment_methods",
+          "wallet",
+          "credit",
+          "earnings_payable"
+        ],
+        "title": "FundsSummary"
+      },
+      "FundsTransactionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "account": {
+            "type": "string",
+            "enum": [
+              "wallet",
+              "credit"
+            ],
+            "title": "Account"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "balance_after": {
+            "type": "string",
+            "title": "Balance After"
+          },
+          "held_after": {
+            "type": "string",
+            "title": "Held After"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "booking_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Reference"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account",
+          "kind",
+          "amount",
+          "currency",
+          "balance_after",
+          "held_after",
+          "booking_id",
+          "booking_reference",
+          "reference",
+          "note",
+          "created_at",
+          "created_by_name"
+        ],
+        "title": "FundsTransactionOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -6603,6 +8252,75 @@
         ],
         "title": "PartnerDetail"
       },
+      "PartnerPriceOut": {
+        "properties": {
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount",
+            "description": "Charged to the partner's wallet or credit"
+          },
+          "agency_markup_amount": {
+            "type": "string",
+            "title": "Agency Markup Amount",
+            "description": "The partner's own markup, included in total_amount"
+          },
+          "commission_amount": {
+            "type": "string",
+            "title": "Commission Amount",
+            "description": "Paid to the partner when the booking is ticketed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_amount",
+          "agency_markup_amount",
+          "commission_amount"
+        ],
+        "title": "PartnerPriceOut",
+        "description": "For partner users only: what the partner pays and earns. Platform cost and markup stay hidden."
+      },
+      "PartnerPricingOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount"
+          },
+          "agency_markup_amount": {
+            "type": "string",
+            "title": "Agency Markup Amount"
+          },
+          "commission_amount": {
+            "type": "string",
+            "title": "Commission Amount"
+          },
+          "commission_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Status",
+            "description": "earned, paid or reversed once ticketed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "net_amount",
+          "agency_markup_amount",
+          "commission_amount",
+          "commission_status"
+        ],
+        "title": "PartnerPricingOut",
+        "description": "Shown to members of the partner that made the booking."
+      },
       "PartnerProfile": {
         "properties": {
           "contact_name": {
@@ -6877,6 +8595,19 @@
           "require_mfa": {
             "type": "boolean",
             "title": "Require Mfa"
+          },
+          "pricing_profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricing Profile Id",
+            "description": "Set with PUT /v1/admin/partners/{id}/pricing-profile"
           }
         },
         "type": "object",
@@ -7512,19 +9243,58 @@
       },
       "PaymentCreate": {
         "properties": {
-          "payment_token": {
+          "method": {
             "type": "string",
-            "maxLength": 200,
-            "minLength": 4,
+            "enum": [
+              "card",
+              "wallet",
+              "credit"
+            ],
+            "title": "Method",
+            "description": "card: the customer's card, for the total. wallet / credit: partner funds, for the net amount",
+            "default": "card"
+          },
+          "payment_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Payment Token",
-            "description": "PSP token from the browser SDK (mock: tok_visa, tok_decline)"
+            "description": "PSP token from the browser SDK, card only (mock: tok_visa, tok_decline)"
+          }
+        },
+        "type": "object",
+        "title": "PaymentCreate"
+      },
+      "PaymentOption": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "wallet",
+              "credit"
+            ],
+            "title": "Method"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "What this method is charged: the total for card, the net for partner funds"
           }
         },
         "type": "object",
         "required": [
-          "payment_token"
+          "method",
+          "amount"
         ],
-        "title": "PaymentCreate"
+        "title": "PaymentOption"
       },
       "PaymentOut": {
         "properties": {
@@ -7600,6 +9370,29 @@
         ],
         "title": "PaymentOut"
       },
+      "PayoutOut": {
+        "properties": {
+          "funds_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Funds Transaction Id"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/FundsSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "funds_transaction_id",
+          "amount",
+          "summary"
+        ],
+        "title": "PayoutOut"
+      },
       "PermissionGrant": {
         "properties": {
           "permission_code": {
@@ -7648,6 +9441,16 @@
           "total_amount": {
             "type": "string",
             "title": "Total Amount"
+          },
+          "partner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7725,6 +9528,347 @@
           "previous_total"
         ],
         "title": "PricedOfferOut"
+      },
+      "ProfileAssignment": {
+        "properties": {
+          "pricing_profile_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricing Profile Id",
+            "description": "null: the partner gets platform default B2B pricing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pricing_profile_id"
+        ],
+        "title": "ProfileAssignment"
+      },
+      "ProfileIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProfileIn"
+      },
+      "ProfileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "rule_count": {
+            "type": "integer",
+            "title": "Rule Count"
+          },
+          "partner_count": {
+            "type": "integer",
+            "title": "Partner Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "partners": {
+            "items": {
+              "$ref": "#/components/schemas/ProfilePartner"
+            },
+            "type": "array",
+            "title": "Partners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "status",
+          "rule_count",
+          "partner_count",
+          "created_at",
+          "rules",
+          "partners"
+        ],
+        "title": "ProfileOut"
+      },
+      "ProfilePartner": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "partner_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Code"
+          },
+          "legal_name": {
+            "type": "string",
+            "title": "Legal Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partner_code",
+          "legal_name"
+        ],
+        "title": "ProfilePartner"
+      },
+      "ProfileRuleIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Percent",
+            "default": "0"
+          },
+          "fixed_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Fixed Amount",
+            "default": "0"
+          },
+          "per_passenger": {
+            "type": "boolean",
+            "title": "Per Passenger",
+            "default": false
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/RuleConditions"
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "description": "Lower wins among equally specific rules",
+            "default": 100
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From",
+            "description": "Default: now"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "markup",
+              "service_fee",
+              "negotiated_discount",
+              "commission"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "title": "ProfileRuleIn"
+      },
+      "ProfileSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "rule_count": {
+            "type": "integer",
+            "title": "Rule Count"
+          },
+          "partner_count": {
+            "type": "integer",
+            "title": "Partner Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "status",
+          "rule_count",
+          "partner_count",
+          "created_at"
+        ],
+        "title": "ProfileSummary"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "archived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "ProfileUpdate"
       },
       "ProviderOut": {
         "properties": {
@@ -8241,6 +10385,76 @@
         ],
         "title": "QuoteSummary"
       },
+      "ReconciliationRunOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ok",
+              "mismatch",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "type": "integer",
+            "title": "Checks"
+          },
+          "mismatches": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Mismatches"
+          },
+          "triggered_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "status",
+          "checks",
+          "mismatches",
+          "triggered_by_name"
+        ],
+        "title": "ReconciliationRunOut"
+      },
       "Relationship": {
         "properties": {
           "id": {
@@ -8460,6 +10674,279 @@
         ],
         "title": "RoleAssignmentCreate"
       },
+      "RuleConditions": {
+        "properties": {
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier",
+            "description": "Validating carrier"
+          },
+          "cabin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "economy",
+                  "premium_economy",
+                  "business",
+                  "first"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cabin"
+          },
+          "fare_brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fare Brand"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "type": "object",
+        "title": "RuleConditions",
+        "description": "All given conditions must match the offer."
+      },
+      "RuleIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Percent",
+            "default": "0"
+          },
+          "fixed_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Fixed Amount",
+            "default": "0"
+          },
+          "per_passenger": {
+            "type": "boolean",
+            "title": "Per Passenger",
+            "default": false
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/RuleConditions"
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Priority",
+            "description": "Lower wins among equally specific rules",
+            "default": 100
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From",
+            "description": "Default: now"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RuleIn"
+      },
+      "RuleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "percent": {
+            "type": "string",
+            "title": "Percent"
+          },
+          "fixed_amount": {
+            "type": "string",
+            "title": "Fixed Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "per_passenger": {
+            "type": "boolean",
+            "title": "Per Passenger"
+          },
+          "conditions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Conditions"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "in_force": {
+            "type": "boolean",
+            "title": "In Force"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "percent",
+          "fixed_amount",
+          "currency",
+          "per_passenger",
+          "conditions",
+          "priority",
+          "effective_from",
+          "effective_to",
+          "is_active",
+          "in_force",
+          "created_at",
+          "created_by_name"
+        ],
+        "title": "RuleOut"
+      },
       "SavedTravellerRef": {
         "properties": {
           "traveller_id": {
@@ -8522,6 +11009,47 @@
           "is_enabled"
         ],
         "title": "SettingUpsert"
+      },
+      "SettlementCreate": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Reference",
+            "description": "Bank transfer or remittance reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "reference"
+        ],
+        "title": "SettlementCreate"
       },
       "StaffPartnerProfile": {
         "properties": {
@@ -8732,6 +11260,36 @@
         },
         "type": "object",
         "title": "TeamUpdate"
+      },
+      "TopUpCreate": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "payment_token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Payment Token",
+            "description": "PSP token (mock: tok_visa, tok_decline)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "payment_token"
+        ],
+        "title": "TopUpCreate"
       },
       "TransitionRequest": {
         "properties": {
@@ -9051,6 +11609,65 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WalletAdjustment": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": -1000000.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount",
+            "description": "Positive credits the wallet, negative debits it"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "reason"
+        ],
+        "title": "WalletAdjustment"
+      },
+      "WalletOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance",
+            "description": "All funds, including amounts held for bookings in progress"
+          },
+          "held": {
+            "type": "string",
+            "title": "Held"
+          },
+          "available": {
+            "type": "string",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "balance",
+          "held",
+          "available"
+        ],
+        "title": "WalletOut"
       },
       "app__modules__bookings__schemas__SegmentOut": {
         "properties": {

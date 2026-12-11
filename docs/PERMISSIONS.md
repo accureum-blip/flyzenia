@@ -1,7 +1,7 @@
 # Roles and permissions
 
 This matrix lists the system roles (blueprint §6). It was generated from the database seed in migrations 002 and
-008, with the changes from 009, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
+008, with the changes from 009 and 010, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
 the API and RLS policies both call it.
 
 ## How a permission applies
@@ -31,6 +31,16 @@ the API and RLS policies both call it.
     covers the booking.
 - **Two-factor:** when a partner turns on `require_mfa`, every agent desk call (search, customers, quotes,
   bookings) needs an `aal2` session. `/v1/me` stays open so the console can explain and link to enrolment.
+- **Money** (migration 010):
+  - Partner side: `wallet.read` / `credit.read` show the wallet, credit account, their movements and the earnings
+    statement (**Wallet & credit**). `wallet.topup` adds funds by card. `pricing.read` / `pricing.manage` at partner
+    scope show and change the agency's own markup.
+  - Paying a booking from the wallet or credit needs only the right to pay for that booking (its creator, or
+    `bookings.create` covering it) and the method enabled in the partner settings. Agents therefore book on
+    account without seeing balances.
+  - Staff: `wallet.manage` makes adjustments and pays out earnings; `credit.manage` sets limits, freezes credit and
+    records settlements; `finance.reconcile` runs and reads ledger reconciliation. Every change is audited.
+  - Pricing profiles are platform data: `pricing.read` / `pricing.manage` at platform scope.
 - **Onboarding exception:** while a partner is `under_review`, its active owner/admin may edit the company profile
   and upload documents, even though their roles are not in force yet.
 
@@ -67,6 +77,7 @@ the API and RLS policies both call it.
 | `refunds.issue` | ● |  |  | ● |  |  |  |  |  |  |
 | `wallet.manage` | ● |  |  | ● |  |  |  |  |  |  |
 | `wallet.read` | ● |  | ● | ● |  |  |  |  |  |  |
+| `wallet.topup` | ● |  |  |  |  |  |  |  |  |  |
 | `marketing.manage` | ● |  |  |  |  | ● |  |  |  |  |
 | `reports.read` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● |
 | `providers.manage` | ● |  |  |  | ● |  |  |  |  |  |
@@ -93,7 +104,7 @@ the API and RLS policies both call it.
 | `bookings.read` | ● | ● | ● | ● |  | ● | ● |  | ● |  |  |
 | `search.execute` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● |  |
 | `pricing.manage` | ● |  |  |  |  |  |  |  | ● |  |  |
-| `pricing.read` | ● | ● |  |  |  |  |  |  | ● |  |  |
+| `pricing.read` | ● | ● |  |  |  |  |  |  | ● |  | ● |
 | `corporate.approve` | ● |  |  |  |  | ● | ● |  |  |  |  |
 | `corporate.book_self` |  |  |  |  |  |  |  | ● |  |  |  |
 | `corporate.policies_manage` | ● |  |  |  |  | ● |  |  |  |  |  |
@@ -103,6 +114,7 @@ the API and RLS policies both call it.
 | `invoices.read` | ● |  |  |  |  | ● |  |  | ● |  | ● |
 | `payments.read` |  |  |  |  |  |  |  |  |  |  | ● |
 | `wallet.read` | ● |  |  |  |  |  |  |  | ● |  | ● |
+| `wallet.topup` | ● |  |  |  |  |  |  |  | ● |  | ● |
 | `reports.read` | ● | ● | ● | ● |  | ● |  |  | ● |  |  |
 | `support.manage` | ● | ● |  |  |  |  |  |  |  |  |  |
 | `support.read` | ● | ● |  |  |  |  |  |  |  |  |  |

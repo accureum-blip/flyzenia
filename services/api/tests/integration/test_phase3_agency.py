@@ -21,7 +21,7 @@ DEPART = (datetime.now(UTC).date() + timedelta(days=60)).isoformat()
 ADULT = {"passenger_type": "adult", "given_name": "Grace", "family_name": "Hopper", "date_of_birth": "1980-01-02",
          "gender": "female", "document_type": "passport", "document_number": "P9876543",
          "document_expiry": "2034-05-01", "document_country": "US", "nationality": "US"}
-SKY_SETTINGS = {"branches_enabled": True, "teams_enabled": True, "payment_methods": ["customer_payment"]}
+SKY_SETTINGS = {"branches_enabled": True, "teams_enabled": True, "payment_methods": ["customer_payment", "wallet", "credit"]}
 
 
 def key() -> str:

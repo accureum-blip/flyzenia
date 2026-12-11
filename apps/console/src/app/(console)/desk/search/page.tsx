@@ -59,6 +59,11 @@ async function Results({ searchParams }: { searchParams: Promise<Query> }) {
           <div className="flex flex-col items-end justify-center gap-2">
             <div className="text-xl font-semibold">{money(o.price.total_amount, o.price.currency)}</div>
             <div className="text-xs text-gray-500">fare {money(o.price.fare_amount, o.price.currency)} + fees {money(o.price.fees_amount, o.price.currency)}</div>
+            {o.price.partner && (
+              <div className="text-xs text-gray-500">
+                net {money(o.price.partner.net_amount, o.price.currency)} · commission {money(o.price.partner.commission_amount, o.price.currency)}
+              </div>
+            )}
             <Link href={`/desk/offer/${o.id}${customer ? `?customer=${customer}` : ""}`}
                   className="rounded bg-slate-900 px-4 py-1.5 text-sm text-white">Select</Link>
           </div>

@@ -15,7 +15,7 @@ from app.core.context import get_request_info
 from app.core.db import UnitOfWork
 from app.core.money import ZERO
 
-# Chart of accounts (platform-owned, per tenant and currency).
+# Chart of accounts, per tenant and currency. Platform-owned unless listed in PARTNER_ACCOUNTS.
 ACCOUNTS: dict[str, tuple[str, str]] = {
     "psp_clearing": ("debit", "Card payments receivable from PSP"),
     "customer_deposits": ("credit", "Customer payments for unfulfilled bookings"),
@@ -23,38 +23,77 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "markup_revenue": ("credit", "Markup revenue"),
     "fee_revenue": ("credit", "Service fee revenue"),
     "cancellation_revenue": ("credit", "Retained amounts on cancelled bookings"),
+    # Phase 4: B2B commercials and partner funds
+    "negotiated_discounts": ("debit", "Negotiated fare discounts given to partners"),
+    "commission_expense": ("debit", "Commission earned by partners"),
+    "funds_adjustments": ("debit", "Manual partner wallet adjustments"),
+    "bank_clearing": ("debit", "Partner settlements received"),
+    "credit_commitments": ("credit", "Partner credit held for bookings (memo)"),
+    "partner_wallet": ("credit", "Partner wallet: available funds"),
+    "partner_wallet_held": ("credit", "Partner wallet: funds held for bookings"),
+    "partner_receivable": ("debit", "Partner credit used, awaiting settlement"),
+    "partner_credit_held": ("debit", "Partner credit held for bookings (memo)"),
+    "partner_earnings_payable": ("credit", "Commission and agency markup owed to the partner"),
 }
+PARTNER_ACCOUNTS = frozenset({"partner_wallet", "partner_wallet_held", "partner_receivable", "partner_credit_held",
+                              "partner_earnings_payable"})
 
 
 @dataclass(frozen=True)
 class Line:
     account: str
     amount: Decimal   # signed: debit > 0, credit < 0
+    owner_id: UUID | None = None   # the partner, for partner-owned accounts
 
 
-def debit(account: str, amount: Decimal) -> Line:
-    return Line(account, amount)
+def debit(account: str, amount: Decimal, owner_id: UUID | None = None) -> Line:
+    return Line(account, amount, owner_id)
 
 
-def credit(account: str, amount: Decimal) -> Line:
-    return Line(account, -amount)
+def credit(account: str, amount: Decimal, owner_id: UUID | None = None) -> Line:
+    return Line(account, -amount, owner_id)
 
 
-async def _account_id(uow: UnitOfWork, tenant_id: UUID, code: str, currency: str) -> UUID:
+async def _account_id(uow: UnitOfWork, tenant_id: UUID, code: str, currency: str,
+                      owner_id: UUID | None = None) -> UUID:
     side, name = ACCOUNTS[code]
+    owner_type = "partner" if code in PARTNER_ACCOUNTS else "platform"
+    if (owner_type == "partner") != (owner_id is not None):
+        raise ValueError(f"account {code} needs {'an' if owner_type == 'partner' else 'no'} owner")
+    params = {"t": tenant_id, "c": code, "cur": currency, "side": side, "name": name, "ot": owner_type,
+              "oid": owner_id}
     row = (await uow.execute(
         """
-        insert into public.ledger_accounts (tenant_id, code, currency, normal_side, name)
-        values (:t, :c, :cur, cast(:side as public.ledger_side), :name)
+        insert into public.ledger_accounts (tenant_id, code, currency, normal_side, name, owner_type, owner_id)
+        values (:t, :c, :cur, cast(:side as public.ledger_side), :name, :ot, :oid)
         on conflict (tenant_id, code, currency, owner_type,
                      coalesce(owner_id, '00000000-0000-0000-0000-000000000000'::uuid)) do nothing
         returning id
-        """, {"t": tenant_id, "c": code, "cur": currency, "side": side, "name": name})).first()
+        """, params)).first()
     if row:
         return row.id
     return (await uow.execute(
         "select id from public.ledger_accounts where tenant_id = :t and code = :c and currency = :cur "
-        "and owner_type = 'platform'", {"t": tenant_id, "c": code, "cur": currency})).scalar_one()
+        "and owner_type = :ot and owner_id is not distinct from :oid", params)).scalar_one()
+
+
+def _merge(lines: list[Line]) -> list[Line]:
+    """One entry per account: a debit and a credit to the same account in one posting net off."""
+    out: dict[tuple[str, UUID | None], Decimal] = {}
+    for ln in lines:
+        out[(ln.account, ln.owner_id)] = out.get((ln.account, ln.owner_id), ZERO) + ln.amount
+    return [Line(a, amt, o) for (a, o), amt in out.items() if amt != ZERO]
+
+
+async def balance(uow: UnitOfWork, tenant_id: UUID, code: str, currency: str, owner_id: UUID | None = None) -> Decimal:
+    """Debit-positive balance of one account (0 if it has never been used)."""
+    owner_type = "partner" if code in PARTNER_ACCOUNTS else "platform"
+    return (await uow.execute(
+        """select coalesce(sum(e.amount), 0) from public.ledger_accounts a
+           join public.ledger_entries e on e.account_id = a.id
+           where a.tenant_id = :t and a.code = :c and a.currency = :cur and a.owner_type = :ot
+             and a.owner_id is not distinct from :oid""",
+        {"t": tenant_id, "c": code, "cur": currency, "ot": owner_type, "oid": owner_id})).scalar_one()
 
 
 async def post(
@@ -72,7 +111,7 @@ async def post(
     metadata: dict[str, Any] | None = None,
 ) -> UUID | None:
     """Returns the new transaction id, or None if this external_ref was already posted."""
-    lines = [ln for ln in lines if ln.amount != ZERO]
+    lines = _merge([ln for ln in lines if ln.amount != ZERO])
     if sum((ln.amount for ln in lines), ZERO) != ZERO:
         raise ValueError(f"unbalanced ledger posting {external_ref}")
     async with uow.system():
@@ -95,7 +134,7 @@ async def post(
             await uow.execute(
                 "insert into public.ledger_entries (transaction_id, account_id, amount, currency) "
                 "values (:txn, :acc, :amt, :cur)",
-                {"txn": txn.id, "acc": await _account_id(uow, tenant_id, ln.account, currency),
+                {"txn": txn.id, "acc": await _account_id(uow, tenant_id, ln.account, currency, ln.owner_id),
                  "amt": ln.amount, "cur": currency},
             )
     return txn.id

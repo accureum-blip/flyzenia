@@ -50,6 +50,8 @@ Seeded users (password `Password123!`, local only):
 | owner@skyline.local | Partner owner of Skyline Travel (active agency, branches and teams on) |
 | branchmgr@skyline.local | Branch manager of Skyline's London HQ branch |
 | agent@skyline.local | Travel agent at Skyline (team Leisure) |
+| finance@skyline.local | Skyline finance user: wallet, credit, statements, top-ups |
+| finance@flyzenia.local | Finance Admin (platform): adjustments, credit limits, settlements, payouts, reconciliation |
 
 There is also an open application from "Bluebird Engineering plc" (corporate) waiting for review.
 
@@ -83,6 +85,33 @@ customer.
 
 If staff turn on **Require MFA** in the partner settings, agents must set up an authenticator app at
 **Account security**, then enter a code at each sign-in.
+
+### Commercials, wallet and credit (Phase 4)
+
+Skyline is seeded on the **Agency Standard** pricing profile. It gives a 1 % negotiated discount, a 3 % platform
+markup and 1.5 % commission. Skyline also adds its own 15 GBP per passenger service charge, and has a 5,000 GBP
+credit line.
+
+- **Prices.** Agents see the customer total. Below it they see the net the agency owes and the commission it earns:
+  - net = supplier fare − discount + markup + fees
+  - customer total = net + agency markup
+- **Paying a booking.** On the booking page the agent picks one of:
+  - **Wallet** or **Credit account**: charged the net. The funds are held before the airline is called, taken
+    when it confirms, and released if it fails. Credit is refused if the account is frozen or the booking would go
+    over the limit.
+  - **Customer card**: charged the customer total. The agency markup is then owed to the agency.
+- **Commission.** Earned when the booking is ticketed and reversed if it is cancelled. Finance pays earnings into
+  the wallet. Commission on a booking cancelled after a payout is deducted from the next payout.
+- **Partner side** (`owner@skyline.local` or `finance@skyline.local`):
+  - **Wallet & credit**: balances, card top-up, every movement and the earnings statement.
+  - **Agency markup**: the agency's own rules. The owner can add or end them.
+- **Staff side:**
+  - **Pricing profiles** (`b2b@flyzenia.local`): profile rules (discount, markup, fees, commission), effective
+    dates, and assigning a profile on the partner page.
+  - Partner page → **Commercials** (`finance@flyzenia.local`): wallet adjustments, the credit limit and freezing,
+    settlements and earnings payouts. All are audited.
+  - **Ledger reconciliation**: compares every wallet, credit account and earnings balance with the double-entry
+    ledger. It runs hourly (Celery beat) and can be run on demand.
 
 ### Development supplier and payments
 

@@ -31,6 +31,7 @@ class Agent:
     payment_methods: tuple[str, ...]
     max_booking_amount: Decimal | None
     daily_booking_limit: int | None
+    pricing_profile_id: UUID | None = None
 
     @property
     def booking_scope(self) -> tuple[str, UUID]:
@@ -60,7 +61,8 @@ async def load_agent(uow: UnitOfWork) -> Agent:
                      where a.user_id = m.user_id order by a.team_id nulls last, a.created_at limit 1) as branch_id,
                    (select a.team_id from public.b2b_user_assignments a
                      where a.user_id = m.user_id and a.team_id is not null order by a.created_at limit 1) as team_id,
-                   s.payment_methods, s.max_booking_amount, s.daily_booking_limit, s.require_mfa
+                   s.payment_methods, s.max_booking_amount, s.daily_booking_limit, s.require_mfa,
+                   s.pricing_profile_id
             from public.b2b_partner_users m
             join public.b2b_partners p on p.id = m.partner_id
             join public.user_profiles u on u.id = m.user_id
@@ -82,6 +84,7 @@ async def load_agent(uow: UnitOfWork) -> Agent:
         currency=row.currency.strip(), organisation_id=row.organisation_id, parent_partner_id=row.parent_partner_id,
         branch_id=row.branch_id, team_id=row.team_id, payment_methods=tuple(row.payment_methods),
         max_booking_amount=row.max_booking_amount, daily_booking_limit=row.daily_booking_limit,
+        pricing_profile_id=row.pricing_profile_id,
     )
 
 

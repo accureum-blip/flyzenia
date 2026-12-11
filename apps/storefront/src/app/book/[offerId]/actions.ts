@@ -63,7 +63,7 @@ export async function bookAndPay(_: BookState, form: FormData): Promise<BookStat
   const booking = created.data;
   await api.POST("/v1/bookings/{booking_id}/payments", {
     params: { path: { booking_id: booking.id }, header: { "Idempotency-Key": `${key}:pay` } },
-    body: { payment_token: String(form.get("payment_token")) },
+    body: { method: "card", payment_token: String(form.get("payment_token")) },
   });
   redirect(`/trips/${booking.id}`);
 }

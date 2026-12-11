@@ -53,7 +53,7 @@ async def profile(uow: UnitOfWork, partner_id: UUID) -> StaffPartnerProfile:
 async def settings(uow: UnitOfWork, partner_id: UUID) -> PartnerSettings:
     row = (await uow.execute(
         """select branches_enabled, teams_enabled, hierarchy_enabled, allowed_products, payment_methods,
-                  max_booking_amount, daily_booking_limit, require_mfa
+                  max_booking_amount, daily_booking_limit, require_mfa, pricing_profile_id
            from public.b2b_partner_settings where partner_id = :id""", {"id": partner_id})).one()
     return PartnerSettings(**row._mapping)
 
