@@ -7,7 +7,7 @@ import { topUp } from "../../finance/actions";
 
 export default function FundsPage() {
   return (
-    <Suspense fallback={<p className="text-sm text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}>
       <Funds />
     </Suspense>
   );
@@ -21,7 +21,7 @@ async function Funds() {
     api.GET("/v1/partner/funds/transactions", { params: { query: { limit: 100 } } }),
     api.GET("/v1/partner/earnings"),
   ]);
-  if (!s) return <p className="text-sm text-gray-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
+  if (!s) return <p className="text-sm text-slate-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
   const canTopUp = permissionCodes(me).includes("wallet.topup") && s.wallet != null;
   const href = (id: string) => `/desk/bookings/${id}`;
   return (

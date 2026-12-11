@@ -31,7 +31,7 @@ async function Inbox({ searchParams }: { searchParams: Promise<Query> }) {
                 className={status === value ? "font-semibold underline" : "text-sky-700"}>{label}</Link>
         ))}
       </nav>
-      <p className="text-gray-500">
+      <p className="text-slate-500">
         Open a trip to approve or reject it. An approved trip is charged to the company account and booked straight away;
         requests not decided before the airline&apos;s offer runs out expire.
       </p>

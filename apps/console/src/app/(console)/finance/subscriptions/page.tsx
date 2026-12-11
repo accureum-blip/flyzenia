@@ -14,7 +14,7 @@ export default function SubscriptionBillsPage({ searchParams }: PageProps<"/fina
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold">Brand subscription bills</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           White-label brands are billed on the 1st of each month for the month before. Issued bills are posted to the ledger
           as amounts owed by the brand; recording a payment clears them.
         </p>
@@ -54,7 +54,7 @@ async function Bills({ searchParams }: { searchParams: Promise<Query> }) {
           <select name="status" defaultValue={status ?? ""} className={inputClass} aria-label="Status">
             <option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
-          <button className="rounded border px-3 py-1.5">Filter</button>
+          <button className="rounded-lg border px-3 py-1.5">Filter</button>
         </form>
         <CsvLink path="/v1/admin/tenant-bills" query={{ status }} />
       </div>

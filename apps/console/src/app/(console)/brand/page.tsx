@@ -21,11 +21,11 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
     <div className="flex flex-col gap-8">
       <BrandHeader brand={b} suffix={suffix} active="/brand" />
       {b.go_live_blockers.length > 0 && (
-        <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">Before going live: {b.go_live_blockers.join("; ")}.</p>
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">Before going live: {b.go_live_blockers.join("; ")}.</p>
       )}
-      {b.status === "suspended" && <p className="rounded border border-red-300 bg-red-50 p-3 text-sm">The storefront is offline: {b.status_reason}</p>}
+      {b.status === "suspended" && <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm">The storefront is offline: {b.status_reason}</p>}
       {b.subscription && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-slate-600">
           Plan <strong>{b.subscription.plan_name}</strong>: {money(b.subscription.monthly_fee, b.subscription.currency)} a month,
           {" "}{b.subscription.included_bookings} bookings included, then {money(b.subscription.booking_fee, b.subscription.currency)} each
           {Number(b.subscription.sales_percent) > 0 && <> plus {Number(b.subscription.sales_percent)} % of sales</>}.
@@ -39,8 +39,8 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
           <h2 className="col-span-2 font-semibold">Theme &amp; content</h2>
           <Field label="Brand name"><input name="display_name" required minLength={2} maxLength={80} defaultValue={t.display_name} className={inputClass} /></Field>
           <Field label="Tagline"><input name="tagline" maxLength={160} defaultValue={t.tagline ?? ""} className={inputClass} /></Field>
-          <Field label="Main colour"><input name="primary_color" type="color" defaultValue={t.primary_color} className="h-9 w-20 rounded border" /></Field>
-          <Field label="Accent colour"><input name="accent_color" type="color" defaultValue={t.accent_color} className="h-9 w-20 rounded border" /></Field>
+          <Field label="Main colour"><input name="primary_color" type="color" defaultValue={t.primary_color} className="h-9 w-20 rounded-lg border" /></Field>
+          <Field label="Accent colour"><input name="accent_color" type="color" defaultValue={t.accent_color} className="h-9 w-20 rounded-lg border" /></Field>
           <Field label="Font">
             <select name="font" defaultValue={t.font} className={inputClass}>
               <option value="sans">Clean (sans-serif)</option><option value="serif">Classic (serif)</option><option value="rounded">Friendly (rounded)</option>
@@ -53,14 +53,14 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
           <Field label="Support phone"><input name="support_phone" maxLength={40} defaultValue={t.support_phone ?? ""} className={inputClass} /></Field>
           <Field label="Terms URL"><input name="terms_url" type="url" defaultValue={t.terms_url ?? ""} className={inputClass} /></Field>
           <Field label="Privacy URL"><input name="privacy_url" type="url" defaultValue={t.privacy_url ?? ""} className={inputClass} /></Field>
-          <label className="col-span-2 flex flex-col gap-1 text-sm"><span className="text-gray-600">Footer</span>
+          <label className="col-span-2 flex flex-col gap-1 text-sm"><span className="text-slate-600">Footer</span>
             <textarea name="footer_text" maxLength={400} rows={2} defaultValue={t.footer_text ?? ""} className={inputClass} /></label>
           <div className="col-span-2"><Submit>Save theme</Submit></div>
         </ActionForm>
 
         <aside className="flex flex-col gap-3">
           <h2 className="font-semibold">Preview</h2>
-          <div className="overflow-hidden rounded border text-sm" style={{ fontFamily: font }}>
+          <div className="overflow-hidden rounded-lg border text-sm" style={{ fontFamily: font }}>
             <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: t.primary_color }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- logo from the storage host */}
               {t.logo_url ? <img src={t.logo_url} alt="" className="h-6" /> : null}
@@ -68,10 +68,10 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
             </div>
             <div className="flex flex-col gap-2 p-3">
               <strong>{t.hero_heading ?? "Find your next flight"}</strong>
-              <span className="text-gray-600">{t.hero_text ?? t.tagline}</span>
-              <span className="self-start rounded px-2 py-1 text-white" style={{ background: t.accent_color }}>Search flights</span>
+              <span className="text-slate-600">{t.hero_text ?? t.tagline}</span>
+              <span className="self-start rounded-lg px-2 py-1 text-white" style={{ background: t.accent_color }}>Search flights</span>
             </div>
-            {t.footer_text && <div className="border-t px-3 py-2 text-xs text-gray-500">{t.footer_text}</div>}
+            {t.footer_text && <div className="border-t px-3 py-2 text-xs text-slate-500">{t.footer_text}</div>}
           </div>
           <ActionForm action={uploadLogo} className="flex flex-col gap-2">
             <Hidden tenantId={b.id} />
@@ -93,12 +93,12 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
             <Field label="Currencies shoppers can choose"><input name="currencies" defaultValue={b.settings.currencies.join(", ")} className={`${inputClass} w-64 uppercase`} /></Field>
           </div>
           <fieldset className="flex gap-4 text-sm">
-            <legend className="mb-1 text-gray-600">Products</legend>
+            <legend className="mb-1 text-slate-600">Products</legend>
             <label className="flex items-center gap-1"><input type="checkbox" name="products" value="flights" defaultChecked={b.settings.products.includes("flights")} /> Flights</label>
-            <label className="flex items-center gap-1 text-gray-400" title="Hotels are not available yet"><input type="checkbox" name="products" value="hotels" defaultChecked={b.settings.products.includes("hotels")} /> Hotels (coming)</label>
+            <label className="flex items-center gap-1 text-slate-400" title="Hotels are not available yet"><input type="checkbox" name="products" value="hotels" defaultChecked={b.settings.products.includes("hotels")} /> Hotels (coming)</label>
           </fieldset>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="customer_signup" defaultChecked={b.settings.customer_signup} /> Shoppers can create accounts</label>
-          <p className="text-xs text-gray-500">Each currency needs exchange rates from your default currency and from the currency of your pricing rules.</p>
+          <p className="text-xs text-slate-500">Each currency needs exchange rates from your default currency and from the currency of your pricing rules.</p>
           <div><Submit>Save settings</Submit></div>
         </ActionForm>
       </section>

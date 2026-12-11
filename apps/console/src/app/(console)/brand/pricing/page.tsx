@@ -24,7 +24,7 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <div className="flex flex-col gap-6 text-sm">
       <BrandHeader brand={b} suffix={suffix} active="/brand/pricing" />
-      <p className="max-w-3xl text-gray-600">
+      <p className="max-w-3xl text-slate-600">
         Your markup and service fee are added to the airline fare on your storefront. Where several rules match, the lowest
         priority number wins; rules limited to a route beat general ones of the same priority only if their priority is lower.
         Changes apply to new searches; booked trips keep their price. Amounts are in {b.settings.default_currency}.
@@ -45,17 +45,17 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
           <Submit>Add rule</Submit>
         </ActionForm>
       )}
-      {(rules ?? []).length === 0 ? <p className="text-gray-500">No brand rules: the platform&apos;s default pricing applies.</p> : (
+      {(rules ?? []).length === 0 ? <p className="text-slate-500">No brand rules: the platform&apos;s default pricing applies.</p> : (
         <table>
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-slate-500">
               <th className="pr-4">Rule</th><th className="pr-4">Type</th><th className="pr-4">Amount</th><th className="pr-4">Applies to</th>
               <th className="pr-4">Priority</th><th className="pr-4">From</th><th className="pr-4">Status</th><th></th>
             </tr>
           </thead>
           <tbody>
             {(rules ?? []).map((r) => (
-              <tr key={r.id} className={`border-t ${r.in_force ? "" : "text-gray-400"}`}>
+              <tr key={r.id} className={`border-t ${r.in_force ? "" : "text-slate-400"}`}>
                 <td className="py-1.5 pr-4">{r.name}</td>
                 <td className="pr-4">{r.kind.replace("_", " ")}</td>
                 <td className="pr-4">

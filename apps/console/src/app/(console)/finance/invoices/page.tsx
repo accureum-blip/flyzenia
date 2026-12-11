@@ -14,7 +14,7 @@ export default function InvoicesPage({ searchParams }: PageProps<"/finance/invoi
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-2xl font-semibold">Invoices &amp; ageing</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Partners trading on credit are invoiced on the 1st of each month for the previous month&apos;s bookings charged
           to their account, less refunds to it. Settlements are matched to the oldest invoice first.
         </p>
@@ -71,21 +71,21 @@ async function Invoices({ searchParams }: { searchParams: Promise<Query> }) {
           <CsvLink path="/v1/admin/finance/invoices" query={query} />
         </div>
         <form className="flex flex-wrap items-end gap-2 text-sm">
-          <label className="flex flex-col gap-1"><span className="text-gray-600">Partner</span>
+          <label className="flex flex-col gap-1"><span className="text-slate-600">Partner</span>
             <select name="partner_id" defaultValue={query.partner_id ?? ""} className={inputClass}>
               <option value="">All</option>
               {(ageing ?? []).map((a) => <option key={a.partner_id} value={a.partner_id}>{a.partner_name}</option>)}
             </select></label>
-          <label className="flex flex-col gap-1"><span className="text-gray-600">Status</span>
+          <label className="flex flex-col gap-1"><span className="text-slate-600">Status</span>
             <select name="status" defaultValue={query.status ?? ""} className={inputClass}>
               <option value="">All</option>
               {STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
             </select></label>
-          <label className="flex flex-col gap-1"><span className="text-gray-600">Issued from</span>
+          <label className="flex flex-col gap-1"><span className="text-slate-600">Issued from</span>
             <input name="from" type="date" defaultValue={query.from ?? ""} className={inputClass} /></label>
-          <label className="flex flex-col gap-1"><span className="text-gray-600">to</span>
+          <label className="flex flex-col gap-1"><span className="text-slate-600">to</span>
             <input name="to" type="date" defaultValue={query.to ?? ""} className={inputClass} /></label>
-          <button className="rounded border px-3 py-1.5">Filter</button>
+          <button className="rounded-lg border px-3 py-1.5">Filter</button>
         </form>
         <InvoiceTable rows={invoices} href={(id) => `/finance/invoices/${id}`} showPartner />
       </section>

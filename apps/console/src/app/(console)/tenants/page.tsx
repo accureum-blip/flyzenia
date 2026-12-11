@@ -12,7 +12,7 @@ export default function TenantsPage() {
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-2xl font-semibold">White-label brands</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Each brand has its own storefront, theme, domains, pricing, customers and bookings, and pays a monthly subscription.
           A new brand starts on its platform address; it goes live when you activate it.
         </p>
@@ -33,14 +33,14 @@ async function Tenants() {
     <>
       <table className="text-sm">
         <thead>
-          <tr className="text-left text-gray-500"><th className="pr-4">Brand</th><th className="pr-4">Status</th><th className="pr-4">Domain</th><th className="pr-4">Currency</th><th className="pr-4">Plan</th><th className="pr-4 text-right">Bookings (30 d)</th></tr>
+          <tr className="text-left text-slate-500"><th className="pr-4">Brand</th><th className="pr-4">Status</th><th className="pr-4">Domain</th><th className="pr-4">Currency</th><th className="pr-4">Plan</th><th className="pr-4 text-right">Bookings (30 d)</th></tr>
         </thead>
         <tbody>
           {tenants.map((t) => (
             <tr key={t.id} className="border-t">
               <td className="py-1.5 pr-4">
-                <Link href={`/tenants/${t.id}`} className="text-blue-700 hover:underline">{t.name}</Link>
-                {t.kind === "platform" && <span className="ml-2 text-xs text-gray-500">platform</span>}
+                <Link href={`/tenants/${t.id}`} className="text-indigo-600 hover:underline">{t.name}</Link>
+                {t.kind === "platform" && <span className="ml-2 text-xs text-slate-500">platform</span>}
               </td>
               <td className="pr-4"><StatusPill status={t.status} /></td>
               <td className="pr-4 font-mono">{t.primary_domain ?? "—"}</td>

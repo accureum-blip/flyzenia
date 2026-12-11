@@ -25,12 +25,12 @@ async function Billing({ searchParams }: { searchParams: Promise<Query> }) {
       <BrandHeader brand={b} suffix={suffix} active="/brand/billing" />
       <section>
         <h2 className="mb-2 font-semibold">Subscription</h2>
-        {(subs ?? []).length === 0 ? <p className="text-gray-500">No subscription.</p> : (
+        {(subs ?? []).length === 0 ? <p className="text-slate-500">No subscription.</p> : (
           <table>
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">Plan</th><th className="pr-4">Monthly</th><th className="pr-4">Included</th><th className="pr-4">Per booking</th><th className="pr-4">Of sales</th><th className="pr-4">From</th><th className="pr-4">Trial to</th><th>Until</th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Plan</th><th className="pr-4">Monthly</th><th className="pr-4">Included</th><th className="pr-4">Per booking</th><th className="pr-4">Of sales</th><th className="pr-4">From</th><th className="pr-4">Trial to</th><th>Until</th></tr></thead>
             <tbody>
               {(subs ?? []).map((s) => (
-                <tr key={s.id} className={`border-t ${s.ends_on ? "text-gray-400" : ""}`}>
+                <tr key={s.id} className={`border-t ${s.ends_on ? "text-slate-400" : ""}`}>
                   <td className="py-1.5 pr-4 font-medium">{s.plan_name}</td>
                   <td className="pr-4">{money(s.monthly_fee, s.currency)}</td>
                   <td className="pr-4">{s.included_bookings}</td>
@@ -47,7 +47,7 @@ async function Billing({ searchParams }: { searchParams: Promise<Query> }) {
       </section>
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline gap-4"><h2 className="font-semibold">Bills</h2><CsvLink path={`/v1/tenants/${tenantId}/bills`} /></div>
-        <p className="text-gray-600">Issued on the 1st of each month for the month before. Pay by bank transfer quoting the bill number.</p>
+        <p className="text-slate-600">Issued on the 1st of each month for the month before. Pay by bank transfer quoting the bill number.</p>
         {bills ? <BillTable rows={bills} /> : <Refused error={berr} />}
       </section>
     </div>

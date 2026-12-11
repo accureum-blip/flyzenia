@@ -25,7 +25,7 @@ async function Setup() {
   if (!s.can_manage) return <p className="text-sm text-red-600">Only travel managers can change the company&apos;s travel set-up.</p>;
   return (
     <div className="flex flex-col gap-10 text-sm">
-      <p className="text-gray-600">{s.company_name} · amounts in {s.currency}</p>
+      <p className="text-slate-600">{s.company_name} · amounts in {s.currency}</p>
       <Policies s={s} />
       <Rules s={s} />
       <Departments s={s} />
@@ -38,12 +38,12 @@ function Policies({ s }: { s: Setup }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Travel policies</h2>
-      <p className="text-gray-500">Trips outside a policy can still be booked with a business reason; approval rules decide who signs them off.</p>
+      <p className="text-slate-500">Trips outside a policy can still be booked with a business reason; approval rules decide who signs them off.</p>
       {s.policies.map((p) => (
-        <details key={p.id} className="max-w-4xl rounded border p-3">
+        <details key={p.id} className="max-w-4xl rounded-lg border p-3">
           <summary className="cursor-pointer">
             <span className="font-medium">{p.name}</span>{p.is_default && " (company default)"}{p.status !== "active" && ` · ${p.status}`}
-            <span className="text-gray-500"> · up to {cabinLabel(p.max_cabin)}
+            <span className="text-slate-500"> · up to {cabinLabel(p.max_cabin)}
               {p.long_haul_minutes ? `, ${cabinLabel(p.long_haul_max_cabin)} from ${p.long_haul_minutes / 60} h` : ""}
               {p.max_fare_amount ? ` · max ${money(p.max_fare_amount, p.currency)}` : ""}
               {p.min_advance_days ? ` · ${p.min_advance_days} days ahead` : ""}
@@ -53,7 +53,7 @@ function Policies({ s }: { s: Setup }) {
           <PolicyForm p={p} />
         </details>
       ))}
-      <details className="max-w-4xl rounded border p-3">
+      <details className="max-w-4xl rounded-lg border p-3">
         <summary className="cursor-pointer font-medium">Add a policy</summary>
         <PolicyForm />
       </details>
@@ -105,21 +105,21 @@ function Rules({ s }: { s: Setup }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Approval rules</h2>
-      <p className="text-gray-500">
+      <p className="text-slate-500">
         The first matching rule (lowest priority number; a department&apos;s own rule wins a tie) picks the approver.
         Trips no rule matches are booked straight away. Nobody approves their own trip.
       </p>
       {s.approval_rules.map((r) => (
-        <details key={r.id} className="max-w-4xl rounded border p-3">
+        <details key={r.id} className="max-w-4xl rounded-lg border p-3">
           <summary className="cursor-pointer">
             <span className="font-medium">{r.priority}. {r.name}</span>{r.status !== "active" && ` · ${r.status}`}
-            <span className="text-gray-500"> · {TRIGGER[r.trigger]}{r.amount_threshold ? ` (${money(r.amount_threshold, r.currency)})` : ""}
+            <span className="text-slate-500"> · {TRIGGER[r.trigger]}{r.amount_threshold ? ` (${money(r.amount_threshold, r.currency)})` : ""}
               {" → "}{r.approver === "user" ? r.approver_name : APPROVER[r.approver]} · {r.department_name ?? "all departments"}</span>
           </summary>
           <RuleForm s={s} r={r} />
         </details>
       ))}
-      <details className="max-w-4xl rounded border p-3">
+      <details className="max-w-4xl rounded-lg border p-3">
         <summary className="cursor-pointer font-medium">Add a rule</summary>
         <RuleForm s={s} />
       </details>
@@ -177,7 +177,7 @@ function Departments({ s }: { s: Setup }) {
       {s.departments.length > 0 && (
         <table className="max-w-4xl">
           <thead>
-            <tr className="text-left text-gray-500"><th className="pr-4">Name</th><th className="pr-4">Cost centre</th><th className="pr-4">Policy</th><th className="pr-4">Approver</th><th className="pr-4">People</th><th>Status</th></tr>
+            <tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Cost centre</th><th className="pr-4">Policy</th><th className="pr-4">Approver</th><th className="pr-4">People</th><th>Status</th></tr>
           </thead>
           <tbody>
             {s.departments.map((d) => (
@@ -191,12 +191,12 @@ function Departments({ s }: { s: Setup }) {
         </table>
       )}
       {s.departments.map((d) => (
-        <details key={d.id} className="max-w-4xl rounded border p-3">
+        <details key={d.id} className="max-w-4xl rounded-lg border p-3">
           <summary className="cursor-pointer">Edit {d.name}</summary>
           <DepartmentForm s={s} d={d} />
         </details>
       ))}
-      <details className="max-w-4xl rounded border p-3">
+      <details className="max-w-4xl rounded-lg border p-3">
         <summary className="cursor-pointer font-medium">Add a department</summary>
         <DepartmentForm s={s} />
       </details>

@@ -34,7 +34,7 @@ async function Sales({ searchParams }: { searchParams: Promise<Query> }) {
   if (!data) return <Refused error={error} />;
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <p className="max-w-3xl text-gray-600">
+      <p className="max-w-3xl text-slate-600">
         Bookings made by partners below you. You see what they paid and your markup in it, but not their travellers,
         customers or their own margin.{" "}
         <CsvLink path="/v1/reseller/bookings" query={{ partner_id: one(q, "partner"), status: one(q, "status"), from: one(q, "from"),
@@ -52,12 +52,12 @@ async function Sales({ searchParams }: { searchParams: Promise<Query> }) {
         <input name="from" type="date" defaultValue={one(q, "from")} aria-label="From" className={inputClass} />
         <input name="to" type="date" defaultValue={one(q, "to")} aria-label="To" className={inputClass} />
         <input name="reference" defaultValue={one(q, "reference")} placeholder="Reference" aria-label="Reference" className={inputClass} />
-        <button className="rounded border px-3 py-1.5">Filter</button>
+        <button className="rounded-lg border px-3 py-1.5">Filter</button>
       </form>
-      {data.length === 0 ? <p className="text-gray-500">No sales.</p> : (
+      {data.length === 0 ? <p className="text-slate-500">No sales.</p> : (
         <table>
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-slate-500">
               <th className="pr-4">Booking</th><th className="pr-4">Their ref</th><th className="pr-4">Partner</th><th className="pr-4">Status</th>
               <th className="pr-4">Route</th><th className="pr-4">Departs</th><th className="pr-4 text-right">Pax</th>
               <th className="pr-4 text-right">They paid</th><th className="pr-4 text-right">Your markup</th><th>Booked</th>
@@ -68,14 +68,14 @@ async function Sales({ searchParams }: { searchParams: Promise<Query> }) {
               <tr key={b.id} className="border-t">
                 <td className="py-1.5 pr-4 font-mono">{b.reference}</td>
                 <td className="pr-4">{b.downstream_reference ?? "—"}</td>
-                <td className="pr-4">{b.partner_name}{b.depth > 1 ? <span className="text-gray-500"> (level {b.depth})</span> : null}</td>
+                <td className="pr-4">{b.partner_name}{b.depth > 1 ? <span className="text-slate-500"> (level {b.depth})</span> : null}</td>
                 <td className="pr-4"><StatusBadge status={b.status} /></td>
                 <td className="pr-4">{b.route}</td>
                 <td className="pr-4">{when(b.departure_at)}</td>
                 <td className="pr-4 text-right">{b.passengers}</td>
                 <td className="pr-4 text-right">{money(b.net_amount, b.currency)}</td>
-                <td className="pr-4 text-right">{money(b.my_markup_amount, b.currency)}{b.my_markup_status ? <span className="text-gray-500"> · {b.my_markup_status}</span> : null}</td>
-                <td className="text-gray-500">{when(b.created_at)}</td>
+                <td className="pr-4 text-right">{money(b.my_markup_amount, b.currency)}{b.my_markup_status ? <span className="text-slate-500"> · {b.my_markup_status}</span> : null}</td>
+                <td className="text-slate-500">{when(b.created_at)}</td>
               </tr>
             ))}
           </tbody>

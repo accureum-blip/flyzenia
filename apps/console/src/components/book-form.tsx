@@ -22,7 +22,7 @@ interface Props {
 function Passenger({ i, type, travellers }: { i: number; type: string; travellers: Schemas["TravellerOut"][] }) {
   const [saved, setSaved] = useState("");
   return (
-    <fieldset className="grid grid-cols-4 gap-2 rounded border p-3 text-sm">
+    <fieldset className="grid grid-cols-4 gap-2 rounded-lg border p-3 text-sm">
       <legend className="px-1 font-medium capitalize">Passenger {i + 1} · {type}</legend>
       <input type="hidden" name={`p${i}_passenger_type`} value={type} />
       {travellers.length > 0 && (
@@ -44,10 +44,10 @@ function Passenger({ i, type, travellers }: { i: number; type: string; traveller
           <select name={`p${i}_gender`} defaultValue="unspecified" className={inputClass} aria-label="Gender">
             <option value="unspecified">Gender</option><option value="female">Female</option><option value="male">Male</option>
           </select>
-          <label className="text-xs text-gray-500">Date of birth<input name={`p${i}_date_of_birth`} type="date" required={type !== "adult"} className={`${inputClass} w-full`} /></label>
-          <label className="text-xs text-gray-500">Passport no.<input name={`p${i}_document_number`} className={`${inputClass} w-full`} /></label>
-          <label className="text-xs text-gray-500">Passport expiry<input name={`p${i}_document_expiry`} type="date" className={`${inputClass} w-full`} /></label>
-          <label className="text-xs text-gray-500">Nationality<input name={`p${i}_nationality`} maxLength={2} placeholder="GB" className={`${inputClass} w-full uppercase`} /></label>
+          <label className="text-xs text-slate-500">Date of birth<input name={`p${i}_date_of_birth`} type="date" required={type !== "adult"} className={`${inputClass} w-full`} /></label>
+          <label className="text-xs text-slate-500">Passport no.<input name={`p${i}_document_number`} className={`${inputClass} w-full`} /></label>
+          <label className="text-xs text-slate-500">Passport expiry<input name={`p${i}_document_expiry`} type="date" className={`${inputClass} w-full`} /></label>
+          <label className="text-xs text-slate-500">Nationality<input name={`p${i}_nationality`} maxLength={2} placeholder="GB" className={`${inputClass} w-full uppercase`} /></label>
         </>
       )}
     </fieldset>
@@ -71,21 +71,21 @@ export function BookForm({ offerId, quoteId, customerId, customerEmail, total, c
       {slots.map((type, i) => <Passenger key={i} i={i} type={type} travellers={travellers} />)}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="save_travellers" defaultChecked /> Save new passengers to the customer&apos;s profile</label>
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-gray-600">Your reference (optional)</span>
+        <span className="text-slate-600">Your reference (optional)</span>
         <input name="downstream_reference" maxLength={60} aria-label="Your reference" className={`${inputClass} w-48`} />
-        <span className="text-xs text-gray-500">your own file number; partners you sell through see it</span>
+        <span className="text-xs text-slate-500">your own file number; partners you sell through see it</span>
       </label>
-      <fieldset className="grid grid-cols-2 gap-2 rounded border p-3 text-sm">
+      <fieldset className="grid grid-cols-2 gap-2 rounded-lg border p-3 text-sm">
         <legend className="px-1 font-medium">Booking contact</legend>
         <input name="contact_email" type="email" placeholder={customerEmail ?? "Email (required: customer has none)"} required={!customerEmail} aria-label="Contact email" className={inputClass} />
         <input name="contact_phone" type="tel" placeholder="Phone (optional)" aria-label="Contact phone" className={inputClass} />
-        <p className="col-span-2 text-xs text-gray-500">Leave empty to use the customer&apos;s email and phone. Airline messages go here.</p>
+        <p className="col-span-2 text-xs text-slate-500">Leave empty to use the customer&apos;s email and phone. Airline messages go here.</p>
       </fieldset>
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
-      <button disabled={pending} className="self-start rounded bg-slate-900 px-5 py-2 text-white disabled:opacity-50">
+      <button disabled={pending} className="self-start rounded-lg bg-slate-900 px-5 py-2 text-white disabled:opacity-50">
         {pending ? "Booking…" : state.newTotal ? `Accept ${fmt(expected)} and create booking` : `Create booking · ${fmt(expected)}`}
       </button>
-      <p className="text-xs text-gray-500">The booking is held for payment for up to 30 minutes.</p>
+      <p className="text-xs text-slate-500">The booking is held for payment for up to 30 minutes.</p>
     </form>
   );
 }

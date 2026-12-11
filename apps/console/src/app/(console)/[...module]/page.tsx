@@ -3,7 +3,7 @@ export default function PlannedModulePage() {
   return (
     <div className="flex flex-col gap-2">
       <h1 className="text-2xl font-semibold">Coming soon</h1>
-      <p className="text-gray-600">This module is planned in a later phase (see docs/IMPLEMENTATION_PLAN.md).</p>
+      <p className="text-slate-600">This module is planned in a later phase (see docs/IMPLEMENTATION_PLAN.md).</p>
     </div>
   );
 }

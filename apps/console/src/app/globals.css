@@ -1,26 +1,117 @@
 @import "tailwindcss";
 
+/*
+ * Console design layer. Pages keep their own utility classes; the base layer
+ * below only fills in what utilities leave unset (border colour, focus rings,
+ * table rhythm, button gradients), so every screen picks up the same look.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f5fa;
+  --foreground: #0f172a;
+  --primary: #4f46e5;
+  --primary-2: #7c3aed;
+  --ring: rgb(99 102 241 / 0.35);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: var(--primary);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: var(--color-slate-200);
+  }
+
+  html { color-scheme: light; }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1 { letter-spacing: -0.025em; color: var(--color-slate-900); }
+  h2, h3 { letter-spacing: -0.01em; color: var(--color-slate-800); }
+
+  a { transition: color 120ms ease; }
+
+  ::selection { background: rgb(99 102 241 / 0.2); }
+
+  /* Form controls */
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="color"], [type="range"]),
+  select,
+  textarea {
+    background-color: white;
+    border-color: var(--color-slate-300);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  input:not([type="checkbox"], [type="radio"]):hover,
+  select:hover,
+  textarea:hover { border-color: var(--color-slate-400); }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  input:disabled, select:disabled, textarea:disabled { background-color: var(--color-slate-50); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); width: 1rem; height: 1rem; vertical-align: -0.15em; }
+  ::placeholder { color: var(--color-slate-400); }
+
+  /* Buttons */
+  button, [type="submit"] { cursor: pointer; transition: all 140ms ease; }
+  button:disabled { cursor: not-allowed; }
+  button:focus-visible, a:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: 0.5rem; }
+  :is(button, a).bg-slate-900 {
+    background-image: linear-gradient(135deg, var(--primary), var(--primary-2));
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.12), 0 4px 12px -2px rgb(79 70 229 / 0.35);
+  }
+  :is(button, a).bg-slate-900:not(:disabled):hover { filter: brightness(1.08); transform: translateY(-1px); }
+  :is(button, a).bg-slate-900:not(:disabled):active { transform: translateY(0); }
+  button.border:not(:disabled):hover { background-color: var(--color-slate-50); border-color: var(--color-slate-300); }
+
+  /* Tables */
+  table { border-collapse: separate; border-spacing: 0; }
+  thead th {
+    padding-top: 0.5rem;
+    padding-bottom: 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-slate-500);
+    border-bottom: 1px solid var(--color-slate-200);
+    white-space: nowrap;
+  }
+  tbody td, tbody th { padding-top: 0.55rem; padding-bottom: 0.55rem; border-top: 1px solid var(--color-slate-100); }
+  tbody tr:first-child > * { border-top: 0; }
+  tbody tr { transition: background-color 100ms ease; }
+  tbody tr:hover { background-color: rgb(238 242 255 / 0.55); }
+  tfoot td { padding-top: 0.6rem; border-top: 1px solid var(--color-slate-200); font-weight: 600; }
+
+  /* Definition lists, code, details */
+  dt { color: var(--color-slate-500); }
+  code { font-family: var(--font-mono); font-size: 0.9em; background: var(--color-slate-100); padding: 0.05rem 0.3rem; border-radius: 0.3rem; }
+  summary { cursor: pointer; }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.12)];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
+.animate-fade-up { animation: fade-up 320ms ease-out both; }

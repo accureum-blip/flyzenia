@@ -6,14 +6,14 @@ import { CancelForm } from "./cancel-form";
 
 export default function BookingDetailPage({ params }: PageProps<"/bookings/[id]">) {
   return (
-    <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
       <Detail params={params} />
     </Suspense>
   );
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (<><dt className="text-gray-500">{label}</dt><dd>{children}</dd></>);
+  return (<><dt className="text-slate-500">{label}</dt><dd>{children}</dd></>);
 }
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
@@ -27,7 +27,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex items-center gap-4">
         <h1 className="font-mono text-2xl font-semibold">{b.reference}</h1>
         <StatusBadge status={b.status} />
-        <span className="text-gray-500">{b.sales_channel} · {b.provider_code}</span>
+        <span className="text-slate-500">{b.sales_channel} · {b.provider_code}</span>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
@@ -53,11 +53,11 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               <Row label="Fees">{money(c.fees_amount, b.currency)}</Row>
               <Row label="Total">{money(c.total_amount, b.currency)}</Row>
             </dl>
-            <ul className="mt-2 text-xs text-gray-500">
+            <ul className="mt-2 text-xs text-slate-500">
               {c.applied_rules.map((r, i) => <li key={i}>{String(r.kind)}: {String(r.name)} → {String(r.amount)}</li>)}
             </ul>
           </div>
-        ) : <p className="text-gray-500">Commercial details require pricing.read.</p>}
+        ) : <p className="text-slate-500">Commercial details require pricing.read.</p>}
       </div>
 
       <section>

@@ -5,19 +5,26 @@ export async function SiteFooter() {
   if (!tenant) return null;
   const b = tenant.branding;
   return (
-    <footer className="border-t bg-white px-8 py-6 text-sm text-gray-600">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="font-medium text-gray-800">{b.display_name}</span>
-          {b.footer_text && <span className="whitespace-pre-line">{b.footer_text}</span>}
+    <footer className="mt-16 bg-slate-950 text-sm text-slate-400">
+      <div className="h-1 bg-gradient-to-r from-brand via-brand-accent to-brand" />
+      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="flex flex-col gap-3">
+          <span className="text-lg font-semibold tracking-tight text-white">{b.display_name}</span>
+          {b.tagline && <span className="text-slate-300">{b.tagline}</span>}
+          {b.footer_text && <span className="whitespace-pre-line leading-relaxed">{b.footer_text}</span>}
         </div>
-        <div className="flex flex-col gap-1 text-right">
-          {b.support_email && <a href={`mailto:${b.support_email}`} className="text-brand">{b.support_email}</a>}
-          {b.support_phone && <span>{b.support_phone}</span>}
-          <span className="flex gap-3">
-            {b.terms_url && <a href={b.terms_url} className="underline" rel="noreferrer">Terms</a>}
-            {b.privacy_url && <a href={b.privacy_url} className="underline" rel="noreferrer">Privacy</a>}
-          </span>
+        {(b.support_email || b.support_phone) && (
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold uppercase tracking-widest text-slate-500">Support</span>
+            {b.support_email && <a href={`mailto:${b.support_email}`} className="hover:text-white">{b.support_email}</a>}
+            {b.support_phone && <span>{b.support_phone}</span>}
+          </div>
+        )}
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-semibold uppercase tracking-widest text-slate-500">Legal</span>
+          {b.terms_url && <a href={b.terms_url} className="hover:text-white" rel="noreferrer">Terms &amp; conditions</a>}
+          {b.privacy_url && <a href={b.privacy_url} className="hover:text-white" rel="noreferrer">Privacy policy</a>}
+          <span className="text-xs text-slate-500">Prices include taxes and fees.</span>
         </div>
       </div>
     </footer>

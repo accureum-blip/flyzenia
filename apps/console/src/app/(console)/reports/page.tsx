@@ -15,7 +15,7 @@ export default function ReportsPage({ searchParams }: PageProps<"/reports">) {
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-2xl font-semibold">Reports</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Sales are bookings ticketed in the period, from each booking&apos;s price snapshot. Platform margin is markup plus
           fees, less discounts and partner commission. Supplier figures count bookings created in the period.
         </p>
@@ -40,7 +40,7 @@ async function Reports({ searchParams }: { searchParams: Promise<Query> }) {
     <>
       <RangeForm from={range.from ?? undefined} to={range.to ?? undefined}>
         <GroupPicker value={group} options={GROUPS} />
-        <label className="flex flex-col gap-1"><span className="text-gray-600">Channel</span>
+        <label className="flex flex-col gap-1"><span className="text-slate-600">Channel</span>
           <select name="channel" defaultValue={channel ?? ""} className={inputClass}>
             <option value="">All</option>
             {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -60,10 +60,10 @@ async function Reports({ searchParams }: { searchParams: Promise<Query> }) {
           <h2 className="font-semibold">Suppliers</h2>
           <CsvLink path="/v1/admin/finance/reports/suppliers" query={range} />
         </div>
-        {(suppliers ?? []).length === 0 ? <p className="text-sm text-gray-500">Nothing in this period.</p> : (
+        {(suppliers ?? []).length === 0 ? <p className="text-sm text-slate-500">Nothing in this period.</p> : (
           <table className="text-sm">
             <thead>
-              <tr className="text-left text-gray-500">
+              <tr className="text-left text-slate-500">
                 <th className="pr-4">Supplier</th><th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Ticketed</th>
                 <th className="pr-4 text-right">Failed</th><th className="pr-4 text-right">Cancelled</th><th className="pr-4 text-right">Expired</th>
                 <th className="pr-4 text-right">Success rate</th><th className="pr-4 text-right">Cost</th><th className="text-right">Refunded</th>

@@ -16,10 +16,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-slate-50">
+      <body className="min-h-full flex flex-col">
         <Suspense><BrandStyle /></Suspense>
         <SiteHeader />
-        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-8">{children}</main>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-8">{children}</main>
         <Suspense><SiteFooter /></Suspense>
       </body>
     </html>

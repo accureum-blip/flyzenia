@@ -16,7 +16,7 @@ const STATUS_HELP: Record<string, string> = {
 
 export default function CompanyPage() {
   return (
-    <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
       <Company />
     </Suspense>
   );
@@ -25,7 +25,7 @@ export default function CompanyPage() {
 async function Company() {
   const api = await serverApi();
   const { data: p } = await api.GET("/v1/partner");
-  if (!p) return <p className="text-sm text-gray-600">This account does not belong to a partner.</p>;
+  if (!p) return <p className="text-sm text-slate-600">This account does not belong to a partner.</p>;
   const { data: docs } = await api.GET("/v1/partner/documents");
   const pr = p.profile;
   const editable = p.can_manage_profile;
@@ -37,9 +37,9 @@ async function Company() {
           <h1 className="text-2xl font-semibold">{p.trading_name ?? p.legal_name}</h1>
           <PartnerStatusBadge status={p.status} />
         </div>
-        <p className="text-sm text-gray-600"><span className="font-mono">{p.partner_code}</span> · {p.partner_type} · {p.legal_name}</p>
+        <p className="text-sm text-slate-600"><span className="font-mono">{p.partner_code}</span> · {p.partner_type} · {p.legal_name}</p>
         <p className="text-sm">{STATUS_HELP[p.status]}{p.status_reason && <> Reason: {p.status_reason}</>}</p>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-slate-600">
           Your roles: {p.my_roles.map((r) => `${ROLE_LABELS[r.role_code] ?? r.role_code}${r.scope_type !== "partner" ? ` (${r.scope_name})` : ""}`).join(", ") || "none"}
         </p>
       </header>
@@ -65,21 +65,21 @@ async function Company() {
             {editable && <div className="col-span-3"><Submit>Save profile</Submit></div>}
           </fieldset>
         </ActionForm>
-        {pr.agreement_reference && <p className="mt-2 text-sm text-gray-600">Agreement {pr.agreement_reference}{pr.agreement_signed_at && `, signed ${pr.agreement_signed_at}`}</p>}
+        {pr.agreement_reference && <p className="mt-2 text-sm text-slate-600">Agreement {pr.agreement_reference}{pr.agreement_signed_at && `, signed ${pr.agreement_signed_at}`}</p>}
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Verification documents</h2>
-        {!docs?.length ? <p className="text-sm text-gray-500">Nothing uploaded yet.</p> : (
+        {!docs?.length ? <p className="text-sm text-slate-500">Nothing uploaded yet.</p> : (
           <table className="text-sm">
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">Type</th><th className="pr-4">File</th><th className="pr-4">Uploaded</th><th>Status</th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Type</th><th className="pr-4">File</th><th className="pr-4">Uploaded</th><th>Status</th></tr></thead>
             <tbody>
               {docs.map((d) => (
                 <tr key={d.id} className="border-t">
                   <td className="py-1.5 pr-4">{d.doc_type.replaceAll("_", " ")}</td>
-                  <td className="pr-4"><a className="text-sky-700 underline" href={`/documents/${d.id}`} target="_blank" rel="noreferrer">{d.file_name}</a></td>
-                  <td className="pr-4 text-gray-500">{when(d.created_at)}</td>
-                  <td>{d.status}{d.review_note && <span className="text-gray-500"> — {d.review_note}</span>}</td>
+                  <td className="pr-4"><a className="font-medium text-indigo-600 hover:underline" href={`/documents/${d.id}`} target="_blank" rel="noreferrer">{d.file_name}</a></td>
+                  <td className="pr-4 text-slate-500">{when(d.created_at)}</td>
+                  <td>{d.status}{d.review_note && <span className="text-slate-500"> — {d.review_note}</span>}</td>
                 </tr>
               ))}
             </tbody>

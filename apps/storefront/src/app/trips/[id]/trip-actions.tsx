@@ -10,11 +10,11 @@ export function RetryPayment({ bookingId, actionKey }: { bookingId: string; acti
     <form action={action} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="booking_id" value={bookingId} />
       <input type="hidden" name="action_key" value={actionKey} />
-      <select name="payment_token" defaultValue="tok_visa" className="rounded border px-3 py-2" aria-label="Test card">
+      <select name="payment_token" defaultValue="tok_visa" className="rounded-lg border px-3 py-2" aria-label="Test card">
         <option value="tok_visa">Test card — approved</option>
         <option value="tok_decline">Test card — declined</option>
       </select>
-      <button disabled={pending} className="rounded bg-brand px-4 py-2 text-white disabled:opacity-50">
+      <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 text-white disabled:opacity-50">
         {pending ? "Paying…" : "Pay now"}
       </button>
       {state.error && <span role="alert" className="text-sm text-red-600">{state.error}</span>}
@@ -32,7 +32,7 @@ export function CancelTrip({ bookingId, actionKey, refundable }: { bookingId: st
     }}>
       <input type="hidden" name="booking_id" value={bookingId} />
       <input type="hidden" name="action_key" value={actionKey} />
-      <button disabled={pending} className="rounded border border-red-300 px-4 py-2 text-red-700 disabled:opacity-50">
+      <button disabled={pending} className="rounded-lg border border-red-300 px-4 py-2 text-red-700 disabled:opacity-50">
         {pending ? "Cancelling…" : "Cancel booking"}
       </button>
       {state.error && <span role="alert" className="ml-3 text-sm text-red-600">{state.error}</span>}

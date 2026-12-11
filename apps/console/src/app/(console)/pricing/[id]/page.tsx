@@ -9,7 +9,7 @@ import { addProfileRule, endProfileRule, updateProfile } from "../actions";
 
 export default function ProfilePage({ params }: PageProps<"/pricing/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}>
       <Profile params={params} />
     </Suspense>
   );
@@ -26,9 +26,9 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <Link href="/pricing" className="text-sm text-sky-700 underline">← Pricing profiles</Link>
-        <h1 className="text-2xl font-semibold">{p.name} <span className="text-sm font-normal text-gray-500">{p.status}</span></h1>
-        {p.description && <p className="text-sm text-gray-600">{p.description}</p>}
+        <Link href="/pricing" className="text-sm font-medium text-indigo-600 hover:underline">← Pricing profiles</Link>
+        <h1 className="text-2xl font-semibold">{p.name} <span className="text-sm font-normal text-slate-500">{p.status}</span></h1>
+        {p.description && <p className="text-sm text-slate-600">{p.description}</p>}
       </header>
 
       <section>
@@ -65,10 +65,10 @@ async function Profile({ params }: { params: Promise<{ id: string }> }) {
 
       <section>
         <h2 className="mb-2 font-semibold">Partners on this profile</h2>
-        {p.partners.length === 0 ? <p className="text-sm text-gray-500">None yet. Assign a profile on the partner&apos;s page.</p> : (
+        {p.partners.length === 0 ? <p className="text-sm text-slate-500">None yet. Assign a profile on the partner&apos;s page.</p> : (
           <ul className="text-sm">
             {p.partners.map((x) => (
-              <li key={x.id}><Link href={`/partners/${x.id}`} className="text-sky-700 underline">{x.legal_name}</Link> <span className="font-mono text-gray-500">{x.partner_code}</span></li>
+              <li key={x.id}><Link href={`/partners/${x.id}`} className="font-medium text-indigo-600 hover:underline">{x.legal_name}</Link> <span className="font-mono text-slate-500">{x.partner_code}</span></li>
             ))}
           </ul>
         )}

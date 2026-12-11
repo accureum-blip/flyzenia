@@ -5,7 +5,7 @@ export function PartnerStatusBadge({ status }: { status: string }) {
   const tone = status === "active" ? "bg-green-100 text-green-800"
     : ["rejected", "closed"].includes(status) ? "bg-gray-200 text-gray-700"
     : status === "suspended" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800";
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tone}`}>{status.replaceAll("_", " ")}</span>;
+  return <span className={`rounded-lg px-2 py-0.5 text-xs font-medium ${tone}`}>{status.replaceAll("_", " ")}</span>;
 }
 
 export function Checklist({ steps }: { steps: Schemas["OnboardingStep"][] }) {

@@ -7,8 +7,8 @@ type Summary = Schemas["FundsSummary"];
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="min-w-56 rounded border p-4">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</div>
+    <div className="min-w-56 rounded-lg border p-4">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</div>
       {children}
     </div>
   );
@@ -17,7 +17,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex justify-between gap-6 text-sm">
-      <span className="text-gray-600">{label}</span>
+      <span className="text-slate-600">{label}</span>
       <span className={strong ? "font-semibold" : ""}>{value}</span>
     </div>
   );
@@ -44,12 +44,12 @@ export function FundsCards({ s }: { s: Summary }) {
           <Line label="Terms" value={`${s.credit.payment_terms_days} days`} />
         </Card>
       ) : (
-        <Card title="Credit"><p className="text-sm text-gray-500">No credit facility.</p></Card>
+        <Card title="Credit"><p className="text-sm text-slate-500">No credit facility.</p></Card>
       )}
       {s.earnings_payable != null && (
         <Card title="Earnings owed">
           <Line label="Commission & markup" value={money(s.earnings_payable, c)} strong />
-          <p className="mt-1 max-w-56 text-xs text-gray-500">Paid into the wallet by our finance team.</p>
+          <p className="mt-1 max-w-56 text-xs text-slate-500">Paid into the wallet by our finance team.</p>
         </Card>
       )}
       <Card title="Payment methods">
@@ -84,11 +84,11 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 export function TransactionsTable({ rows, bookingHref }: { rows: Schemas["FundsTransactionOut"][]; bookingHref?: (id: string) => string }) {
-  if (!rows.length) return <p className="text-sm text-gray-500">No movements yet.</p>;
+  if (!rows.length) return <p className="text-sm text-slate-500">No movements yet.</p>;
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           <th className="pr-4">When</th><th className="pr-4">Account</th><th className="pr-4">Movement</th>
           <th className="pr-4 text-right">Amount</th><th className="pr-4 text-right">Balance / used after</th>
           <th className="pr-4 text-right">Held after</th><th className="pr-4">Booking / reference</th><th>By</th>
@@ -97,18 +97,18 @@ export function TransactionsTable({ rows, bookingHref }: { rows: Schemas["FundsT
       <tbody>
         {rows.map((t) => (
           <tr key={t.id} className="border-t">
-            <td className="py-1.5 pr-4 text-gray-500">{when(t.created_at)}</td>
+            <td className="py-1.5 pr-4 text-slate-500">{when(t.created_at)}</td>
             <td className="pr-4">{t.account}</td>
-            <td className="pr-4">{KIND_LABEL[t.kind] ?? t.kind}{t.note ? <span className="text-gray-500"> · {t.note}</span> : null}</td>
+            <td className="pr-4">{KIND_LABEL[t.kind] ?? t.kind}{t.note ? <span className="text-slate-500"> · {t.note}</span> : null}</td>
             <td className="pr-4 text-right">{money(t.amount, t.currency)}</td>
             <td className="pr-4 text-right">{money(t.balance_after, t.currency)}</td>
             <td className="pr-4 text-right">{money(t.held_after, t.currency)}</td>
             <td className="pr-4 font-mono">
               {t.booking_id && t.booking_reference && bookingHref
-                ? <Link href={bookingHref(t.booking_id)} className="text-sky-700 underline">{t.booking_reference}</Link>
+                ? <Link href={bookingHref(t.booking_id)} className="font-medium text-indigo-600 hover:underline">{t.booking_reference}</Link>
                 : t.booking_reference ?? t.reference ?? "—"}
             </td>
-            <td className="text-gray-500">{t.created_by_name ?? "system"}</td>
+            <td className="text-slate-500">{t.created_by_name ?? "system"}</td>
           </tr>
         ))}
       </tbody>
@@ -128,10 +128,10 @@ export function EarningsStatement({ s, bookingHref }: { s: Schemas["EarningsStat
         <span>Paid out {money(s.paid_out, c)}</span>
         <span>Reversed {money(s.reversed, c)}</span>
       </div>
-      {s.items.length === 0 ? <p className="text-sm text-gray-500">Nothing earned yet.</p> : (
+      {s.items.length === 0 ? <p className="text-sm text-slate-500">Nothing earned yet.</p> : (
         <table className="text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-slate-500">
               <th className="pr-4">Booking</th><th className="pr-4">Kind</th><th className="pr-4 text-right">Amount</th>
               <th className="pr-4">Status</th><th className="pr-4">Earned</th><th>Paid / reversed</th>
             </tr>
@@ -141,16 +141,16 @@ export function EarningsStatement({ s, bookingHref }: { s: Schemas["EarningsStat
               <tr key={e.id} className="border-t">
                 <td className="py-1.5 pr-4 font-mono">
                   {bookingHref && e.kind !== "reseller_markup"
-                    ? <Link href={bookingHref(e.booking_id)} className="text-sky-700 underline">{e.booking_reference}</Link>
+                    ? <Link href={bookingHref(e.booking_id)} className="font-medium text-indigo-600 hover:underline">{e.booking_reference}</Link>
                     : e.kind === "reseller_markup"
-                      ? <Link href={`/reseller/bookings?reference=${e.booking_reference}`} className="text-sky-700 underline">{e.booking_reference}</Link>
+                      ? <Link href={`/reseller/bookings?reference=${e.booking_reference}`} className="font-medium text-indigo-600 hover:underline">{e.booking_reference}</Link>
                       : e.booking_reference}
                 </td>
                 <td className="pr-4">{EARNING_KIND[e.kind] ?? e.kind}</td>
                 <td className="pr-4 text-right">{money(e.amount, e.currency)}</td>
                 <td className="pr-4">{e.status}</td>
-                <td className="pr-4 text-gray-500">{when(e.earned_at)}</td>
-                <td className="text-gray-500">{e.reversed_at ? `reversed ${when(e.reversed_at)}` : when(e.paid_at)}</td>
+                <td className="pr-4 text-slate-500">{when(e.earned_at)}</td>
+                <td className="text-slate-500">{e.reversed_at ? `reversed ${when(e.reversed_at)}` : when(e.paid_at)}</td>
               </tr>
             ))}
           </tbody>
@@ -177,11 +177,11 @@ function ruleAmount(r: Schemas["RuleOut"]): string {
 
 /** Pricing rules; `end` renders a stop button for rules still in force. */
 export function RulesTable({ rules, end }: { rules: Schemas["RuleOut"][]; end?: (r: Schemas["RuleOut"]) => ReactNode }) {
-  if (!rules.length) return <p className="text-sm text-gray-500">No rules.</p>;
+  if (!rules.length) return <p className="text-sm text-slate-500">No rules.</p>;
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           <th className="pr-4">Name</th><th className="pr-4">Kind</th><th className="pr-4">Amount</th>
           <th className="pr-4">Only when</th><th className="pr-4">Priority</th><th className="pr-4">From</th>
           <th className="pr-4">Until</th><th className="pr-4">State</th><th />
@@ -189,7 +189,7 @@ export function RulesTable({ rules, end }: { rules: Schemas["RuleOut"][]; end?: 
       </thead>
       <tbody>
         {rules.map((r) => (
-          <tr key={r.id} className={`border-t ${r.in_force ? "" : "text-gray-400"}`}>
+          <tr key={r.id} className={`border-t ${r.in_force ? "" : "text-slate-400"}`}>
             <td className="py-1.5 pr-4">{r.name}</td>
             <td className="pr-4">{RULE_KIND[r.kind] ?? r.kind}</td>
             <td className="pr-4">{ruleAmount(r)}</td>

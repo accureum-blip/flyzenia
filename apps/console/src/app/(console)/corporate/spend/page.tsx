@@ -25,20 +25,20 @@ async function Spend({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <div className="flex flex-col gap-4 text-sm">
       <form className="flex items-end gap-2">
-        <label className="flex flex-col gap-1"><span className="text-gray-600">From</span>
+        <label className="flex flex-col gap-1"><span className="text-slate-600">From</span>
           <input name="from" type="date" defaultValue={data.date_from} className={inputClass} /></label>
-        <label className="flex flex-col gap-1"><span className="text-gray-600">To</span>
+        <label className="flex flex-col gap-1"><span className="text-slate-600">To</span>
           <input name="to" type="date" defaultValue={data.date_to} className={inputClass} /></label>
-        <button className="rounded border px-3 py-1.5">Show</button>
+        <button className="rounded-lg border px-3 py-1.5">Show</button>
       </form>
-      <p className="text-gray-500">
+      <p className="text-slate-500">
         Trips booked in this period that are confirmed or ticketed, split as allocated when booked.{" "}
         <CsvLink path="/v1/corporate/spend" query={{ from: data.date_from, to: data.date_to }} />
       </p>
-      {data.lines.length === 0 ? <p className="text-gray-500">No spend in this period.</p> : (
+      {data.lines.length === 0 ? <p className="text-slate-500">No spend in this period.</p> : (
         <table className="max-w-3xl">
           <thead>
-            <tr className="text-left text-gray-500"><th className="pr-4">Cost centre</th><th className="pr-4">Project</th><th className="pr-4 text-right">Trips</th><th className="text-right">Amount</th></tr>
+            <tr className="text-left text-slate-500"><th className="pr-4">Cost centre</th><th className="pr-4">Project</th><th className="pr-4 text-right">Trips</th><th className="text-right">Amount</th></tr>
           </thead>
           <tbody>
             {data.lines.map((l) => (

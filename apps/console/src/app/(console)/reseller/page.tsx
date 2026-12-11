@@ -24,7 +24,7 @@ async function Network() {
   const direct = n.downstream.filter((d) => d.depth === 1);
   return (
     <div className="flex flex-col gap-8 text-sm">
-      <p className="max-w-3xl text-gray-600">
+      <p className="max-w-3xl text-slate-600">
         Partners below you sell through you. Your markup for each partner directly below you is added to their cost
         when they price a flight. It is paid into your wallet with your earnings when their booking is ticketed.
         Partners further down also pay the markups of everyone above them.
@@ -45,10 +45,10 @@ async function Network() {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Partners below you</h2>
-        {n.downstream.length === 0 ? <p className="text-gray-500">None yet.</p> : (
+        {n.downstream.length === 0 ? <p className="text-slate-500">None yet.</p> : (
           <table className="max-w-5xl">
             <thead>
-              <tr className="text-left text-gray-500">
+              <tr className="text-left text-slate-500">
                 <th className="pr-4">Partner</th><th className="pr-4">Type</th><th className="pr-4">Status</th>
                 <th className="pr-4">Below</th><th className="pr-4">Your reference</th><th className="pr-4">Your terms</th><th>Since</th>
               </tr>
@@ -56,21 +56,21 @@ async function Network() {
             <tbody>
               {n.downstream.map((d) => (
                 <tr key={d.partner_id} className="border-t">
-                  <td className="py-1.5 pr-4">{"— ".repeat(d.depth - 1)}{d.name} <span className="text-gray-500">({d.partner_code})</span></td>
+                  <td className="py-1.5 pr-4">{"— ".repeat(d.depth - 1)}{d.name} <span className="text-slate-500">({d.partner_code})</span></td>
                   <td className="pr-4">{d.relationship_type.replace("_", "-")}</td>
                   <td className="pr-4">{d.status.replace("_", " ")}</td>
                   <td className="pr-4">{d.depth === 1 ? "you" : d.parent_name}</td>
                   <td className="pr-4">{d.account_reference ?? "—"}</td>
-                  <td className="pr-4">{d.depth === 1 ? termsText(d.terms) : <span className="text-gray-500">set by {d.parent_name}</span>}</td>
-                  <td className="text-gray-500">{when(d.created_at).slice(0, 10)}</td>
+                  <td className="pr-4">{d.depth === 1 ? termsText(d.terms) : <span className="text-slate-500">set by {d.parent_name}</span>}</td>
+                  <td className="text-slate-500">{when(d.created_at).slice(0, 10)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <p className="text-gray-500">
-          See their sales on <Link href="/reseller/bookings" className="text-sky-700 underline">Downstream sales</Link> and
-          your earnings on the <Link href="/reseller/statement" className="text-sky-700 underline">Reseller statement</Link>.
+        <p className="text-slate-500">
+          See their sales on <Link href="/reseller/bookings" className="font-medium text-indigo-600 hover:underline">Downstream sales</Link> and
+          your earnings on the <Link href="/reseller/statement" className="font-medium text-indigo-600 hover:underline">Reseller statement</Link>.
         </p>
       </section>
 
@@ -82,9 +82,9 @@ async function Network() {
       )}
 
       {n.can_refer ? (
-        <details className="max-w-4xl rounded border p-3">
+        <details className="max-w-4xl rounded-lg border p-3">
           <summary className="cursor-pointer font-medium">Refer a new partner</summary>
-          <p className="mt-2 text-gray-500">
+          <p className="mt-2 text-slate-500">
             The platform team verifies the company and invites its owner. Your terms apply once it is active. It sells
             in {n.currency}, like you.
           </p>
@@ -111,7 +111,7 @@ async function Network() {
           </ActionForm>
         </details>
       ) : n.can_manage && !n.hierarchy_enabled ? (
-        <p className="text-gray-500">To add partners below you, ask your account manager to enable a reseller network for your account.</p>
+        <p className="text-slate-500">To add partners below you, ask your account manager to enable a reseller network for your account.</p>
       ) : null}
     </div>
   );
@@ -124,7 +124,7 @@ async function DirectPartner({ d, currency }: { d: Schemas["DownstreamPartner"];
   });
   const past = (history ?? []).filter((t) => t.effective_to);
   return (
-    <div className="max-w-4xl rounded border p-3">
+    <div className="max-w-4xl rounded-lg border p-3">
       <div className="mb-2 font-medium">{d.name} · now {termsText(d.terms)}</div>
       <ActionForm action={setTerms} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="partner_id" value={d.partner_id} />
@@ -138,15 +138,15 @@ async function DirectPartner({ d, currency }: { d: Schemas["DownstreamPartner"];
       </ActionForm>
       {past.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-gray-500">Earlier terms ({past.length})</summary>
-          <ul className="mt-1 text-gray-600">
+          <summary className="cursor-pointer text-slate-500">Earlier terms ({past.length})</summary>
+          <ul className="mt-1 text-slate-600">
             {past.map((t) => (
               <li key={t.id}>{when(t.effective_from)} – {when(t.effective_to)} · {termsText(t)}{t.created_by_name ? ` · by ${t.created_by_name}` : ""}</li>
             ))}
           </ul>
         </details>
       )}
-      <p className="mt-1 text-xs text-gray-500">Amounts are in {currency}. Changes apply to new searches; prices already quoted keep their terms.</p>
+      <p className="mt-1 text-xs text-slate-500">Amounts are in {currency}. Changes apply to new searches; prices already quoted keep their terms.</p>
     </div>
   );
 }

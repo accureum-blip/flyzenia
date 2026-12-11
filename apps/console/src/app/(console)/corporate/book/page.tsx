@@ -30,7 +30,7 @@ async function Results({ searchParams }: { searchParams: Promise<Query> }) {
   const destination = one(q, "destination");
   const departure = one(q, "departure_date");
   if (!origin || !destination || !departure) {
-    return <p className="text-sm text-gray-500">Business trips are for one traveller. You&apos;ll see whether a flight is within policy before you book.</p>;
+    return <p className="text-sm text-slate-500">Business trips are for one traveller. You&apos;ll see whether a flight is within policy before you book.</p>;
   }
   const api = await serverApi();
   const { data, error } = await api.POST("/v1/flights/search", {
@@ -43,18 +43,18 @@ async function Results({ searchParams }: { searchParams: Promise<Query> }) {
   if (!data) return <DeskRefused error={error} />;
   return (
     <section className="flex max-w-5xl flex-col gap-3">
-      <p className="text-sm text-gray-500">{data.offers.length} offers</p>
+      <p className="text-sm text-slate-500">{data.offers.length} offers</p>
       {data.offers.map((o) => (
-        <div key={o.id} className="grid grid-cols-[1fr_12rem] gap-6 rounded border p-4">
+        <div key={o.id} className="grid grid-cols-[1fr_12rem] gap-6 rounded-lg border p-4">
           <div className="flex flex-col gap-3">
             {o.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-slate-500">
               {o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {o.fare.checked_bags} checked / {o.fare.cabin_bags} cabin bag
             </div>
           </div>
           <div className="flex flex-col items-end justify-center gap-2">
             <div className="text-xl font-semibold">{money(o.price.total_amount, o.price.currency)}</div>
-            <Link href={`/corporate/book/${o.id}`} className="rounded bg-slate-900 px-4 py-1.5 text-sm text-white">Select</Link>
+            <Link href={`/corporate/book/${o.id}`} className="rounded-lg bg-slate-900 px-4 py-1.5 text-sm text-white">Select</Link>
           </div>
         </div>
       ))}

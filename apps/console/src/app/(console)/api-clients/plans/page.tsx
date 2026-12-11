@@ -10,7 +10,7 @@ export default function ApiPlansPage() {
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold">API plans</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           A plan sets an API client&apos;s rate limit, optional daily search cap and prices. Terms are copied when a client
           subscribes, so to change prices create a new plan and move clients to it.
         </p>
@@ -28,12 +28,12 @@ async function Plans() {
     <>
       <table className="text-sm">
         <thead>
-          <tr className="text-left text-gray-500"><th className="pr-4">Plan</th><th className="pr-4 text-right">Monthly</th><th className="pr-4 text-right">Included requests</th><th className="pr-4 text-right">Per 1,000 more</th><th className="pr-4 text-right">Per booking</th><th className="pr-4 text-right">Per minute</th><th className="pr-4 text-right">Searches a day</th><th className="pr-4 text-right">Clients</th><th></th></tr>
+          <tr className="text-left text-slate-500"><th className="pr-4">Plan</th><th className="pr-4 text-right">Monthly</th><th className="pr-4 text-right">Included requests</th><th className="pr-4 text-right">Per 1,000 more</th><th className="pr-4 text-right">Per booking</th><th className="pr-4 text-right">Per minute</th><th className="pr-4 text-right">Searches a day</th><th className="pr-4 text-right">Clients</th><th></th></tr>
         </thead>
         <tbody>
           {plans.map((p) => (
-            <tr key={p.id} className={`border-t ${p.is_active ? "" : "text-gray-400"}`}>
-              <td className="py-1.5 pr-4">{p.name} <span className="font-mono text-xs text-gray-500">{p.code}</span></td>
+            <tr key={p.id} className={`border-t ${p.is_active ? "" : "text-slate-400"}`}>
+              <td className="py-1.5 pr-4">{p.name} <span className="font-mono text-xs text-slate-500">{p.code}</span></td>
               <td className="pr-4 text-right">{money(p.monthly_fee, p.currency)}</td>
               <td className="pr-4 text-right">{p.included_requests.toLocaleString()}</td>
               <td className="pr-4 text-right">{money(p.overage_per_1000, p.currency)}</td>

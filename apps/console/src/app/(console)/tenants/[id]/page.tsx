@@ -34,21 +34,21 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="text-2xl font-semibold">{t.name}</h1>
           <StatusPill status={t.status} />
-          {t.storefront_url && <a href={t.storefront_url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">{t.storefront_url} ↗</a>}
+          {t.storefront_url && <a href={t.storefront_url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">{t.storefront_url} ↗</a>}
         </div>
-        <p className="text-gray-600">
+        <p className="text-slate-600">
           {t.legal_name ?? t.name} · code <span className="font-mono">{t.code}</span> · {t.contact_email ?? "no contact"} · created {when(t.created_at)}
           {t.activated_at && <> · live since {when(t.activated_at)}</>}
         </p>
         {t.status_reason && <p className="text-red-700">Suspended: {t.status_reason}</p>}
         {t.kind === "white_label" && (
           <p className="flex flex-wrap gap-3">
-            <Link href={brand("/brand")} className="text-blue-700 hover:underline">Theme &amp; settings</Link>
-            <Link href={brand("/brand/domains")} className="text-blue-700 hover:underline">Domains ({t.domains.length})</Link>
-            <Link href={brand("/brand/pricing")} className="text-blue-700 hover:underline">Pricing</Link>
-            <Link href={brand("/brand/users")} className="text-blue-700 hover:underline">Users ({users?.length ?? 0})</Link>
-            <Link href={brand("/brand/reports")} className="text-blue-700 hover:underline">Sales</Link>
-            <Link href={`/providers`} className="text-blue-700 hover:underline">Supplier routing (scope: tenant {t.code})</Link>
+            <Link href={brand("/brand")} className="text-indigo-600 hover:underline">Theme &amp; settings</Link>
+            <Link href={brand("/brand/domains")} className="text-indigo-600 hover:underline">Domains ({t.domains.length})</Link>
+            <Link href={brand("/brand/pricing")} className="text-indigo-600 hover:underline">Pricing</Link>
+            <Link href={brand("/brand/users")} className="text-indigo-600 hover:underline">Users ({users?.length ?? 0})</Link>
+            <Link href={brand("/brand/reports")} className="text-indigo-600 hover:underline">Sales</Link>
+            <Link href={`/providers`} className="text-indigo-600 hover:underline">Supplier routing (scope: tenant {t.code})</Link>
           </p>
         )}
       </header>

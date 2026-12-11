@@ -12,7 +12,7 @@ export function CsvLink({ path, query = {}, children = "Download CSV" }: { path:
   const q = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1]));
   const s = q.toString();
   return (
-    <a href={`/export${path}${s ? `?${s}` : ""}`} className="text-sm text-blue-700 hover:underline" download>
+    <a href={`/export${path}${s ? `?${s}` : ""}`} className="text-sm text-indigo-600 hover:underline" download>
       {children}
     </a>
   );
@@ -23,11 +23,11 @@ export function RangeForm({ from, to, children }: { from?: string; to?: string; 
   return (
     <form className="flex flex-wrap items-end gap-2 text-sm">
       {children}
-      <label className="flex flex-col gap-1"><span className="text-gray-600">From</span>
+      <label className="flex flex-col gap-1"><span className="text-slate-600">From</span>
         <input name="from" type="date" defaultValue={from} className={inputClass} /></label>
-      <label className="flex flex-col gap-1"><span className="text-gray-600">To</span>
+      <label className="flex flex-col gap-1"><span className="text-slate-600">To</span>
         <input name="to" type="date" defaultValue={to} className={inputClass} /></label>
-      <button className="rounded border px-3 py-1.5">Show</button>
+      <button className="rounded-lg border px-3 py-1.5">Show</button>
     </form>
   );
 }
@@ -42,15 +42,15 @@ const STATUS_TONE: Record<string, string> = {
 
 export function InvoiceStatus({ i }: { i: Pick<Invoice, "status" | "days_overdue"> }) {
   const label = i.status === "overdue" ? `overdue ${i.days_overdue} d` : i.status.replace("_", " ");
-  return <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_TONE[i.status] ?? ""}`}>{label}</span>;
+  return <span className={`rounded-lg px-1.5 py-0.5 text-xs ${STATUS_TONE[i.status] ?? ""}`}>{label}</span>;
 }
 
 export function InvoiceTable({ rows, href, showPartner = false }: { rows: Invoice[]; href: (id: string) => string; showPartner?: boolean }) {
-  if (rows.length === 0) return <p className="text-sm text-gray-500">No invoices.</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-500">No invoices.</p>;
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           <th className="pr-4">Invoice</th>{showPartner && <th className="pr-4">Partner</th>}<th className="pr-4">Period</th>
           <th className="pr-4">Issued</th><th className="pr-4">Due</th><th className="pr-4 text-right">Total</th>
           <th className="pr-4 text-right">Paid</th><th className="pr-4 text-right">Outstanding</th><th>Status</th>
@@ -59,9 +59,9 @@ export function InvoiceTable({ rows, href, showPartner = false }: { rows: Invoic
       <tbody>
         {rows.map((i) => (
           <tr key={i.id} className="border-t">
-            <td className="py-1.5 pr-4"><Link href={href(i.id)} className="font-mono text-blue-700 hover:underline">{i.invoice_number}</Link></td>
-            {showPartner && <td className="pr-4">{i.partner_name} <span className="text-gray-500">({i.partner_code})</span></td>}
-            <td className="pr-4 text-gray-600">{i.period_from} – {i.period_to}</td>
+            <td className="py-1.5 pr-4"><Link href={href(i.id)} className="font-mono text-indigo-600 hover:underline">{i.invoice_number}</Link></td>
+            {showPartner && <td className="pr-4">{i.partner_name} <span className="text-slate-500">({i.partner_code})</span></td>}
+            <td className="pr-4 text-slate-600">{i.period_from} – {i.period_to}</td>
             <td className="pr-4">{i.issue_date}</td>
             <td className="pr-4">{i.due_date}</td>
             <td className="pr-4 text-right">{money(i.total, i.currency)}</td>
@@ -86,43 +86,43 @@ export function InvoiceView({ inv, bookingHref, csvPath }: { inv: Schemas["Invoi
       </header>
       <div className="grid max-w-4xl grid-cols-2 gap-6">
         <dl className="grid grid-cols-[8rem_1fr] gap-y-1">
-          <dt className="text-gray-500">Bill to</dt><dd className="font-medium">{inv.bill_to}</dd>
-          <dt className="text-gray-500">Address</dt><dd>{addr || "—"}</dd>
-          <dt className="text-gray-500">Account</dt><dd>{inv.partner_code}</dd>
+          <dt className="text-slate-500">Bill to</dt><dd className="font-medium">{inv.bill_to}</dd>
+          <dt className="text-slate-500">Address</dt><dd>{addr || "—"}</dd>
+          <dt className="text-slate-500">Account</dt><dd>{inv.partner_code}</dd>
         </dl>
         <dl className="grid grid-cols-[8rem_1fr] gap-y-1">
-          <dt className="text-gray-500">Period</dt><dd>{inv.period_from} – {inv.period_to}</dd>
-          <dt className="text-gray-500">Issued</dt><dd>{inv.issue_date}</dd>
-          <dt className="text-gray-500">Due</dt><dd>{inv.due_date} ({inv.payment_terms_days} days)</dd>
+          <dt className="text-slate-500">Period</dt><dd>{inv.period_from} – {inv.period_to}</dd>
+          <dt className="text-slate-500">Issued</dt><dd>{inv.issue_date}</dd>
+          <dt className="text-slate-500">Due</dt><dd>{inv.due_date} ({inv.payment_terms_days} days)</dd>
         </dl>
       </div>
       <table className="max-w-5xl">
         <thead>
-          <tr className="text-left text-gray-500">
+          <tr className="text-left text-slate-500">
             <th className="pr-4">Date</th><th className="pr-4">Booking</th><th className="pr-4">Description</th><th className="text-right">Amount</th>
           </tr>
         </thead>
         <tbody>
           {inv.lines.map((l) => (
             <tr key={l.id} className="border-t align-top">
-              <td className="py-1.5 pr-4 text-gray-500">{when(l.occurred_at)}</td>
+              <td className="py-1.5 pr-4 text-slate-500">{when(l.occurred_at)}</td>
               <td className="pr-4 font-mono">
-                {l.booking_id ? <Link href={bookingHref(l.booking_id)} className="text-blue-700 hover:underline">{l.booking_reference}</Link> : "—"}
+                {l.booking_id ? <Link href={bookingHref(l.booking_id)} className="text-indigo-600 hover:underline">{l.booking_reference}</Link> : "—"}
               </td>
-              <td className="pr-4">{l.kind === "refund" && <span className="mr-1 text-blue-700">Refund:</span>}{l.description}</td>
+              <td className="pr-4">{l.kind === "refund" && <span className="mr-1 text-indigo-600">Refund:</span>}{l.description}</td>
               <td className="text-right">{money(l.amount, l.currency)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t"><td colSpan={3} className="pt-2 pr-4 text-right text-gray-500">Charges</td><td className="pt-2 text-right">{money(inv.charges, inv.currency)}</td></tr>
-          <tr><td colSpan={3} className="pr-4 text-right text-gray-500">Refunds</td><td className="text-right">{money(`-${inv.credits}`, inv.currency)}</td></tr>
+          <tr className="border-t"><td colSpan={3} className="pt-2 pr-4 text-right text-slate-500">Charges</td><td className="pt-2 text-right">{money(inv.charges, inv.currency)}</td></tr>
+          <tr><td colSpan={3} className="pr-4 text-right text-slate-500">Refunds</td><td className="text-right">{money(`-${inv.credits}`, inv.currency)}</td></tr>
           <tr><td colSpan={3} className="pr-4 text-right font-semibold">Total</td><td className="text-right font-semibold">{money(inv.total, inv.currency)}</td></tr>
-          <tr><td colSpan={3} className="pr-4 text-right text-gray-500">Paid</td><td className="text-right">{money(inv.paid, inv.currency)}</td></tr>
+          <tr><td colSpan={3} className="pr-4 text-right text-slate-500">Paid</td><td className="text-right">{money(inv.paid, inv.currency)}</td></tr>
           <tr><td colSpan={3} className="pr-4 text-right font-semibold">Outstanding</td><td className="text-right font-semibold">{money(inv.outstanding, inv.currency)}</td></tr>
         </tfoot>
       </table>
-      <p className="max-w-3xl text-gray-500">
+      <p className="max-w-3xl text-slate-500">
         Payments are matched to the oldest invoice first. Invoices cannot be changed; corrections appear on a later invoice.
       </p>
     </div>
@@ -132,11 +132,11 @@ export function InvoiceView({ inv, bookingHref, csvPath }: { inv: Schemas["Invoi
 const BUCKETS = [["current", "Not yet due"], ["days_1_30", "1–30 days"], ["days_31_60", "31–60"], ["days_61_90", "61–90"], ["days_over_90", "90+"]] as const;
 
 export function AgeingTable({ rows, statementHref }: { rows: Schemas["AgeingRow"][]; statementHref?: (partnerId: string) => string }) {
-  if (rows.length === 0) return <p className="text-sm text-gray-500">No partners trade on credit.</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-500">No partners trade on credit.</p>;
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           {statementHref && <th className="pr-4">Partner</th>}
           {BUCKETS.map(([k, label]) => <th key={k} className="pr-4 text-right">{label}</th>)}
           <th className="pr-4 text-right">Outstanding</th><th className="pr-4 text-right">Unapplied</th>
@@ -147,7 +147,7 @@ export function AgeingTable({ rows, statementHref }: { rows: Schemas["AgeingRow"
         {rows.map((r) => (
           <tr key={r.partner_id} className="border-t">
             {statementHref && (
-              <td className="py-1.5 pr-4"><Link href={statementHref(r.partner_id)} className="text-blue-700 hover:underline">{r.partner_name}</Link></td>
+              <td className="py-1.5 pr-4"><Link href={statementHref(r.partner_id)} className="text-indigo-600 hover:underline">{r.partner_name}</Link></td>
             )}
             {BUCKETS.map(([k]) => (
               <td key={k} className={`py-1.5 pr-4 text-right ${k !== "current" && Number(r[k]) > 0 ? "text-red-700" : ""}`}>{money(r[k], r.currency)}</td>
@@ -169,13 +169,13 @@ export function StatementView({ s, invoiceHref }: { s: Schemas["AccountStatement
     <div className="flex flex-col gap-4 text-sm">
       <table className="max-w-5xl">
         <thead>
-          <tr className="text-left text-gray-500">
+          <tr className="text-left text-slate-500">
             <th className="pr-4">Date</th><th className="pr-4">Reference</th><th className="pr-4">Description</th>
             <th className="pr-4 text-right">Invoiced</th><th className="pr-4 text-right">Paid</th><th className="text-right">Balance</th>
           </tr>
         </thead>
         <tbody>
-          <tr className="border-t text-gray-600">
+          <tr className="border-t text-slate-600">
             <td className="py-1.5 pr-4">{s.date_from}</td><td colSpan={4} className="pr-4">Opening balance</td>
             <td className="text-right">{money(s.opening_balance, s.currency)}</td>
           </tr>
@@ -183,7 +183,7 @@ export function StatementView({ s, invoiceHref }: { s: Schemas["AccountStatement
             <tr key={n} className="border-t">
               <td className="py-1.5 pr-4">{e.date}</td>
               <td className="pr-4 font-mono">
-                {e.invoice_id ? <Link href={invoiceHref(e.invoice_id)} className="text-blue-700 hover:underline">{e.reference}</Link> : e.reference}
+                {e.invoice_id ? <Link href={invoiceHref(e.invoice_id)} className="text-indigo-600 hover:underline">{e.reference}</Link> : e.reference}
               </td>
               <td className="pr-4">{e.description}</td>
               <td className="pr-4 text-right">{Number(e.debit) ? money(e.debit, e.currency) : ""}</td>
@@ -207,11 +207,11 @@ type Money = Record<string, string | number | null | undefined> & { key: string;
 
 /** Report rows with a label, booking counts and money columns. */
 export function ReportTable<T extends Money>({ rows, columns }: { rows: T[]; columns: [keyof T & string, string][] }) {
-  if (rows.length === 0) return <p className="text-sm text-gray-500">Nothing in this period.</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-500">Nothing in this period.</p>;
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           <th className="pr-4"></th><th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Passengers</th>
           {columns.map(([k, label]) => <th key={k} className="pr-4 text-right">{label}</th>)}
         </tr>
@@ -232,7 +232,7 @@ export function ReportTable<T extends Money>({ rows, columns }: { rows: T[]; col
 
 export function GroupPicker({ name = "group_by", value, options }: { name?: string; value: string; options: [string, string][] }) {
   return (
-    <label className="flex flex-col gap-1"><span className="text-gray-600">Group by</span>
+    <label className="flex flex-col gap-1"><span className="text-slate-600">Group by</span>
       <select name={name} defaultValue={value} className={inputClass}>
         {options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
       </select>

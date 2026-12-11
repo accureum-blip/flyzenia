@@ -32,21 +32,21 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         <span className="text-lg font-semibold">{money(b.total_amount, b.currency)}</span>
       </div>
       <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-1">
-        <Row label="Customer"><Link href={`/desk/customers/${b.customer_id}`} className="text-sky-700 underline">{b.customer_name ?? "—"}</Link></Row>
+        <Row label="Customer"><Link href={`/desk/customers/${b.customer_id}`} className="font-medium text-indigo-600 hover:underline">{b.customer_name ?? "—"}</Link></Row>
         <Row label="Booked by">{b.booked_by_name ?? "—"}{b.team_name ? ` · ${b.team_name}` : ""}{b.branch_name ? ` · ${b.branch_name}` : ""}</Row>
         <Row label="Contact">{b.contact_email} {b.contact_phone}</Row>
         <Row label="Airline ref">{b.supplier_reference ?? "—"}</Row>
         {b.downstream_reference && <Row label="Your reference">{b.downstream_reference}</Row>}
         <Row label="Created">{when(b.created_at)}</Row>
         {b.status === "pending_payment" && <Row label="Pay by">{when(b.offer_expires_at)} UTC</Row>}
-        {b.quote_id && <Row label="From quote"><Link href={`/desk/quotes/${b.quote_id}`} className="text-sky-700 underline">View quote</Link></Row>}
+        {b.quote_id && <Row label="From quote"><Link href={`/desk/quotes/${b.quote_id}`} className="font-medium text-indigo-600 hover:underline">View quote</Link></Row>}
         {b.failure_reason && <Row label="Problem">{b.failure_reason}</Row>}
         {b.cancelled_at && <Row label="Cancelled">{when(b.cancelled_at)} {b.cancellation_reason}</Row>}
         {b.customer_refund_amount && <Row label="Refund">{b.customer_refund_status} · {money(b.customer_refund_amount, b.currency)}</Row>}
       </dl>
 
       {b.partner_pricing && (
-        <section className="max-w-2xl rounded border p-4">
+        <section className="max-w-2xl rounded-lg border p-4">
           <h2 className="mb-2 font-semibold">Your commercials</h2>
           <dl className="grid grid-cols-[14rem_1fr] gap-y-1">
             <Row label="Customer pays">{money(b.total_amount, b.currency)}</Row>
@@ -59,7 +59,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {b.can_pay && options.length > 0 && (
-        <section className="max-w-2xl rounded border border-amber-300 bg-amber-50 p-4">
+        <section className="max-w-2xl rounded-lg border border-amber-300 bg-amber-50 p-4">
           <h2 className="mb-2 font-semibold">Take payment</h2>
           <ActionForm action={pay} className="flex flex-col gap-2">
             <input type="hidden" name="booking_id" value={b.id} />
@@ -79,7 +79,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
             )}
             <div><Submit>Pay</Submit></div>
           </ActionForm>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-slate-500">
             Wallet and credit are charged the net amount; you collect your markup from the customer. A card payment
             charges the customer total and your markup is paid to you with your commission.
           </p>
@@ -89,9 +89,9 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
       <section className="flex max-w-4xl flex-col gap-3">
         <h2 className="font-semibold">Itinerary</h2>
         {b.items.map((i) => (
-          <div key={i.sequence} className="rounded border p-3">
+          <div key={i.sequence} className="rounded-lg border p-3">
             <JourneyRow journey={i} />
-            <div className="mt-1 text-xs text-gray-500">{i.fare_brand} · {i.refundable ? "refundable" : "non-refundable"}</div>
+            <div className="mt-1 text-xs text-slate-500">{i.fare_brand} · {i.refundable ? "refundable" : "non-refundable"}</div>
           </div>
         ))}
       </section>

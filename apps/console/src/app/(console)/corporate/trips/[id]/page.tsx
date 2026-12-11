@@ -32,7 +32,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {c && (
-        <section className="max-w-3xl rounded border p-4">
+        <section className="max-w-3xl rounded-lg border p-4">
           <h2 className="mb-2 font-semibold">Business trip</h2>
           <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
             <Row label="Traveller">{c.employee_name}{c.department_name ? ` · ${c.department_name}` : ""}</Row>
@@ -60,8 +60,8 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
               <input type="hidden" name="approval_id" value={c.approval_id} />
               <input name="note" maxLength={500} placeholder="Note (required to reject)" aria-label="Decision note" className={`${inputClass} w-full`} />
               <div className="flex gap-2">
-                <button name="decision" value="approve" className="rounded bg-green-700 px-3 py-1.5 text-white">Approve</button>
-                <button name="decision" value="reject" className="rounded bg-red-700 px-3 py-1.5 text-white">Reject</button>
+                <button name="decision" value="approve" className="rounded-lg bg-green-700 px-3 py-1.5 text-white">Approve</button>
+                <button name="decision" value="reject" className="rounded-lg bg-red-700 px-3 py-1.5 text-white">Reject</button>
               </div>
             </ActionForm>
           )}
@@ -75,7 +75,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {b.can_pay && options.length > 0 && (
-        <section className="max-w-2xl rounded border border-amber-300 bg-amber-50 p-4">
+        <section className="max-w-2xl rounded-lg border border-amber-300 bg-amber-50 p-4">
           <h2 className="mb-2 font-semibold">Payment still needed</h2>
           <p className="mb-2">The company account could not cover this trip automatically. Pay now before the fare expires ({when(b.offer_expires_at)} UTC).</p>
           <ActionForm action={pay} className="flex flex-col gap-2">
@@ -96,9 +96,9 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       <section className="flex max-w-4xl flex-col gap-3">
         <h2 className="font-semibold">Itinerary</h2>
         {b.items.map((i) => (
-          <div key={i.sequence} className="rounded border p-3">
+          <div key={i.sequence} className="rounded-lg border p-3">
             <JourneyRow journey={i} />
-            <div className="mt-1 text-xs text-gray-500">{i.fare_brand} · {i.refundable ? "refundable" : "non-refundable"}</div>
+            <div className="mt-1 text-xs text-slate-500">{i.fare_brand} · {i.refundable ? "refundable" : "non-refundable"}</div>
           </div>
         ))}
       </section>

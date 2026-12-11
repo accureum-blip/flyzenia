@@ -40,7 +40,7 @@ const ACTIONS: Record<string, { action: string; label: string; reason: boolean; 
 
 export default function PartnerPage({ params }: PageProps<"/partners/[id]">) {
   return (
-    <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
       <PartnerDetail params={params} />
     </Suspense>
   );
@@ -56,12 +56,12 @@ async function PartnerDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <Link href="/partners" className="text-sm text-sky-700 underline">← Partner accounts</Link>
+        <Link href="/partners" className="text-sm font-medium text-indigo-600 hover:underline">← Partner accounts</Link>
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold">{p.trading_name ?? p.legal_name}</h1>
           <PartnerStatusBadge status={p.status} />
         </div>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-slate-600">
           <span className="font-mono">{p.partner_code}</span> · {p.partner_type} · {p.legal_name} · {p.country} · {p.currency}
           {" "}· via {p.created_via} · created {when(p.created_at)}
           {p.approved_at && <> · approved {when(p.approved_at)}</>}
@@ -84,7 +84,7 @@ async function PartnerDetail({ params }: { params: Promise<{ id: string }> }) {
               <Submit tone={a.tone}>{a.label}</Submit>
             </ActionForm>
           ))}
-          {!(p.status in ACTIONS) && <p className="text-sm text-gray-500">No further changes for a {p.status} partner.</p>}
+          {!(p.status in ACTIONS) && <p className="text-sm text-slate-500">No further changes for a {p.status} partner.</p>}
         </div>
       </section>
 
@@ -92,12 +92,12 @@ async function PartnerDetail({ params }: { params: Promise<{ id: string }> }) {
       <Members p={p} />
       <ProfileForm p={p} />
       <SettingsForm p={p} />
-      <Suspense fallback={<p className="text-sm text-gray-400">Loading commercials…</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-400">Loading commercials…</p>}>
         <Commercials p={p} />
       </Suspense>
       <Organisation p={p} />
       <Relationships p={p} />
-      <p className="text-sm"><Link className="text-sky-700 underline" href={`/audit?resource_type=partner&resource_id=${p.id}`}>Audit history</Link></p>
+      <p className="text-sm"><Link className="font-medium text-indigo-600 hover:underline" href={`/audit?resource_type=partner&resource_id=${p.id}`}>Audit history</Link></p>
     </div>
   );
 }
@@ -106,23 +106,23 @@ function Documents({ p }: { p: Partner }) {
   return (
     <section>
       <h2 className="mb-2 font-semibold">Verification documents</h2>
-      {p.documents.length === 0 ? <p className="text-sm text-gray-500">Nothing uploaded yet.</p> : (
+      {p.documents.length === 0 ? <p className="text-sm text-slate-500">Nothing uploaded yet.</p> : (
         <table className="text-sm">
-          <thead><tr className="text-left text-gray-500"><th className="pr-4">Type</th><th className="pr-4">File</th><th className="pr-4">Uploaded</th><th className="pr-4">Status</th><th>Review</th></tr></thead>
+          <thead><tr className="text-left text-slate-500"><th className="pr-4">Type</th><th className="pr-4">File</th><th className="pr-4">Uploaded</th><th className="pr-4">Status</th><th>Review</th></tr></thead>
           <tbody>
             {p.documents.map((d) => (
               <tr key={d.id} className="border-t align-top">
                 <td className="py-1.5 pr-4">{d.doc_type.replaceAll("_", " ")}</td>
-                <td className="pr-4"><a className="text-sky-700 underline" href={`/documents/${d.id}?partner=${p.id}`} target="_blank" rel="noreferrer">{d.file_name}</a> <span className="text-gray-400">({Math.ceil(d.size_bytes / 1024)} KB)</span></td>
-                <td className="pr-4 text-gray-500">{when(d.created_at)}</td>
-                <td className="pr-4">{d.status}{d.review_note && <div className="text-xs text-gray-500">{d.review_note}</div>}</td>
+                <td className="pr-4"><a className="font-medium text-indigo-600 hover:underline" href={`/documents/${d.id}?partner=${p.id}`} target="_blank" rel="noreferrer">{d.file_name}</a> <span className="text-slate-400">({Math.ceil(d.size_bytes / 1024)} KB)</span></td>
+                <td className="pr-4 text-slate-500">{when(d.created_at)}</td>
+                <td className="pr-4">{d.status}{d.review_note && <div className="text-xs text-slate-500">{d.review_note}</div>}</td>
                 <td>
                   <ActionForm action={reviewDocument} className="flex items-center gap-2">
                     <input type="hidden" name="partner_id" value={p.id} />
                     <input type="hidden" name="document_id" value={d.id} />
                     <input name="note" placeholder="Note (required to reject)" className={`${inputClass} w-56`} />
-                    <button name="status" value="approved" className="rounded border px-2 py-1 text-xs">Approve</button>
-                    <button name="status" value="rejected" className="rounded border border-red-300 px-2 py-1 text-xs text-red-700">Reject</button>
+                    <button name="status" value="approved" className="rounded-lg border px-2 py-1 text-xs">Approve</button>
+                    <button name="status" value="rejected" className="rounded-lg border border-red-300 px-2 py-1 text-xs text-red-700">Reject</button>
                   </ActionForm>
                 </td>
               </tr>
@@ -140,11 +140,11 @@ function Members({ p }: { p: Partner }) {
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">Users</h2>
       <table className="text-sm">
-        <thead><tr className="text-left text-gray-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Roles</th><th className="pr-4">Status</th><th /></tr></thead>
+        <thead><tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Roles</th><th className="pr-4">Status</th><th /></tr></thead>
         <tbody>
           {p.members.map((m) => (
             <tr key={m.user_id} className="border-t">
-              <td className="py-1.5 pr-4">{m.full_name ?? "—"}{m.job_title && <span className="text-gray-500"> · {m.job_title}</span>}</td>
+              <td className="py-1.5 pr-4">{m.full_name ?? "—"}{m.job_title && <span className="text-slate-500"> · {m.job_title}</span>}</td>
               <td className="pr-4">{m.email}</td>
               <td className="pr-4">{m.roles.map((r) => `${ROLE_LABELS[r.role_code] ?? r.role_code}${r.scope_type !== "partner" ? ` @ ${r.scope_name}` : ""}`).join(", ")}</td>
               <td className="pr-4">{m.status}</td>
@@ -194,7 +194,7 @@ function Members({ p }: { p: Partner }) {
 async function StaffInvite({ p }: { p: Partner }) {
   return (
     <details>
-      <summary className="cursor-pointer text-sm text-sky-700">Invite a user</summary>
+      <summary className="cursor-pointer text-sm text-indigo-600">Invite a user</summary>
       <div className="mt-3">
         <InviteForm action={staffInvite} partnerType={p.partner_type} branches={p.branches} actionKey={newActionKey()} partnerId={p.id} />
       </div>
@@ -250,7 +250,7 @@ function SettingsForm({ p }: { p: Partner }) {
         {check("hierarchy_enabled", "May have downstream partners", s.hierarchy_enabled)}
         {check("require_mfa", "Require MFA for its users", s.require_mfa)}
         <fieldset className="col-span-2 flex flex-wrap gap-4 text-sm">
-          <legend className="mb-1 text-gray-600">Payment methods</legend>
+          <legend className="mb-1 text-slate-600">Payment methods</legend>
           {["customer_payment", "wallet", "credit", "invoice"].map((m) => (
             <label key={m} className="flex items-center gap-2">
               <input type="checkbox" name="payment_methods" value={m} defaultChecked={s.payment_methods.includes(m)} /> {m.replace("_", " ")}
@@ -269,13 +269,13 @@ function Organisation({ p }: { p: Partner }) {
   return (
     <section>
       <h2 className="mb-2 font-semibold">Branches & teams</h2>
-      {p.branches.length === 0 ? <p className="text-sm text-gray-500">None. The partner manages these from its own console once branches are enabled.</p> : (
+      {p.branches.length === 0 ? <p className="text-sm text-slate-500">None. The partner manages these from its own console once branches are enabled.</p> : (
         <ul className="flex flex-col gap-1 text-sm">
           {p.branches.map((b) => (
             <li key={b.id}>
-              <span className="font-medium">{b.name}</span>{b.code && <span className="text-gray-500"> ({b.code})</span>}
-              {b.status !== "active" && <span className="text-gray-500"> · {b.status}</span>}
-              {b.teams.length > 0 && <span className="text-gray-600"> — {b.teams.map((t) => t.name + (t.status !== "active" ? " (closed)" : "")).join(", ")}</span>}
+              <span className="font-medium">{b.name}</span>{b.code && <span className="text-slate-500"> ({b.code})</span>}
+              {b.status !== "active" && <span className="text-slate-500"> · {b.status}</span>}
+              {b.teams.length > 0 && <span className="text-slate-600"> — {b.teams.map((t) => t.name + (t.status !== "active" ? " (closed)" : "")).join(", ")}</span>}
             </li>
           ))}
         </ul>
@@ -288,15 +288,15 @@ function Relationships({ p }: { p: Partner }) {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-semibold">Hierarchy</h2>
-      {p.relationships.length === 0 ? <p className="text-sm text-gray-500">No parent or downstream partners.</p> : (
+      {p.relationships.length === 0 ? <p className="text-sm text-slate-500">No parent or downstream partners.</p> : (
         <ul className="flex flex-col gap-1 text-sm">
           {p.relationships.map((r) => (
             <li key={r.id} className="flex items-center gap-3">
               {r.parent_partner_id === p.id
-                ? <span>Parent of <Link className="text-sky-700 underline" href={`/partners/${r.child_partner_id}`}>{r.child_name}</Link> ({r.relationship_type.replace("_", " ")})
+                ? <span>Parent of <Link className="font-medium text-indigo-600 hover:underline" href={`/partners/${r.child_partner_id}`}>{r.child_name}</Link> ({r.relationship_type.replace("_", " ")})
                     {r.account_reference ? ` · ref ${r.account_reference}` : ""}
                     {r.terms_markup_percent != null ? ` · terms ${Number(r.terms_markup_percent)} %${Number(r.terms_markup_fixed) > 0 ? ` + ${Number(r.terms_markup_fixed).toFixed(2)}${r.terms_per_passenger ? " per passenger" : " per booking"}` : ""}` : " · no terms"}</span>
-                : <span>Child of <Link className="text-sky-700 underline" href={`/partners/${r.parent_partner_id}`}>{r.parent_name}</Link> ({r.relationship_type.replace("_", " ")})</span>}
+                : <span>Child of <Link className="font-medium text-indigo-600 hover:underline" href={`/partners/${r.parent_partner_id}`}>{r.parent_name}</Link> ({r.relationship_type.replace("_", " ")})</span>}
               {r.parent_partner_id === p.id && (
                 <ActionForm action={removeRelationship}>
                   <input type="hidden" name="partner_id" value={p.id} />
@@ -355,7 +355,7 @@ async function Commercials({ p }: { p: Partner }) {
               ))}
             </select>
             {can.has("pricing.manage") && <Submit tone="plain">Save</Submit>}
-            {p.settings.pricing_profile_id && <Link href={`/pricing/${p.settings.pricing_profile_id}`} className="text-sm text-sky-700 underline">View rules</Link>}
+            {p.settings.pricing_profile_id && <Link href={`/pricing/${p.settings.pricing_profile_id}`} className="text-sm font-medium text-indigo-600 hover:underline">View rules</Link>}
           </ActionForm>
         </div>
       )}
@@ -369,7 +369,7 @@ async function Commercials({ p }: { p: Partner }) {
       {funds && (
         <div className="grid max-w-5xl grid-cols-2 gap-6">
           {can.has("wallet.manage") && (
-            <ActionForm action={adjustWallet} className="flex flex-col gap-2 rounded border p-3">
+            <ActionForm action={adjustWallet} className="flex flex-col gap-2 rounded-lg border p-3">
               <h3 className="text-sm font-semibold">Wallet adjustment</h3>
               <input type="hidden" name="partner_id" value={p.id} />
               <input type="hidden" name="action_key" value={newActionKey()} />
@@ -379,7 +379,7 @@ async function Commercials({ p }: { p: Partner }) {
             </ActionForm>
           )}
           {can.has("credit.manage") && (
-            <ActionForm action={setCredit} className="flex flex-col gap-2 rounded border p-3">
+            <ActionForm action={setCredit} className="flex flex-col gap-2 rounded-lg border p-3">
               <h3 className="text-sm font-semibold">Credit facility</h3>
               <input type="hidden" name="partner_id" value={p.id} />
               <Field label={`Limit (${c})`}><input name="credit_limit" type="number" step="0.01" min="0" required defaultValue={funds.credit?.credit_limit ?? "0"} className={inputClass} /></Field>
@@ -393,7 +393,7 @@ async function Commercials({ p }: { p: Partner }) {
             </ActionForm>
           )}
           {can.has("credit.manage") && funds.credit && (
-            <ActionForm action={settleCredit} className="flex flex-col gap-2 rounded border p-3">
+            <ActionForm action={settleCredit} className="flex flex-col gap-2 rounded-lg border p-3">
               <h3 className="text-sm font-semibold">Record a settlement</h3>
               <input type="hidden" name="partner_id" value={p.id} />
               <input type="hidden" name="action_key" value={newActionKey()} />
@@ -404,11 +404,11 @@ async function Commercials({ p }: { p: Partner }) {
             </ActionForm>
           )}
           {can.has("wallet.manage") && (
-            <ActionForm action={payOutEarnings} className="flex flex-col gap-2 rounded border p-3">
+            <ActionForm action={payOutEarnings} className="flex flex-col gap-2 rounded-lg border p-3">
               <h3 className="text-sm font-semibold">Pay earnings</h3>
               <input type="hidden" name="partner_id" value={p.id} />
               <input type="hidden" name="action_key" value={newActionKey()} />
-              <p className="text-sm text-gray-600">Moves commission and markup owed into the partner&apos;s wallet; commission on bookings cancelled after an earlier payout is deducted.</p>
+              <p className="text-sm text-slate-600">Moves commission and markup owed into the partner&apos;s wallet; commission on bookings cancelled after an earlier payout is deducted.</p>
               <div><Submit>Pay into wallet</Submit></div>
             </ActionForm>
           )}

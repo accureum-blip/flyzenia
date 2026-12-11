@@ -12,7 +12,7 @@ import {
 export default function ChannelPage({ params }: PageProps<"/marketing/[id]">) {
   return (
     <div className="flex flex-col gap-8">
-      <Link href="/marketing" className="text-sm text-blue-700 hover:underline">← Marketing channels</Link>
+      <Link href="/marketing" className="text-sm text-indigo-600 hover:underline">← Marketing channels</Link>
       <Suspense fallback={<Loading />}><Channel params={params} /></Suspense>
     </div>
   );
@@ -32,10 +32,10 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
     <>
       <header className="flex items-start justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-semibold">{c.name} <span className="font-mono text-sm text-gray-500">{c.code} · {c.kind}</span></h1>
-          <p className="text-sm text-gray-600">
+          <h1 className="text-2xl font-semibold">{c.name} <span className="font-mono text-sm text-slate-500">{c.code} · {c.kind}</span></h1>
+          <p className="text-sm text-slate-600">
             {c.clicks_30d} clicks and {c.bookings_30d} bookings in 30 days ·{" "}
-            <Link href={`/marketing/report?channel_id=${c.id}&group_by=campaign`} className="text-blue-700 hover:underline">report</Link>
+            <Link href={`/marketing/report?channel_id=${c.id}&group_by=campaign`} className="text-indigo-600 hover:underline">report</Link>
           </p>
         </div>
         <ActionForm action={switchChannel} className="flex flex-col items-end gap-1">
@@ -62,7 +62,7 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="max-w-3xl">
         <h2 className="mb-2 font-semibold">Metasearch feed</h2>
-        <p className="mb-2 text-sm text-gray-600">
+        <p className="mb-2 text-sm text-slate-600">
           The partner calls <code>GET /meta/v1/flights?origin=…&amp;destination=…&amp;departure_date=…&amp;site=&lt;brand domain&gt;</code>{" "}
           with the token in the <code>X-Feed-Token</code> header. Offers are priced as on the brand&apos;s storefront and
           carry signed deeplinks. Current token: <span className="font-mono">{c.feed_token_prefix ? `${c.feed_token_prefix}_…` : "none"}</span>
@@ -75,13 +75,13 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
 
       <section>
         <h2 className="mb-2 font-semibold">Brands and airports</h2>
-        <p className="mb-2 max-w-3xl text-sm text-gray-600">
+        <p className="mb-2 max-w-3xl text-sm text-slate-600">
           The channel serves a brand only when the brand is switched on here. An airport switched off excludes every
           route from or to it.
         </p>
         {c.scopes.length > 0 && (
           <table className="mb-3 text-sm">
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">Scope</th><th className="pr-4">Value</th><th className="pr-4">State</th><th /></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Scope</th><th className="pr-4">Value</th><th className="pr-4">State</th><th /></tr></thead>
             <tbody>
               {c.scopes.map((s) => (
                 <tr key={s.id} className="border-t">
@@ -122,7 +122,7 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="mb-2 font-semibold">Campaigns</h2>
         {c.campaigns.length > 0 && (
           <table className="mb-3 text-sm">
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">Campaign</th><th className="pr-4">Code</th><th className="pr-4">Runs</th><th className="pr-4">State</th><th /></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Campaign</th><th className="pr-4">Code</th><th className="pr-4">Runs</th><th className="pr-4">State</th><th /></tr></thead>
             <tbody>
               {c.campaigns.map((k) => (
                 <tr key={k.id} className="border-t">
@@ -153,7 +153,7 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="max-w-3xl">
         <h2 className="mb-2 font-semibold">Campaign link</h2>
-        <p className="mb-2 text-sm text-gray-600">
+        <p className="mb-2 text-sm text-slate-600">
           A signed link to a brand&apos;s storefront page, or to a search when you give a route and date. Clicks are
           attributed to this channel (and campaign) while the channel and brand stay switched on.
         </p>
@@ -179,7 +179,7 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
           <div className="col-span-3"><Submit>Create link</Submit></div>
         </ActionForm>
       </section>
-      <p className="text-xs text-gray-400">Created {when(c.created_at)} · updated {when(c.updated_at)}</p>
+      <p className="text-xs text-slate-400">Created {when(c.created_at)} · updated {when(c.updated_at)}</p>
     </>
   );
 }

@@ -18,9 +18,9 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
     <div className="flex flex-col gap-8 text-sm">
       <div className="flex items-center gap-4">
         <h1 className="text-2xl font-semibold">{c.full_name}</h1>
-        {c.status !== "active" && <span className="rounded bg-gray-200 px-2 py-0.5 text-xs">closed</span>}
+        {c.status !== "active" && <span className="rounded-lg bg-slate-200 px-2 py-0.5 text-xs">closed</span>}
         {c.status === "active" && (
-          <Link href={`/desk/search?customer=${c.id}`} className="rounded bg-slate-900 px-3 py-1.5 text-white">Search flights for {c.full_name}</Link>
+          <Link href={`/desk/search?customer=${c.id}`} className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Search flights for {c.full_name}</Link>
         )}
       </div>
 
@@ -38,18 +38,18 @@ async function Customer({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="max-w-4xl">
         <h2 className="mb-2 font-semibold">Saved travellers</h2>
-        {c.travellers.length === 0 && <p className="text-gray-500">None yet. Passengers can be saved when booking.</p>}
+        {c.travellers.length === 0 && <p className="text-slate-500">None yet. Passengers can be saved when booking.</p>}
         {c.travellers.map((t) => (
           <ActionForm key={t.id} action={removeTraveller} className="flex items-center gap-3 border-t py-1.5">
             <input type="hidden" name="customer_id" value={c.id} />
             <input type="hidden" name="traveller_id" value={t.id} />
             <span className="w-64">{t.title ? `${t.title.toUpperCase()} ` : ""}{t.given_name} {t.family_name}</span>
-            <span className="w-28 text-gray-500">{t.date_of_birth ?? ""}</span>
-            <span className="w-48 text-gray-500">{t.document_number_masked ? `passport ${t.document_number_masked}` : ""}{t.document_expiry ? ` exp ${t.document_expiry}` : ""}</span>
+            <span className="w-28 text-slate-500">{t.date_of_birth ?? ""}</span>
+            <span className="w-48 text-slate-500">{t.document_number_masked ? `passport ${t.document_number_masked}` : ""}{t.document_expiry ? ` exp ${t.document_expiry}` : ""}</span>
             <Submit tone="plain">Remove</Submit>
           </ActionForm>
         ))}
-        <details className="mt-3 rounded border p-3">
+        <details className="mt-3 rounded-lg border p-3">
           <summary className="cursor-pointer">Add traveller</summary>
           <ActionForm action={addTraveller} className="mt-3 grid grid-cols-4 gap-2">
             <input type="hidden" name="customer_id" value={c.id} />

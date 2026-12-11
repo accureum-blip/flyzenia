@@ -10,12 +10,12 @@ export default function QuotesPage({ searchParams }: PageProps<"/desk/quotes">) 
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Quotes</h1>
       <form className="flex gap-3 text-sm">
-        <select name="status" defaultValue="" className="rounded border px-3 py-1.5" aria-label="Status">
+        <select name="status" defaultValue="" className="rounded-lg border px-3 py-1.5" aria-label="Status">
           <option value="">Any status</option>
           {["open", "sent", "booked", "expired", "cancelled"].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <label className="flex items-center gap-1"><input type="checkbox" name="mine" value="true" /> Only mine</label>
-        <button className="rounded bg-slate-900 px-3 py-1.5 text-white">Filter</button>
+        <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Filter</button>
       </form>
       <Suspense fallback={<Loading />}><List searchParams={searchParams} /></Suspense>
     </div>

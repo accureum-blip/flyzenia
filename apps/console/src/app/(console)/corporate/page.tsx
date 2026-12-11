@@ -37,11 +37,11 @@ async function Home() {
             <Row label="Passport">{e.document_number_masked ?? <span className="text-amber-700">not on file: ask your travel manager</span>}</Row>
           </dl>
         ) : (
-          <p className="text-gray-600">You don&apos;t have a traveller profile here, so you can&apos;t book for yourself.</p>
+          <p className="text-slate-600">You don&apos;t have a traveller profile here, so you can&apos;t book for yourself.</p>
         )}
         <div className="mt-2 flex gap-3">
-          {(e || me.can_book_for_others) && <Link href="/corporate/book" className="rounded bg-slate-900 px-4 py-1.5 text-white">Book a trip</Link>}
-          {me.can_approve && <Link href="/corporate/approvals" className="rounded border px-4 py-1.5">Approvals ({me.pending_approvals})</Link>}
+          {(e || me.can_book_for_others) && <Link href="/corporate/book" className="rounded-lg bg-slate-900 px-4 py-1.5 text-white">Book a trip</Link>}
+          {me.can_approve && <Link href="/corporate/approvals" className="rounded-lg border px-4 py-1.5">Approvals ({me.pending_approvals})</Link>}
         </div>
       </section>
 
@@ -54,7 +54,7 @@ async function Home() {
 
       <section>
         <h2 className="mb-2 font-semibold">My trips</h2>
-        <p className="mb-2 text-gray-500">Trips you travel on or booked for someone else.</p>
+        <p className="mb-2 text-slate-500">Trips you travel on or booked for someone else.</p>
         <ApprovalTable rows={mine ?? []} />
       </section>
     </div>

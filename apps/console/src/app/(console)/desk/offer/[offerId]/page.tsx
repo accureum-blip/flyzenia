@@ -25,21 +25,21 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
   if (!o) {
     const code = (error as { code?: string } | undefined)?.code;
     if (code === "mfa_required" || code === "not_partner_member" || code === "partner_inactive") return <DeskRefused error={error} />;
-    return <p className="text-sm">This offer has expired. <Link href="/desk/search" className="text-sky-700 underline">Search again</Link>.</p>;
+    return <p className="text-sm">This offer has expired. <Link href="/desk/search" className="font-medium text-indigo-600 hover:underline">Search again</Link>.</p>;
   }
   const here = `/desk/offer/${offerId}`;
   const pax = Object.entries(o.passengers).filter(([, n]) => n > 0).map(([t, n]) => `${n} ${t}`).join(", ");
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Selected flights</h1>
-      <section className="flex max-w-4xl flex-col gap-3 rounded border p-4">
+      <section className="flex max-w-4xl flex-col gap-3 rounded-lg border p-4">
         {o.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
         <div className="flex justify-between text-sm">
-          <span className="text-gray-500">{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {pax} · offer held until {when(o.expires_at)} UTC</span>
+          <span className="text-slate-500">{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {pax} · offer held until {when(o.expires_at)} UTC</span>
           <span className="text-lg font-semibold">{money(o.price.total_amount, o.price.currency)}</span>
         </div>
         {o.price.partner && (
-          <div className="text-right text-xs text-gray-600">
+          <div className="text-right text-xs text-slate-600">
             net {money(o.price.partner.net_amount, o.price.currency)} + your markup {money(o.price.partner.agency_markup_amount, o.price.currency)}
             {" · "}commission {money(o.price.partner.commission_amount, o.price.currency)}
           </div>
@@ -57,7 +57,7 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
         <section className="flex max-w-4xl flex-col gap-4">
           <h2 className="font-semibold">Who is this for?</h2>
           <Suspense fallback={<Loading />}><CustomerPicker /></Suspense>
-          <details className="rounded border p-3">
+          <details className="rounded-lg border p-3">
             <summary className="cursor-pointer text-sm">New customer</summary>
             <ActionForm action={createCustomer} className="mt-3 grid grid-cols-2 gap-3">
               <input type="hidden" name="action_key" value={newActionKey()} />
@@ -81,13 +81,13 @@ async function CustomerPicker() {
   const api = await serverApi();
   const { data } = await api.GET("/v1/partner/customers", { params: { query: { limit: 200 } } });
   const active = (data ?? []).filter((c) => c.status === "active");
-  if (!active.length) return <p className="text-sm text-gray-500">No customers yet: create one below.</p>;
+  if (!active.length) return <p className="text-sm text-slate-500">No customers yet: create one below.</p>;
   return (
     <form className="flex gap-2 text-sm">
       <select name="customer" required className={inputClass} aria-label="Customer">
         {active.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.email ? ` · ${c.email}` : ""}</option>)}
       </select>
-      <button className="rounded bg-slate-900 px-3 py-1.5 text-white">Continue</button>
+      <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Continue</button>
     </form>
   );
 }
@@ -101,8 +101,8 @@ async function Customer({ offerId, customerId, total, currency, passengers }: {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm">
-        Customer: <Link href={`/desk/customers/${c.id}`} className="font-medium text-sky-700 underline">{c.full_name}</Link>
-        {c.email ? ` · ${c.email}` : ""} · <Link href={`/desk/offer/${offerId}`} className="text-gray-500 underline">change</Link>
+        Customer: <Link href={`/desk/customers/${c.id}`} className="font-medium font-medium text-indigo-600 hover:underline">{c.full_name}</Link>
+        {c.email ? ` · ${c.email}` : ""} · <Link href={`/desk/offer/${offerId}`} className="text-slate-500 underline">change</Link>
       </p>
       <section>
         <h2 className="mb-3 font-semibold">Book now</h2>
@@ -124,7 +124,7 @@ async function Customer({ offerId, customerId, total, currency, passengers }: {
           <Field label="Note to the customer"><input name="notes" maxLength={2000} className={`${inputClass} w-96`} /></Field>
           <Submit tone="plain">Create quote</Submit>
         </ActionForm>
-        <p className="mt-1 text-xs text-gray-500">The price is re-checked with the airline when the quote is booked.</p>
+        <p className="mt-1 text-xs text-slate-500">The price is re-checked with the airline when the quote is booked.</p>
       </section>
     </div>
   );

@@ -10,7 +10,7 @@ export default function ColleaguesPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Colleagues</h1>
-      <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+      <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
         <Colleagues />
       </Suspense>
     </div>
@@ -28,15 +28,15 @@ async function Colleagues() {
   return (
     <>
       <table className="text-sm">
-        <thead><tr className="text-left text-gray-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Roles</th><th className="pr-4">Status</th><th className="pr-4">Since</th><th /></tr></thead>
+        <thead><tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Roles</th><th className="pr-4">Status</th><th className="pr-4">Since</th><th /></tr></thead>
         <tbody>
           {users.map((m) => (
             <tr key={m.user_id} className="border-t">
-              <td className="py-1.5 pr-4">{m.full_name ?? "—"}{m.job_title && <span className="text-gray-500"> · {m.job_title}</span>}</td>
+              <td className="py-1.5 pr-4">{m.full_name ?? "—"}{m.job_title && <span className="text-slate-500"> · {m.job_title}</span>}</td>
               <td className="pr-4">{m.email}</td>
               <td className="pr-4">{m.roles.map((r) => `${ROLE_LABELS[r.role_code] ?? r.role_code}${r.scope_type !== "partner" ? ` @ ${r.scope_name}` : ""}`).join(", ")}</td>
               <td className="pr-4">{m.status}</td>
-              <td className="pr-4 text-gray-500">{when(m.activated_at ?? m.invited_at)}</td>
+              <td className="pr-4 text-slate-500">{when(m.activated_at ?? m.invited_at)}</td>
               <td>
                 {p.can_manage_users && m.status !== "invited" && (
                   <ActionForm action={memberStatus}>
@@ -74,7 +74,7 @@ async function Colleagues() {
       {p.can_manage_users && (
         <section>
           <h2 className="mb-2 font-semibold">Invite a colleague</h2>
-          <p className="mb-3 text-sm text-gray-600">You can only give roles whose permissions you hold yourself.</p>
+          <p className="mb-3 text-sm text-slate-600">You can only give roles whose permissions you hold yourself.</p>
           <InviteForm action={invite} partnerType={p.partner_type} branches={branches ?? []} actionKey={newActionKey()} />
         </section>
       )}

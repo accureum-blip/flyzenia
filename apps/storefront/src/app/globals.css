@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f8fb;
+  --foreground: #0f172a;
   /* Brand theme: overridden per storefront by <BrandStyle /> from the brand's settings. */
   --brand: #0369a1;
   --brand-accent: #f59e0b;
-  --brand-font: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --brand-font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Derived shades, so every brand colour gets matching tints without extra settings. */
+  --brand-soft: color-mix(in oklab, var(--brand) 9%, white);
+  --brand-deep: color-mix(in oklab, var(--brand) 70%, black);
+  --brand-ring: color-mix(in oklab, var(--brand) 35%, transparent);
 }
 
 @theme inline {
@@ -14,19 +18,83 @@
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
   --color-brand-accent: var(--brand-accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-deep: var(--brand-deep);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: var(--color-slate-200);
+  }
+
+  html { color-scheme: light; }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--brand-font);
+    overflow-x: clip;
+  }
+
+  h1 { letter-spacing: -0.025em; }
+  h2, h3 { letter-spacing: -0.01em; }
+  ::selection { background: var(--brand-ring); }
+
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  select,
+  textarea {
+    background-color: white;
+    border-color: var(--color-slate-300);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-ring);
+  }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
+  ::placeholder { color: var(--color-slate-400); }
+
+  button, [type="submit"] { cursor: pointer; transition: all 140ms ease; }
+  button:disabled { cursor: not-allowed; }
+  :is(button, a):is(.bg-brand, .bg-brand-accent) {
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.1), 0 6px 16px -6px var(--brand-ring);
+  }
+  :is(button, a):is(.bg-brand, .bg-brand-accent):not(:disabled):hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+  table { border-collapse: separate; border-spacing: 0; }
+  thead th {
+    padding-bottom: 0.5rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-slate-500);
+    border-bottom: 1px solid var(--color-slate-200);
+  }
+  tbody td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04),0_10px_30px_-14px_rgb(15_23_42/0.18)];
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--brand-font);
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-up { animation: fade-up 380ms ease-out both; }
+
+@keyframes drift {
+  from { transform: translateX(-10%); }
+  to { transform: translateX(110%); }
+}
+.animate-drift { animation: drift 38s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-drift { animation: none; }
 }

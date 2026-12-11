@@ -11,13 +11,13 @@ export default function DeskBookingsPage({ searchParams }: PageProps<"/desk/book
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Bookings</h1>
       <form className="flex gap-3 text-sm">
-        <input name="reference" placeholder="Reference (FZ…)" className="rounded border px-3 py-1.5" />
-        <select name="status" defaultValue="" className="rounded border px-3 py-1.5" aria-label="Status">
+        <input name="reference" placeholder="Reference (FZ…)" className="rounded-lg border px-3 py-1.5" />
+        <select name="status" defaultValue="" className="rounded-lg border px-3 py-1.5" aria-label="Status">
           <option value="">Any status</option>
           {STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}
         </select>
         <label className="flex items-center gap-1"><input type="checkbox" name="mine" value="true" /> Only mine</label>
-        <button className="rounded bg-slate-900 px-3 py-1.5 text-white">Filter</button>
+        <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Filter</button>
       </form>
       <Suspense fallback={<Loading />}><List searchParams={searchParams} /></Suspense>
     </div>

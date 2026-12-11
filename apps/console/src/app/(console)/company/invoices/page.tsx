@@ -8,7 +8,7 @@ export default function MyInvoicesPage({ searchParams }: PageProps<"/company/inv
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-2xl font-semibold">Invoices &amp; statement</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Bookings charged to your credit account are invoiced on the 1st of each month, less refunds to the account.
           Your payments are matched to the oldest invoice first.
         </p>

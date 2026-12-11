@@ -9,7 +9,7 @@ export function ToggleProvider({ providerId, enabled }: { providerId: string; en
     <form action={action}>
       <input type="hidden" name="provider_id" value={providerId} />
       <input type="hidden" name="is_enabled" value={String(!enabled)} />
-      <button disabled={pending} className="rounded border px-3 py-1 text-xs">{enabled ? "Disable globally" : "Enable globally"}</button>
+      <button disabled={pending} className="rounded-lg border px-3 py-1 text-xs">{enabled ? "Disable globally" : "Enable globally"}</button>
       {state.error && <span role="alert" className="ml-2 text-xs text-red-600">{state.error}</span>}
     </form>
   );
@@ -17,7 +17,7 @@ export function ToggleProvider({ providerId, enabled }: { providerId: string; en
 
 export function SettingForm({ providerId }: { providerId: string }) {
   const [state, action, pending] = useActionState(upsertSetting, {});
-  const input = "rounded border px-2 py-1";
+  const input = "rounded-lg border px-2 py-1";
   return (
     <form action={action} className="flex flex-wrap items-center gap-2 text-xs">
       <input type="hidden" name="provider_id" value={providerId} />
@@ -31,7 +31,7 @@ export function SettingForm({ providerId }: { providerId: string }) {
         <option value="true">enabled</option><option value="false">disabled</option>
       </select>
       <input name="priority" type="number" defaultValue={100} className={`${input} w-20`} aria-label="Priority" />
-      <button disabled={pending} className="rounded bg-slate-900 px-3 py-1 text-white">Save</button>
+      <button disabled={pending} className="rounded-lg bg-slate-900 px-3 py-1 text-white">Save</button>
       {state.error && <span role="alert" className="text-red-600">{state.error}</span>}
     </form>
   );

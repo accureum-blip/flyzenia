@@ -28,16 +28,16 @@ async function Quote({ params }: { params: Promise<{ id: string }> }) {
         <span className="text-lg font-semibold">{money(q.total_amount, q.currency)}</span>
       </div>
       <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-1">
-        <Row label="Customer"><Link href={`/desk/customers/${q.customer_id}`} className="text-sky-700 underline">{q.customer_name}</Link></Row>
+        <Row label="Customer"><Link href={`/desk/customers/${q.customer_id}`} className="font-medium text-indigo-600 hover:underline">{q.customer_name}</Link></Row>
         <Row label="Created">{when(q.created_at)} by {q.created_by_name ?? "—"}</Row>
         <Row label="Valid until">{when(q.valid_until)} UTC</Row>
         <Row label="Sent">{q.sent_at ? `${when(q.sent_at)} to ${q.sent_to}` : "Not yet"}</Row>
         <Row label="Note">{q.notes ?? "—"}</Row>
-        {q.booking_id && <Row label="Booking"><Link href={`/desk/bookings/${q.booking_id}`} className="text-sky-700 underline">View booking</Link></Row>}
+        {q.booking_id && <Row label="Booking"><Link href={`/desk/bookings/${q.booking_id}`} className="font-medium text-indigo-600 hover:underline">View booking</Link></Row>}
       </dl>
-      <section className="flex max-w-4xl flex-col gap-3 rounded border p-4">
+      <section className="flex max-w-4xl flex-col gap-3 rounded-lg border p-4">
         {q.offer.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
-        <div className="text-xs text-gray-500">{q.offer.fare.brand} · {q.offer.fare.refundable ? "refundable" : "non-refundable"} · {q.offer.fare.checked_bags} checked bag</div>
+        <div className="text-xs text-slate-500">{q.offer.fare.brand} · {q.offer.fare.refundable ? "refundable" : "non-refundable"} · {q.offer.fare.checked_bags} checked bag</div>
       </section>
       {["open", "sent"].includes(q.status) && (
         <div className="flex flex-wrap items-start gap-6">
@@ -55,7 +55,7 @@ async function Quote({ params }: { params: Promise<{ id: string }> }) {
       {q.can_book && c && (
         <section>
           <h2 className="mb-3 font-semibold">Book this quote</h2>
-          <p className="mb-3 text-xs text-gray-500">If the original offer has expired, the same flights are searched again and the current price is checked.</p>
+          <p className="mb-3 text-xs text-slate-500">If the original offer has expired, the same flights are searched again and the current price is checked.</p>
           <BookForm quoteId={q.id} customerId={c.id} customerEmail={c.email} total={q.total_amount} currency={q.currency}
                     passengers={q.offer.passengers} travellers={c.travellers} actionKey={newActionKey()} />
         </section>

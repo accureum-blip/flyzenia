@@ -19,7 +19,7 @@ export function ClientStatus({ status }: { status: string }) {
   const tone = status === "active" || status === "delivered" ? "bg-green-100 text-green-800"
     : status === "suspended" || status === "revoked" || status === "failed" || status === "disabled" ? "bg-red-100 text-red-800"
       : "bg-amber-100 text-amber-800";
-  return <span className={`rounded px-1.5 py-0.5 text-xs ${tone}`}>{status}</span>;
+  return <span className={`rounded-lg px-1.5 py-0.5 text-xs ${tone}`}>{status}</span>;
 }
 
 function Section({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
@@ -27,7 +27,7 @@ function Section({ title, children, note }: { title: string; children: ReactNode
     <section className="flex flex-col gap-3">
       <div>
         <h2 className="font-semibold">{title}</h2>
-        {note && <p className="max-w-3xl text-xs text-gray-600">{note}</p>}
+        {note && <p className="max-w-3xl text-xs text-slate-600">{note}</p>}
       </div>
       {children}
     </section>
@@ -57,14 +57,14 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
           <h1 className="text-2xl font-semibold">{c.name}</h1>
           <ClientStatus status={c.status} />
         </div>
-        <p className="text-gray-600">
+        <p className="text-slate-600">
           {c.partner_name}{c.partner_status !== "active" && <span className="text-red-700"> ({c.partner_status})</span>}
           {" "}· {c.contact_email} · registered {when(c.created_at)}
         </p>
         {c.status_reason && <p className="text-red-700">Suspended: {c.status_reason}</p>}
-        <p className="text-gray-600">
+        <p className="text-slate-600">
           API documentation: <a href={`${process.env.PUBLIC_API_URL ?? process.env.API_URL ?? "http://127.0.0.1:8000"}/api/docs`}
-            className="text-blue-700 hover:underline" target="_blank" rel="noreferrer">/api/docs ↗</a>
+            className="text-indigo-600 hover:underline" target="_blank" rel="noreferrer">/api/docs ↗</a>
         </p>
       </header>
 
@@ -102,9 +102,9 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
       </Section>
 
       <Section title="Keys" note="Send a key in the X-API-Key header. The full key is shown once when it is created; only its prefix is kept. Revoking works at once.">
-        {c.keys.length === 0 ? <p className="text-gray-500">No keys yet.</p> : (
+        {c.keys.length === 0 ? <p className="text-slate-500">No keys yet.</p> : (
           <table>
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">Name</th><th className="pr-4">Prefix</th><th className="pr-4">Scopes</th><th className="pr-4">Expires</th><th className="pr-4">Last used</th><th className="pr-4">Status</th><th></th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Prefix</th><th className="pr-4">Scopes</th><th className="pr-4">Expires</th><th className="pr-4">Last used</th><th className="pr-4">Status</th><th></th></tr></thead>
             <tbody>
               {c.keys.map((k) => (
                 <tr key={k.id} className="border-t">
@@ -123,7 +123,7 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
           </table>
         )}
         {c.status === "active" && (
-          <ActionForm action={createKey} className="flex max-w-3xl flex-col gap-2 rounded border p-3">
+          <ActionForm action={createKey} className="flex max-w-3xl flex-col gap-2 rounded-lg border p-3">
             {hidden}
             <div className="flex flex-wrap items-end gap-3">
               <Field label="Key name"><input name="name" required minLength={2} maxLength={60} placeholder="Production server" className={inputClass} /></Field>
@@ -152,13 +152,13 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
 
       <Section title="Webhooks" note={<>Booking events are POSTed as JSON, signed with <code>Flyzenia-Signature: t=…,v1=HMAC-SHA256(secret, &quot;t.body&quot;)</code>. Failed deliveries are retried for about two days.</>}>
         {(hooks ?? []).map((h) => (
-          <div key={h.id} className="flex flex-col gap-1 rounded border p-3">
+          <div key={h.id} className="flex flex-col gap-1 rounded-lg border p-3">
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-mono">{h.url}</span><ClientStatus status={h.status} />
               {h.pending > 0 && <span className="text-amber-700">{h.pending} pending</span>}
               {h.failed > 0 && <span className="text-red-700">{h.failed} failed</span>}
             </div>
-            <p className="text-xs text-gray-600">{h.events.join(", ")}{h.description && ` · ${h.description}`}</p>
+            <p className="text-xs text-slate-600">{h.events.join(", ")}{h.description && ` · ${h.description}`}</p>
             <div className="flex flex-wrap gap-2">
               {(h.status === "active" ? ["test", "rotate", "disable", "delete"] : ["enable", "delete"]).map((op) => (
                 <ActionForm key={op} action={webhookAction}>
@@ -172,7 +172,7 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
           </div>
         ))}
         {c.status === "active" && (
-          <ActionForm action={addWebhook} className="flex max-w-3xl flex-col gap-2 rounded border p-3">
+          <ActionForm action={addWebhook} className="flex max-w-3xl flex-col gap-2 rounded-lg border p-3">
             {hidden}
             <div className="flex flex-wrap items-end gap-3">
               <Field label="Endpoint URL"><input name="url" type="url" required placeholder="https://example.com/flyzenia" className={`${inputClass} w-96`} /></Field>
@@ -188,7 +188,7 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
         )}
         {(deliveries ?? []).length > 0 && (
           <table>
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">When</th><th className="pr-4">Event</th><th className="pr-4">Booking</th><th className="pr-4">Endpoint</th><th className="pr-4">Status</th><th className="pr-4">Attempts</th><th className="pr-4">Last result</th><th></th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">When</th><th className="pr-4">Event</th><th className="pr-4">Booking</th><th className="pr-4">Endpoint</th><th className="pr-4">Status</th><th className="pr-4">Attempts</th><th className="pr-4">Last result</th><th></th></tr></thead>
             <tbody>
               {(deliveries ?? []).slice(0, 25).map((d) => (
                 <tr key={d.id} className="border-t">
@@ -197,7 +197,7 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
                   <td className="pr-4 font-mono">{d.booking_reference ?? "—"}</td>
                   <td className="max-w-56 truncate pr-4 font-mono" title={d.url}>{d.url}</td>
                   <td className="pr-4"><ClientStatus status={d.status} /></td>
-                  <td className="pr-4">{d.attempts}{d.status === "pending" && d.attempts > 0 && <span className="text-gray-500"> · next {when(d.next_attempt_at)}</span>}</td>
+                  <td className="pr-4">{d.attempts}{d.status === "pending" && d.attempts > 0 && <span className="text-slate-500"> · next {when(d.next_attempt_at)}</span>}</td>
                   <td className="pr-4">{d.last_error ?? (d.last_status_code ? `HTTP ${d.last_status_code}` : "—")}</td>
                   <td>{d.status !== "pending" && (
                     <ActionForm action={retryDelivery}>{hidden}<input type="hidden" name="delivery_id" value={d.id} /><Submit tone="plain">Redeliver</Submit></ActionForm>
@@ -211,9 +211,9 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
 
       <Section title="Usage" note="Requests per UTC day (last 31 days). Rejected means rate limited or over the daily search limit.">
         {today && <p>This month: {c.requests_this_month.toLocaleString()} requests.</p>}
-        {c.usage.length === 0 ? <p className="text-gray-500">No requests yet.</p> : (
+        {c.usage.length === 0 ? <p className="text-slate-500">No requests yet.</p> : (
           <table>
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">Day</th><th className="pr-4 text-right">Requests</th><th className="pr-4 text-right">Searches</th><th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Rejected</th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Day</th><th className="pr-4 text-right">Requests</th><th className="pr-4 text-right">Searches</th><th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Rejected</th></tr></thead>
             <tbody>
               {c.usage.map((u) => (
                 <tr key={u.day} className="border-t">
@@ -239,12 +239,12 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
 export function ApiBillTable({ rows, showClient = false, action }: {
   rows: Schemas["ApiBillOut"][]; showClient?: boolean; action?: (b: Schemas["ApiBillOut"]) => ReactNode;
 }) {
-  if (rows.length === 0) return <p className="text-sm text-gray-500">No bills yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-slate-500">No bills yet.</p>;
   const tone = (s: string) => s === "paid" ? "text-green-700" : s === "overdue" ? "text-red-700" : "";
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           <th className="pr-4">Bill</th>{showClient && <th className="pr-4">Client</th>}<th className="pr-4">Month</th><th className="pr-4">Due</th>
           <th className="pr-4 text-right">Subscription</th><th className="pr-4 text-right">Requests</th><th className="pr-4 text-right">Request fees</th>
           <th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Booking fees</th><th className="pr-4 text-right">Total</th><th className="pr-4">Status</th>{action && <th></th>}
@@ -254,7 +254,7 @@ export function ApiBillTable({ rows, showClient = false, action }: {
         {rows.map((b) => (
           <tr key={b.id} className="border-t align-top">
             <td className="py-1.5 pr-4 font-mono">{b.bill_number}</td>
-            {showClient && <td className="pr-4">{b.client_name}<span className="text-gray-500"> · {b.partner_name}</span></td>}
+            {showClient && <td className="pr-4">{b.client_name}<span className="text-slate-500"> · {b.partner_name}</span></td>}
             <td className="pr-4">{b.period_from.slice(0, 7)}</td>
             <td className="pr-4">{b.due_date}</td>
             <td className="pr-4 text-right">{money(b.subscription_fee, b.currency)}</td>
@@ -263,7 +263,7 @@ export function ApiBillTable({ rows, showClient = false, action }: {
             <td className="pr-4 text-right">{b.bookings}</td>
             <td className="pr-4 text-right">{money(b.booking_fees, b.currency)}</td>
             <td className="pr-4 text-right font-medium">{money(b.total, b.currency)}</td>
-            <td className={`pr-4 ${tone(b.status)}`}>{b.status}{b.paid_reference && <span className="text-gray-500"> · {b.paid_reference}</span>}</td>
+            <td className={`pr-4 ${tone(b.status)}`}>{b.status}{b.paid_reference && <span className="text-slate-500"> · {b.paid_reference}</span>}</td>
             {action && <td>{action(b)}</td>}
           </tr>
         ))}

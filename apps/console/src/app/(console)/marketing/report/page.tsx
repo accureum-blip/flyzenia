@@ -19,7 +19,7 @@ export default function MarketingReportPage({ searchParams }: PageProps<"/market
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold">Marketing report</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Clicks on deeplinks and campaign links, bookings credited to the last click inside the attribution window,
           conversions (ticketed) with their cost, and cancellations. Amounts are in one currency; bookings in other
           currencies are counted but not added up.
@@ -45,20 +45,20 @@ async function Report({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <>
       <RangeForm from={query.from} to={query.to}>
-        <label className="flex flex-col gap-1"><span className="text-gray-600">Group by</span>
+        <label className="flex flex-col gap-1"><span className="text-slate-600">Group by</span>
           <select name="group_by" defaultValue={groupBy} className={inputClass}>
             {GROUPS.map((g) => <option key={g} value={g}>{g === "tenant" ? "brand" : g}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1"><span className="text-gray-600">Currency</span>
+        <label className="flex flex-col gap-1"><span className="text-slate-600">Currency</span>
           <input name="currency" defaultValue={query.currency} placeholder="default" pattern="[A-Za-z]{3}" className={`${inputClass} w-24 uppercase`} />
         </label>
         {query.channel_id && <input type="hidden" name="channel_id" value={query.channel_id} />}
       </RangeForm>
-      {data.length === 0 ? <p className="text-sm text-gray-500">No marketing activity in this period.</p> : (
+      {data.length === 0 ? <p className="text-sm text-slate-500">No marketing activity in this period.</p> : (
         <table className="text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-slate-500">
               <th className="pr-4">{groupBy === "tenant" ? "Brand" : groupBy[0].toUpperCase() + groupBy.slice(1)}</th>
               <th className="pr-4 text-right">Clicks</th><th className="pr-4 text-right">Bookings</th>
               <th className="pr-4 text-right">Conv. rate</th><th className="pr-4 text-right">Ticketed</th>
@@ -89,11 +89,11 @@ async function Report({ searchParams }: { searchParams: Promise<Query> }) {
         <section>
           <h2 className="mb-2 font-semibold">Recent events</h2>
           <table className="text-sm">
-            <thead><tr className="text-left text-gray-500"><th className="pr-4">When</th><th className="pr-4">Event</th><th className="pr-4">Channel</th><th className="pr-4">Campaign</th><th className="pr-4">Brand</th><th className="pr-4">Booking</th><th className="pr-4 text-right">Amount</th><th className="pr-4 text-right">Cost</th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">When</th><th className="pr-4">Event</th><th className="pr-4">Channel</th><th className="pr-4">Campaign</th><th className="pr-4">Brand</th><th className="pr-4">Booking</th><th className="pr-4 text-right">Amount</th><th className="pr-4 text-right">Cost</th></tr></thead>
             <tbody>
               {events.slice(0, 50).map((e) => (
                 <tr key={e.id} className="border-t">
-                  <td className="py-1 pr-4 text-gray-500">{when(e.occurred_at)}</td><td className="pr-4">{e.event_type}</td>
+                  <td className="py-1 pr-4 text-slate-500">{when(e.occurred_at)}</td><td className="pr-4">{e.event_type}</td>
                   <td className="pr-4">{e.channel_code}</td><td className="pr-4">{e.campaign_code ?? "—"}</td>
                   <td className="pr-4">{e.tenant_code}</td><td className="pr-4 font-mono">{e.booking_reference ?? e.landing_path ?? ""}</td>
                   <td className="pr-4 text-right">{e.amount && e.currency ? money(e.amount, e.currency) : ""}</td>

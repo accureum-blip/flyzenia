@@ -41,7 +41,7 @@ async function Users({ searchParams }: { searchParams: Promise<Query> }) {
         </ActionForm>
       )}
       <table>
-        <thead><tr className="text-left text-gray-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Role</th><th className="pr-4">Status</th><th className="pr-4">Last sign-in</th><th></th></tr></thead>
+        <thead><tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Role</th><th className="pr-4">Status</th><th className="pr-4">Last sign-in</th><th></th></tr></thead>
         <tbody>
           {(users ?? []).map((u) => (
             <tr key={u.user_id} className="border-t">
@@ -49,7 +49,7 @@ async function Users({ searchParams }: { searchParams: Promise<Query> }) {
               <td className="pr-4">{u.email}</td>
               <td className="pr-4">{u.roles.map((r) => ROLE[r]?.split(" (")[0] ?? r).join(", ")}</td>
               <td className={`pr-4 ${u.status === "suspended" ? "text-red-700" : ""}`}>{u.status}</td>
-              <td className="pr-4 text-gray-500">{when(u.last_sign_in_at)}</td>
+              <td className="pr-4 text-slate-500">{when(u.last_sign_in_at)}</td>
               <td>
                 {canManage && u.user_id !== me.id && (
                   <ActionForm action={setUserStatus}>

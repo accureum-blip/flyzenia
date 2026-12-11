@@ -29,14 +29,14 @@ async function Employees({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <div className="flex flex-col gap-6 text-sm">
       <form className="flex gap-2">
-        <input name="q" defaultValue={search} placeholder="Name or email" aria-label="Search employees" className="rounded border px-2 py-1.5" />
+        <input name="q" defaultValue={search} placeholder="Name or email" aria-label="Search employees" className="rounded-lg border px-2 py-1.5" />
         <label className="flex items-center gap-1"><input type="checkbox" name="inactive" value="1" defaultChecked={inactive} /> include inactive</label>
-        <button className="rounded border px-3 py-1.5">Search</button>
+        <button className="rounded-lg border px-3 py-1.5">Search</button>
       </form>
-      {data.length === 0 ? <p className="text-gray-500">No employees.</p> : (
+      {data.length === 0 ? <p className="text-slate-500">No employees.</p> : (
         <table>
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-slate-500">
               <th className="pr-4">Name</th><th className="pr-4">Email</th><th className="pr-4">Department</th><th className="pr-4">Cost centre</th>
               <th className="pr-4">Policy</th><th className="pr-4">Manager</th><th className="pr-4">Passport</th><th className="pr-4">Console user</th><th>Status</th>
             </tr>
@@ -44,7 +44,7 @@ async function Employees({ searchParams }: { searchParams: Promise<Query> }) {
           <tbody>
             {data.map((e) => (
               <tr key={e.id} className="border-t">
-                <td className="py-1.5 pr-4"><Link href={`/corporate/employees/${e.id}`} className="text-sky-700 underline">{e.given_name} {e.family_name}</Link></td>
+                <td className="py-1.5 pr-4"><Link href={`/corporate/employees/${e.id}`} className="font-medium text-indigo-600 hover:underline">{e.given_name} {e.family_name}</Link></td>
                 <td className="pr-4">{e.email}</td>
                 <td className="pr-4">{e.department_name ?? "—"}</td>
                 <td className="pr-4">{e.cost_centre_code ?? "—"}</td>
@@ -59,11 +59,11 @@ async function Employees({ searchParams }: { searchParams: Promise<Query> }) {
         </table>
       )}
       {setup?.can_manage && (
-        <details className="max-w-4xl rounded border p-3">
+        <details className="max-w-4xl rounded-lg border p-3">
           <summary className="cursor-pointer font-medium">Add an employee</summary>
-          <p className="mt-2 text-gray-500">
+          <p className="mt-2 text-slate-500">
             If a colleague with this email can sign in to the console, they are linked and can book for themselves.
-            Invite colleagues from <Link href="/company/users" className="text-sky-700 underline">Colleagues</Link>.
+            Invite colleagues from <Link href="/company/users" className="font-medium text-indigo-600 hover:underline">Colleagues</Link>.
           </p>
           <ActionForm action={addEmployee} className="mt-3 grid grid-cols-3 gap-3">
             <EmployeeFields setup={setup} employees={data} />

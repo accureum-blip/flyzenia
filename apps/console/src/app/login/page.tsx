@@ -1,18 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AuthShell } from "@/components/auth-shell";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
-      <Suspense>
-        <Notice searchParams={searchParams} />
-      </Suspense>
-      <LoginForm />
-      <p className="text-sm text-gray-600">
-        Travel business? <Link href="/apply" className="text-sky-700 underline">Apply to become a partner</Link>
-      </p>
-    </main>
+    <AuthShell>
+      <div className="flex flex-col gap-6">
+        <Suspense>
+          <Notice searchParams={searchParams} />
+        </Suspense>
+        <LoginForm />
+        <p className="border-t pt-5 text-center text-sm text-slate-500">
+          Travel business?{" "}
+          <Link href="/apply" className="font-medium text-indigo-600 hover:text-indigo-800">Apply to become a partner →</Link>
+        </p>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -20,7 +24,7 @@ async function Notice({ searchParams }: { searchParams: Promise<Record<string, s
   const { error } = await searchParams;
   if (error !== "invitation") return null;
   return (
-    <p role="alert" className="max-w-sm text-center text-sm text-red-700">
+    <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 ring-1 ring-red-200">
       That invitation link is invalid or has expired. Ask whoever invited you to send a new one.
     </p>
   );

@@ -8,12 +8,14 @@ export const metadata: Metadata = { title: "Become a partner · Flyzenia" };
 /** Public application form for agencies, corporates and wholesalers (blueprint §8.1 step 1). */
 export default function ApplyPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-8">
+    <main className="flex flex-1 justify-center bg-[radial-gradient(80%_50%_at_50%_0%,#e0e7ff_0%,transparent_70%)] p-6 sm:p-10">
+     <div className="card animate-fade-up flex w-full max-w-2xl flex-col gap-6 self-start p-8">
       <div>
-        <h1 className="text-2xl font-semibold">Partner with Flyzenia</h1>
-        <p className="mt-1 text-sm text-gray-600">
+        <span className="chip mb-3 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">Partner programme</span>
+        <h1 className="text-3xl font-semibold">Partner with Flyzenia</h1>
+        <p className="mt-1 text-sm text-slate-600">
           Travel agencies, corporate travel buyers and wholesalers can apply for a B2B account. We review every
-          application and reply by email. Already a partner? <Link href="/login" className="text-sky-700 underline">Sign in</Link>.
+          application and reply by email. Already a partner? <Link href="/login" className="font-medium text-indigo-600 hover:underline">Sign in</Link>.
         </p>
       </div>
       <ActionForm action={apply} className="grid grid-cols-2 gap-3">
@@ -39,6 +41,7 @@ export default function ApplyPage() {
         </div>
         <div className="col-span-2"><Submit>Submit application</Submit></div>
       </ActionForm>
+     </div>
     </main>
   );
 }

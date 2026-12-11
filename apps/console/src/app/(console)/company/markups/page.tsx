@@ -8,7 +8,7 @@ import { addMarkup, endMarkup } from "../../pricing/actions";
 
 export default function MarkupsPage() {
   return (
-    <Suspense fallback={<p className="text-sm text-gray-400">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}>
       <Markups />
     </Suspense>
   );
@@ -19,14 +19,14 @@ async function Markups() {
   const [me, { data: rules, error }, { data: partner }] = await Promise.all([
     requireMe(), api.GET("/v1/partner/markups"), api.GET("/v1/partner"),
   ]);
-  if (!rules) return <p className="text-sm text-gray-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
+  if (!rules) return <p className="text-sm text-slate-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
   const canManage = permissionCodes(me).includes("pricing.manage");
   const currency = partner?.currency ?? "GBP";
   return (
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="text-2xl font-semibold">Agency markup</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Your markup is added to the net price on every offer your agents see, and is part of what the customer pays.
           When there are several rules, the one with the lowest priority number that matches the offer applies. Changes apply
           to new searches; existing bookings keep the price they were booked at.

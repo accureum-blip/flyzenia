@@ -16,9 +16,9 @@ export default function PerformancePage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <Link href="/providers" className="text-sm text-blue-700 hover:underline">← Flight providers</Link>
+        <Link href="/providers" className="text-sm text-indigo-600 hover:underline">← Flight providers</Link>
         <h1 className="text-2xl font-semibold">Provider performance</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Scores come from every supplier call in the window: availability (technical failures count against a
           provider; a supplier refusing a sold-out fare does not) and p95 latency against the target. In{" "}
           <strong>performance</strong> mode, paused providers are skipped (unless none would be left) and the rest are
@@ -41,20 +41,20 @@ async function Performance() {
     <>
       <table className="text-sm">
         <thead>
-          <tr className="text-left text-gray-500"><th className="pr-4">Provider</th><th className="pr-4">Status</th><th className="pr-4 text-right">Score</th><th className="pr-4 text-right">Calls</th><th className="pr-4 text-right">Availability</th><th className="pr-4 text-right">Search</th><th className="pr-4 text-right">Book</th><th className="pr-4 text-right">p95 latency</th><th className="pr-4">Computed</th></tr>
+          <tr className="text-left text-slate-500"><th className="pr-4">Provider</th><th className="pr-4">Status</th><th className="pr-4 text-right">Score</th><th className="pr-4 text-right">Calls</th><th className="pr-4 text-right">Availability</th><th className="pr-4 text-right">Search</th><th className="pr-4 text-right">Book</th><th className="pr-4 text-right">p95 latency</th><th className="pr-4">Computed</th></tr>
         </thead>
         <tbody>
           {data.scores.map((p) => (
             <tr key={p.provider_id} className="border-t">
-              <td className="py-1.5 pr-4">{p.name} <span className="font-mono text-xs text-gray-500">{p.code}</span>{!p.is_enabled && <span className="text-xs text-gray-500"> (disabled)</span>}</td>
-              <td className="pr-4"><span className={`rounded px-1.5 py-0.5 text-xs ${TONE[p.status] ?? ""}`}>{p.status}</span></td>
+              <td className="py-1.5 pr-4">{p.name} <span className="font-mono text-xs text-slate-500">{p.code}</span>{!p.is_enabled && <span className="text-xs text-slate-500"> (disabled)</span>}</td>
+              <td className="pr-4"><span className={`rounded-lg px-1.5 py-0.5 text-xs ${TONE[p.status] ?? ""}`}>{p.status}</span></td>
               <td className="pr-4 text-right">{p.score ?? "—"}</td>
               <td className="pr-4 text-right">{p.calls}</td>
               <td className="pr-4 text-right">{pct(p.success_rate)}</td>
-              <td className="pr-4 text-right">{pct(p.search_success)} <span className="text-gray-400">({p.search_calls})</span></td>
-              <td className="pr-4 text-right">{pct(p.book_success)} <span className="text-gray-400">({p.book_calls})</span></td>
+              <td className="pr-4 text-right">{pct(p.search_success)} <span className="text-slate-400">({p.search_calls})</span></td>
+              <td className="pr-4 text-right">{pct(p.book_success)} <span className="text-slate-400">({p.book_calls})</span></td>
               <td className="pr-4 text-right">{p.p95_latency_ms === null ? "—" : `${p.p95_latency_ms} ms`}</td>
-              <td className="pr-4 text-gray-500">{p.computed_at ? when(p.computed_at) : "never"}</td>
+              <td className="pr-4 text-slate-500">{p.computed_at ? when(p.computed_at) : "never"}</td>
             </tr>
           ))}
         </tbody>
@@ -74,7 +74,7 @@ async function Performance() {
           <Field label="Pause below availability"><input name="pause_below" type="number" step="0.01" min={0} max={1} defaultValue={s.pause_below} className={inputClass} /></Field>
           <Field label="Degraded below availability"><input name="degraded_below" type="number" step="0.01" min={0} max={1} defaultValue={s.degraded_below} className={inputClass} /></Field>
           <Field label="Latency target (ms)"><input name="latency_target_ms" type="number" min={100} defaultValue={s.latency_target_ms} className={inputClass} /></Field>
-          <div className="col-span-3 flex items-center gap-3"><Submit>Save</Submit><span className="text-xs text-gray-500">Last changed {when(s.updated_at)}</span></div>
+          <div className="col-span-3 flex items-center gap-3"><Submit>Save</Submit><span className="text-xs text-slate-500">Last changed {when(s.updated_at)}</span></div>
         </ActionForm>
       </section>
     </>

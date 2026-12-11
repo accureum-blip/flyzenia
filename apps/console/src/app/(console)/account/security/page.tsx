@@ -10,7 +10,7 @@ export default function SecurityPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">Account security</h1>
-      <Suspense fallback={<p className="text-sm text-gray-400">Loading…</p>}><Factors /></Suspense>
+      <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}><Factors /></Suspense>
     </div>
   );
 }
@@ -30,8 +30,8 @@ async function Factors() {
         {required && <strong> {me.partner?.legal_name} requires it for the agent desk.</strong>}
       </p>
       {verified.length > 0 && aal?.currentLevel !== "aal2" && (
-        <p className="rounded border border-amber-300 bg-amber-50 p-3">
-          This session was not verified with a code. <Link href="/auth/mfa?next=/account/security" className="text-sky-700 underline">Enter a code now</Link>.
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+          This session was not verified with a code. <Link href="/auth/mfa?next=/account/security" className="font-medium text-indigo-600 hover:underline">Enter a code now</Link>.
         </p>
       )}
       {verified.map((f) => (

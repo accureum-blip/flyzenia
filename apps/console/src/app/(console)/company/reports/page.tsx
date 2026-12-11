@@ -11,7 +11,7 @@ export default function MyReportsPage({ searchParams }: PageProps<"/company/repo
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold">Sales reports</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           Bookings ticketed in the period, within what you may report on: the whole company, or your branch or team.
         </p>
       </header>

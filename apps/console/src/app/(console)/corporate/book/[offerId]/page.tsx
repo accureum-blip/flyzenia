@@ -35,16 +35,16 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
   if (!o) {
     const code = (error as { code?: string } | undefined)?.code;
     if (code === "mfa_required" || code === "partner_inactive") return <DeskRefused error={error} />;
-    return <p className="text-sm">This offer has expired. <Link href="/corporate/book" className="text-sky-700 underline">Search again</Link>.</p>;
+    return <p className="text-sm">This offer has expired. <Link href="/corporate/book" className="font-medium text-indigo-600 hover:underline">Search again</Link>.</p>;
   }
   const employeeId = employeeParam ?? me.employee?.id;
   return (
     <div className="flex flex-col gap-6 text-sm">
       <h1 className="text-2xl font-semibold">Selected flights</h1>
-      <section className="flex max-w-4xl flex-col gap-3 rounded border p-4">
+      <section className="flex max-w-4xl flex-col gap-3 rounded-lg border p-4">
         {o.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
         <div className="flex justify-between">
-          <span className="text-gray-500">{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · offer held until {when(o.expires_at)} UTC</span>
+          <span className="text-slate-500">{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · offer held until {when(o.expires_at)} UTC</span>
           <span className="text-lg font-semibold">{money(o.price.total_amount, o.price.currency)}</span>
         </div>
         {o.price_changed && (
@@ -60,7 +60,7 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
       {employeeId ? (
         <Check offerId={offerId} employeeId={employeeId} total={o.price.total_amount} />
       ) : (
-        <p className="text-gray-600">Choose who is travelling.</p>
+        <p className="text-slate-600">Choose who is travelling.</p>
       )}
     </div>
   );
@@ -69,7 +69,7 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
 async function EmployeePicker({ offerId, selected }: { offerId: string; selected: string | undefined }) {
   const api = await serverApi();
   const { data } = await api.GET("/v1/corporate/employees");
-  if (!data?.length) return <p className="text-gray-500">No employees yet. <Link href="/corporate/employees" className="text-sky-700 underline">Add one</Link>.</p>;
+  if (!data?.length) return <p className="text-slate-500">No employees yet. <Link href="/corporate/employees" className="font-medium text-indigo-600 hover:underline">Add one</Link>.</p>;
   return (
     <form action={`/corporate/book/${offerId}`} className="flex items-end gap-2">
       <Field label="Traveller">
@@ -79,7 +79,7 @@ async function EmployeePicker({ offerId, selected }: { offerId: string; selected
           ))}
         </select>
       </Field>
-      <button className="rounded border px-3 py-1.5">Check policy</button>
+      <button className="rounded-lg border px-3 py-1.5">Check policy</button>
     </form>
   );
 }
@@ -94,7 +94,7 @@ async function Check({ offerId, employeeId, total }: { offerId: string; employee
   const centres = (setup?.cost_centres ?? []).filter((cc) => cc.status === "active");
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <section className={`rounded border p-4 ${c.in_policy ? "border-green-300 bg-green-50" : "border-amber-300 bg-amber-50"}`}>
+      <section className={`rounded-lg border p-4 ${c.in_policy ? "border-green-300 bg-green-50" : "border-amber-300 bg-amber-50"}`}>
         <h2 className="mb-2 font-semibold">{c.in_policy ? "Within travel policy" : "Outside travel policy"}</h2>
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
           <Row label="Traveller">{c.employee_name}</Row>
@@ -120,7 +120,7 @@ async function Check({ offerId, employeeId, total }: { offerId: string; employee
             <textarea name="reason" required={!c.in_policy} maxLength={500} rows={2} className={inputClass} />
           </Field>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-gray-600">Cost allocation (leave empty to charge the traveller&apos;s cost centre; split lines must total 100 %)</legend>
+            <legend className="mb-1 text-slate-600">Cost allocation (leave empty to charge the traveller&apos;s cost centre; split lines must total 100 %)</legend>
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex gap-2">
                 <select name={`a${i}_cost_centre_id`} defaultValue="" className={inputClass} aria-label={`Cost centre ${i + 1}`}>
@@ -134,7 +134,7 @@ async function Check({ offerId, employeeId, total }: { offerId: string; employee
           </fieldset>
           <div className="flex items-center gap-3">
             <Submit>{c.approval_required ? "Send for approval" : `Book for ${money(total, c.currency)}`}</Submit>
-            <span className="text-xs text-gray-500">If the airline&apos;s price changes, reload this page to see the new total.</span>
+            <span className="text-xs text-slate-500">If the airline&apos;s price changes, reload this page to see the new total.</span>
           </div>
         </ActionForm>
       </section>

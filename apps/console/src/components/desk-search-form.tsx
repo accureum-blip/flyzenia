@@ -55,12 +55,12 @@ export function DeskSearchForm({ defaults = {}, basePath = "/desk/search", oneTr
           <option value="economy">Economy</option><option value="premium_economy">Premium</option>
           <option value="business">Business</option><option value="first">First</option>
         </select>
-        <button className="rounded bg-slate-900 px-4 py-1.5 text-white">Search</button>
+        <button className="rounded-lg bg-slate-900 px-4 py-1.5 text-white">Search</button>
       </div>
     </form>
   );
 }
 
 export function DeskSearchFallback() {
-  return <div className="h-16 max-w-5xl animate-pulse rounded bg-slate-100" aria-label="Loading search form" />;
+  return <div className="h-16 max-w-5xl animate-pulse rounded-lg bg-slate-100" aria-label="Loading search form" />;
 }

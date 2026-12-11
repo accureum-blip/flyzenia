@@ -9,11 +9,11 @@ export default function NewPartnerPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">New partner</h1>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-slate-600">
         Creates the account. With “invite owner” ticked, review starts and the contact receives an invitation to
         complete onboarding (company profile and documents).
       </p>
-      <Suspense fallback={<p className="text-gray-400">Loading…</p>}>
+      <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
         <NewPartnerForm />
       </Suspense>
     </div>

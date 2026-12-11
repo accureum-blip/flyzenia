@@ -25,7 +25,7 @@ async function Report({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <div className="flex flex-col gap-4 text-sm">
       <BrandHeader brand={b} suffix={suffix} active="/brand/reports" />
-      <p className="max-w-3xl text-gray-600">Bookings ticketed on your storefront. Your margin is your markup plus fees.</p>
+      <p className="max-w-3xl text-slate-600">Bookings ticketed on your storefront. Your margin is your markup plus fees.</p>
       <RangeForm from={range.from ?? undefined} to={range.to ?? undefined}>
         {suffix && <input type="hidden" name="tenant" value={tenantId} />}
         <GroupPicker value={group} options={GROUPS} />

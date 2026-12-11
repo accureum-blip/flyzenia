@@ -11,7 +11,7 @@ export default function PlansPage() {
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold">Subscription plans</h1>
-        <p className="max-w-3xl text-sm text-gray-600">
+        <p className="max-w-3xl text-sm text-slate-600">
           A brand pays the monthly fee (prorated, nothing during a trial), a fee per ticketed booking beyond those included,
           and a share of ticketed sales. Terms are copied to a brand when it subscribes, so prices cannot change under it:
           to change prices, add a new plan and retire the old one.
@@ -30,11 +30,11 @@ async function Plans() {
   return (
     <>
       <table className="text-sm">
-        <thead><tr className="text-left text-gray-500"><th className="pr-4">Plan</th><th className="pr-4 text-right">Monthly</th><th className="pr-4 text-right">Included</th><th className="pr-4 text-right">Per booking</th><th className="pr-4 text-right">Of sales</th><th className="pr-4 text-right">Domains</th><th className="pr-4 text-right">Brands</th><th></th></tr></thead>
+        <thead><tr className="text-left text-slate-500"><th className="pr-4">Plan</th><th className="pr-4 text-right">Monthly</th><th className="pr-4 text-right">Included</th><th className="pr-4 text-right">Per booking</th><th className="pr-4 text-right">Of sales</th><th className="pr-4 text-right">Domains</th><th className="pr-4 text-right">Brands</th><th></th></tr></thead>
         <tbody>
           {plans.map((p) => (
-            <tr key={p.id} className={`border-t ${p.is_active ? "" : "text-gray-400"}`}>
-              <td className="py-1.5 pr-4"><strong>{p.name}</strong> <span className="font-mono text-xs">{p.code}</span>{p.description && <div className="text-xs text-gray-500">{p.description}</div>}</td>
+            <tr key={p.id} className={`border-t ${p.is_active ? "" : "text-slate-400"}`}>
+              <td className="py-1.5 pr-4"><strong>{p.name}</strong> <span className="font-mono text-xs">{p.code}</span>{p.description && <div className="text-xs text-slate-500">{p.description}</div>}</td>
               <td className="pr-4 text-right">{money(p.monthly_fee, p.currency)}</td>
               <td className="pr-4 text-right">{p.included_bookings}</td>
               <td className="pr-4 text-right">{money(p.booking_fee, p.currency)}</td>

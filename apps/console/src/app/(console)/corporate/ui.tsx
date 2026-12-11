@@ -13,7 +13,7 @@ export function ApprovalBadge({ status }: { status: string | null | undefined })
     : status === "pending" ? "bg-sky-100 text-sky-800"
     : status === "rejected" ? "bg-red-100 text-red-800" : "bg-gray-200 text-gray-700";
   const label = status === "not_required" ? "no approval needed" : status;
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tone}`}>{label}</span>;
+  return <span className={`rounded-lg px-2 py-0.5 text-xs font-medium ${tone}`}>{label}</span>;
 }
 
 export function Violations({ items }: { items: { code: string; message: string }[] }) {
@@ -32,11 +32,11 @@ export function NotCorporate({ error }: { error: unknown }) {
 }
 
 export function ApprovalTable({ rows, showTraveller = true }: { rows: Schemas["ApprovalSummary"][]; showTraveller?: boolean }) {
-  if (!rows.length) return <p className="text-sm text-gray-500">Nothing here.</p>;
+  if (!rows.length) return <p className="text-sm text-slate-500">Nothing here.</p>;
   return (
     <table className="text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-slate-500">
           <th className="pr-4">Trip</th><th className="pr-4">Approval</th><th className="pr-4">Booking</th>
           {showTraveller && <th className="pr-4">Traveller</th>}
           <th className="pr-4">Route</th><th className="pr-4">Departs</th><th className="pr-4">Policy</th>
@@ -46,15 +46,15 @@ export function ApprovalTable({ rows, showTraveller = true }: { rows: Schemas["A
       <tbody>
         {rows.map((a) => (
           <tr key={a.id} className="border-t align-top">
-            <td className="py-1.5 pr-4 font-mono"><Link href={`/corporate/trips/${a.booking_id}`} className="text-sky-700 underline">{a.booking_reference}</Link></td>
-            <td className="pr-4"><ApprovalBadge status={a.status} />{a.can_decide && <span className="ml-1 text-xs font-medium text-sky-700">your call</span>}</td>
+            <td className="py-1.5 pr-4 font-mono"><Link href={`/corporate/trips/${a.booking_id}`} className="font-medium text-indigo-600 hover:underline">{a.booking_reference}</Link></td>
+            <td className="pr-4"><ApprovalBadge status={a.status} />{a.can_decide && <span className="ml-1 text-xs font-medium text-indigo-600">your call</span>}</td>
             <td className="pr-4"><StatusBadge status={a.booking_status} /></td>
             {showTraveller && <td className="pr-4">{a.employee_name}{a.department_name ? ` · ${a.department_name}` : ""}</td>}
             <td className="pr-4">{a.route}</td>
             <td className="pr-4">{when(a.departure_at)}</td>
             <td className="pr-4">{a.in_policy ? "in policy" : <span className="text-amber-800">{a.violations.length} exception{a.violations.length === 1 ? "" : "s"}</span>}</td>
             <td className="pr-4 text-right">{money(a.total_amount, a.currency)}</td>
-            <td className="text-gray-500">{a.status === "pending" ? when(a.expires_at) : "—"}</td>
+            <td className="text-slate-500">{a.status === "pending" ? when(a.expires_at) : "—"}</td>
           </tr>
         ))}
       </tbody>

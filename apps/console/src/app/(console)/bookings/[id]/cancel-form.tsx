@@ -10,8 +10,8 @@ export function CancelForm({ bookingId, actionKey }: { bookingId: string; action
           className="flex items-center gap-2 text-sm">
       <input type="hidden" name="booking_id" value={bookingId} />
       <input type="hidden" name="action_key" value={actionKey} />
-      <input name="reason" placeholder="Reason" className="rounded border px-3 py-1.5" />
-      <button disabled={pending} className="rounded border border-red-300 px-3 py-1.5 text-red-700">Cancel booking</button>
+      <input name="reason" placeholder="Reason" className="rounded-lg border px-3 py-1.5" />
+      <button disabled={pending} className="rounded-lg border border-red-300 px-3 py-1.5 text-red-700">Cancel booking</button>
       {state.error && <span role="alert" className="text-red-600">{state.error}</span>}
     </form>
   );
