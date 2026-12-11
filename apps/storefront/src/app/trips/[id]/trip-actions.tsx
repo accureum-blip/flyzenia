@@ -14,7 +14,7 @@ export function RetryPayment({ bookingId, actionKey }: { bookingId: string; acti
         <option value="tok_visa">Test card — approved</option>
         <option value="tok_decline">Test card — declined</option>
       </select>
-      <button disabled={pending} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">
+      <button disabled={pending} className="rounded bg-brand px-4 py-2 text-white disabled:opacity-50">
         {pending ? "Paying…" : "Pay now"}
       </button>
       {state.error && <span role="alert" className="text-sm text-red-600">{state.error}</span>}
@@ -42,5 +42,5 @@ export function CancelTrip({ bookingId, actionKey, refundable }: { bookingId: st
 
 export function RefreshButton() {
   const router = useRouter();
-  return <button onClick={() => router.refresh()} className="text-sm text-sky-700 underline">Refresh status</button>;
+  return <button onClick={() => router.refresh()} className="text-sm text-brand underline">Refresh status</button>;
 }

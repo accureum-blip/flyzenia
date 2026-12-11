@@ -36,9 +36,17 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "partner_earnings_payable": ("credit", "Commission and agency markup owed to the partner"),
     # Phase 7: chargebacks
     "chargeback_losses": ("debit", "Card chargebacks lost to the payment provider"),
+    # Phase 8: white-label subscriptions (platform tenant's books)
+    "tenant_receivable": ("debit", "Subscription fees billed to a white-label brand, awaiting payment"),
+    "subscription_revenue": ("credit", "White-label subscription revenue"),
 }
 PARTNER_ACCOUNTS = frozenset({"partner_wallet", "partner_wallet_held", "partner_receivable", "partner_credit_held",
                               "partner_earnings_payable"})
+TENANT_ACCOUNTS = frozenset({"tenant_receivable"})
+
+
+def _owner_type(code: str) -> str:
+    return "partner" if code in PARTNER_ACCOUNTS else "tenant" if code in TENANT_ACCOUNTS else "platform"
 
 
 @dataclass(frozen=True)
@@ -59,9 +67,9 @@ def credit(account: str, amount: Decimal, owner_id: UUID | None = None) -> Line:
 async def _account_id(uow: UnitOfWork, tenant_id: UUID, code: str, currency: str,
                       owner_id: UUID | None = None) -> UUID:
     side, name = ACCOUNTS[code]
-    owner_type = "partner" if code in PARTNER_ACCOUNTS else "platform"
-    if (owner_type == "partner") != (owner_id is not None):
-        raise ValueError(f"account {code} needs {'an' if owner_type == 'partner' else 'no'} owner")
+    owner_type = _owner_type(code)
+    if (owner_type != "platform") != (owner_id is not None):
+        raise ValueError(f"account {code} needs {'no' if owner_type == 'platform' else 'an'} owner")
     params = {"t": tenant_id, "c": code, "cur": currency, "side": side, "name": name, "ot": owner_type,
               "oid": owner_id}
     row = (await uow.execute(
@@ -89,7 +97,7 @@ def _merge(lines: list[Line]) -> list[Line]:
 
 async def balance(uow: UnitOfWork, tenant_id: UUID, code: str, currency: str, owner_id: UUID | None = None) -> Decimal:
     """Debit-positive balance of one account (0 if it has never been used)."""
-    owner_type = "partner" if code in PARTNER_ACCOUNTS else "platform"
+    owner_type = _owner_type(code)
     return (await uow.execute(
         """select coalesce(sum(e.amount), 0) from public.ledger_accounts a
            join public.ledger_entries e on e.account_id = a.id

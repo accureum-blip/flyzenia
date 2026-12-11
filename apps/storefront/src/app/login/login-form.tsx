@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useActionState, useState } from "react";
 import { signIn, signUp, type AuthFormState } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ allowSignup }: { allowSignup: boolean }) {
   const next = useSearchParams().get("next") ?? "/";
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
@@ -26,13 +26,15 @@ export function LoginForm() {
              className="rounded border px-3 py-2" />
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
       {state.message && <p className="text-sm text-green-700">{state.message}</p>}
-      <button disabled={pending} className="rounded bg-sky-700 px-3 py-2 font-medium text-white disabled:opacity-50">
+      <button disabled={pending} className="rounded bg-brand px-3 py-2 font-medium text-white disabled:opacity-50">
         {pending ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
       </button>
-      <button type="button" className="text-sm text-sky-700 underline"
-              onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
-        {mode === "signin" ? "New here? Create an account" : "Have an account? Sign in"}
-      </button>
+      {allowSignup && (
+        <button type="button" className="text-sm text-brand underline"
+                onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
+          {mode === "signin" ? "New here? Create an account" : "Have an account? Sign in"}
+        </button>
+      )}
     </form>
   );
 }

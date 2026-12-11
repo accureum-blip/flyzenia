@@ -7,9 +7,9 @@
 insert into public.tenants (id, code, name, kind, status, default_currency)
 values ('00000000-0000-0000-0000-0000000000b1', 'demo-brand', 'Demo Travel Brand', 'white_label', 'active', 'EUR');
 
-insert into public.tenant_domains (tenant_id, domain, is_primary, verified_at) values
-  ('00000000-0000-0000-0000-000000000001', 'localhost',      true, now()),
-  ('00000000-0000-0000-0000-0000000000b1', 'demo.localhost', true, now());
+insert into public.tenant_domains (tenant_id, domain, is_primary, verified_at, status, kind) values
+  ('00000000-0000-0000-0000-000000000001', 'localhost',      true, now(), 'verified', 'platform'),
+  ('00000000-0000-0000-0000-0000000000b1', 'demo.localhost', true, now(), 'verified', 'platform');
 
 -- Helper to create a confirmed email/password user.
 create or replace function pg_temp.seed_user(p_id uuid, p_email text, p_name text, p_tenant_code text default null)
@@ -73,7 +73,9 @@ insert into public.fx_rates (base, quote, rate, source) values
   ('USD', 'GBP', 0.7900000000, 'dev-static'),
   ('GBP', 'USD', 1.2660000000, 'dev-static'),
   ('USD', 'INR', 84.0000000000, 'dev-static'),
-  ('INR', 'USD', 0.0119000000, 'dev-static');
+  ('INR', 'USD', 0.0119000000, 'dev-static'),
+  ('EUR', 'GBP', 0.8590000000, 'dev-static'),
+  ('GBP', 'EUR', 1.1640000000, 'dev-static');
 
 -- -----------------------------------------------------------------------------
 -- Phase 2: B2B partners (dev values)
@@ -331,3 +333,32 @@ insert into public.b2b_reseller_terms (relationship_id, parent_partner_id, child
   ('70000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000005',
    '30000000-0000-0000-0000-000000000006', 1, 5, true, 'GBP', 'Standard sub-agent terms',
    '10000000-0000-0000-0000-000000000016');
+
+
+-- -----------------------------------------------------------------------------
+-- Phase 8: white-label brand set-up, subscription plans
+-- -----------------------------------------------------------------------------
+update public.tenants set legal_name = 'Demo Travel Brand GmbH', contact_email = 'brandadmin@demo.local',
+                          activated_at = now()
+ where id = '00000000-0000-0000-0000-0000000000b1';
+insert into public.tenant_branding (tenant_id, display_name, tagline, primary_color, accent_color, font, hero_heading,
+                                    hero_text, footer_text, support_email, support_phone)
+values ('00000000-0000-0000-0000-0000000000b1', 'Demo Travel Brand', 'Fly further for less', '#0f766e', '#f97316',
+        'rounded', 'Where to next?', 'Compare fares from leading airlines and book in minutes.',
+        'Demo Travel Brand GmbH · Musterstraße 1 · Berlin', 'help@demo.local', '+49 30 1234567');
+insert into public.tenant_settings (tenant_id, currencies) values
+  ('00000000-0000-0000-0000-0000000000b1', array['EUR', 'GBP', 'USD']);
+update public.tenant_settings set currencies = array['USD', 'EUR', 'GBP']
+ where tenant_id = '00000000-0000-0000-0000-000000000001';
+
+insert into public.subscription_plans (id, code, name, description, currency, monthly_fee, included_bookings, booking_fee,
+                                       sales_percent, max_custom_domains) values
+  ('90000000-0000-0000-0000-000000000001', 'starter', 'Starter', 'For new brands: low monthly fee, pay per booking.',
+   'EUR', 199, 50, 1.50, 0, 2),
+  ('90000000-0000-0000-0000-000000000002', 'growth', 'Growth', 'For established brands: more bookings included.',
+   'EUR', 499, 500, 1.00, 0.50, 10);
+insert into public.tenant_subscriptions (tenant_id, plan_id, currency, monthly_fee, included_bookings, booking_fee,
+                                         sales_percent, max_custom_domains, starts_on)
+select '00000000-0000-0000-0000-0000000000b1', id, currency, monthly_fee, included_bookings, booking_fee, sales_percent,
+       max_custom_domains, (date_trunc('month', now()) - interval '2 months')::date
+from public.subscription_plans where code = 'starter';

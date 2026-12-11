@@ -5,6 +5,7 @@ Sales count bookings when they are ticketed (ticketed_at in the period), grouped
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from app.core.db import UnitOfWork
 from app.core.errors import Forbidden
@@ -17,6 +18,7 @@ SALES_KEYS = {
     "channel": ("f.channel", "f.channel"),
     "partner": ("coalesce(f.partner_id::text, 'direct')", "coalesce(f.partner_name, 'Direct (B2C / white-label)')"),
     "provider": ("f.provider_code", "f.provider_code"),
+    "route": ("coalesce(f.route, '?')", "coalesce(f.route, '?')"),
     "day": ("to_char(f.ticketed_at at time zone 'utc', 'YYYY-MM-DD')",
             "to_char(f.ticketed_at at time zone 'utc', 'YYYY-MM-DD')"),
     "month": ("to_char(f.ticketed_at at time zone 'utc', 'YYYY-MM')",
@@ -25,7 +27,8 @@ SALES_KEYS = {
 
 
 async def sales(uow: UnitOfWork, group_by: str, date_from: date, date_to: date,
-                channel: str | None = None) -> list[SalesRow]:
+                channel: str | None = None, tenant_id: UUID | None = None) -> list[SalesRow]:
+    """Platform-wide, or one tenant's (a white-label brand's own report)."""
     key, label = SALES_KEYS[group_by]
     async with uow.system():
         rows = await uow.execute(
@@ -38,9 +41,10 @@ async def sales(uow: UnitOfWork, group_by: str, date_from: date, date_to: date,
                    sum(f.markup_amount + f.fees_amount - f.discount_amount - f.commission_amount) as platform_margin
             from reporting.booking_facts f
             where {PERIOD} and (cast(:ch as text) is null or f.channel = :ch)
+              and (cast(:tenant as uuid) is null or f.tenant_id = :tenant)
             group by {key}, f.currency
             order by f.currency, sum(f.total_amount) desc
-            """, {"f": date_from, "t": date_to, "ch": channel})
+            """, {"f": date_from, "t": date_to, "ch": channel, "tenant": tenant_id})
         return [SalesRow(**{**r._mapping, "currency": r.currency.strip()}) for r in rows]
 
 

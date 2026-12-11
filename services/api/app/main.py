@@ -29,7 +29,9 @@ from app.modules.pricing.router import partner_router as pricing_partner_router
 from app.modules.providers.router import router as providers_router
 from app.modules.resellers.router import router as reseller_router
 from app.modules.search.router import router as search_router
-from app.modules.tenants.router import router as tenants_router
+from app.modules.whitelabel.router import admin_router as tenants_admin_router
+from app.modules.whitelabel.router import brand_router
+from app.modules.whitelabel.router import public_router as tenants_public_router
 
 
 @asynccontextmanager
@@ -61,17 +63,18 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Storefront-Host"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Storefront-Host",
+                       "X-Currency"],
         expose_headers=["X-Correlation-Id", "Idempotent-Replayed"],
     )
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
 
-    for router in (health_router, identity_router, tenants_router, search_router, bookings_router,
+    for router in (health_router, identity_router, tenants_public_router, search_router, bookings_router,
                    admin_router, admin_bookings_router, providers_router, partner_public_router, partners_admin_router,
                    partner_portal_router, agency_router, funds_partner_router, funds_admin_router,
                    pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
-                   finance_admin_router, finance_partner_router):
+                   finance_admin_router, finance_partner_router, brand_router, tenants_admin_router):
         app.include_router(router)
     return app
 

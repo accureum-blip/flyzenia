@@ -63,7 +63,7 @@ export function SearchForm({ defaults = {} }: { defaults?: SearchDefaults }) {
           <option value="business">Business</option>
           <option value="first">First</option>
         </select>
-        <button className="rounded bg-sky-700 px-4 py-2 font-medium text-white">Search</button>
+        <button className="rounded bg-brand-accent px-4 py-2 font-medium text-white">Search</button>
       </div>
     </form>
   );

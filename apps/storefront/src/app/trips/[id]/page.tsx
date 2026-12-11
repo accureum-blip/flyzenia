@@ -19,7 +19,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
   const api = await serverApi({ storefront: true });
   const { data: b, response } = await api.GET("/v1/bookings/{booking_id}", { params: { path: { booking_id: id } } });
   if (response.status === 401) redirect(`/login?next=/trips/${id}`);
-  if (!b) return <p>Booking not found. <Link href="/trips" className="text-sky-700 underline">My trips</Link></p>;
+  if (!b) return <p>Booking not found. <Link href="/trips" className="text-brand underline">My trips</Link></p>;
 
   const lastPayment = b.payments.at(-1);
   return (

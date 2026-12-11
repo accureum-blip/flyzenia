@@ -198,6 +198,35 @@ existing partners on the partner page. Links follow the same rules: same currenc
   **Download CSV** links (`/export/v1/...`). Cells that could run as spreadsheet formulas are neutralised.
 - Try it: `finance@flyzenia.local` (staff), `finance@skyline.local` / `owner@skyline.local` (partner).
 
+### White-label brands (Phase 8)
+
+- **Onboarding** (staff, **White-label brands**, `b2b@flyzenia.local`). Create a brand with its code, plan and
+  first admin. The brand gets the platform subdomain `<code>.localhost`, and its admin is emailed an invitation.
+  The brand starts *pending*. **Activate storefront** is refused until the go-live checklist is complete.
+  **Take storefront offline** takes it offline straight away.
+- **My brand** (brand admins, `brandadmin@demo.local`).
+  - Theme: name, colours, font, logo, hero, footer and support details.
+  - Settings: currencies, products, customer sign-up.
+  - Custom domains, markup and service fees, users (`tenant_admin` / `tenant_staff`), bookings, sales reports and
+    subscription bills.
+- **Storefront.** Open <http://demo.localhost:3000>. Each request is themed from its host. Shoppers pick a
+  currency when the brand sells in more than one. Unknown or suspended hosts show "storefront unavailable".
+- **Custom domains.**
+  - The brand points a CNAME at `EDGE_HOSTNAME` and publishes the TXT record
+    `_flyzenia-verify.<domain>`. A job re-checks pending domains every 5 minutes, and **Check now** checks
+    straight away.
+  - Locally, `DOMAIN_VERIFICATION=mock` accepts names under `.test` and `.localhost`.
+  - At the edge, `infra/Caddyfile.example` issues TLS on demand, only for domains that
+    `/v1/edge/tls-allowed` approves.
+- **Subscription billing.**
+  - Plans (**Subscription plans**; seeded *Starter* and *Growth*) set a monthly fee, included bookings, a fee per
+    extra booking, a percentage of sales and a custom-domain limit.
+  - Brands are billed on the 1st for the previous month (`SUB-nnnnnn`). The fee is prorated, and trial days are
+    free.
+  - Finance runs bills and records payments under **Brand subscription bills**. Ledger:
+    Dr `tenant_receivable` / Cr `subscription_revenue`.
+  - The brand's own markup goes to the brand's books, not the platform's.
+
 ### Development supplier and payments
 
 Flights come from a deterministic **mock supplier** (any 3-letter codes; fictional carriers) and payments
@@ -237,4 +266,6 @@ pnpm -r typecheck && pnpm -r lint
 2. Add GitHub Environment secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`;
    run the *Database migrations* workflow.
 3. Deploy `services/api` (Docker image) and the two Next.js apps (`output: standalone`) to the chosen cloud.
-   API env: `DATABASE_URL`, `REDIS_URL`, `SUPABASE_URL`, `ENVIRONMENT`, `REQUIRE_MFA_FOR_STAFF=true`.
+   API env: `DATABASE_URL`, `REDIS_URL`, `SUPABASE_URL`, `ENVIRONMENT`, `REQUIRE_MFA_FOR_STAFF=true`,
+   `WHITE_LABEL_BASE_DOMAIN`, `EDGE_HOSTNAME`, `DOMAIN_VERIFICATION=dns`, `STOREFRONT_URL`. Put an edge proxy
+   with on-demand TLS in front of the storefront (see `infra/Caddyfile.example`).

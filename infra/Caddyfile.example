@@ -1,0 +1,19 @@
+# Edge for white-label storefronts (Phase 8). Caddy issues TLS certificates on demand, but only for hosts the
+# API approves: /v1/edge/tls-allowed answers 200 only for verified domains of live brands, so nobody can make the
+# edge request certificates for arbitrary names.
+#
+# Brands point their custom domain (a CNAME) at EDGE_HOSTNAME and publish the TXT record shown in the console.
+
+{
+	on_demand_tls {
+		ask http://api:8000/v1/edge/tls-allowed
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	# The storefront resolves the brand from the Host header.
+	reverse_proxy storefront:3000
+}

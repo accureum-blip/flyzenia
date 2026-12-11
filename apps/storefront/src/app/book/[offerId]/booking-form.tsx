@@ -72,7 +72,7 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
       </fieldset>
 
       {state.error && <p role="alert" className="text-red-600">{state.error}</p>}
-      <button disabled={pending} className="self-end rounded bg-sky-700 px-6 py-3 font-medium text-white disabled:opacity-50">
+      <button disabled={pending} className="self-end rounded bg-brand px-6 py-3 font-medium text-white disabled:opacity-50">
         {pending ? "Booking…" : state.newTotal ? `Accept ${fmt(expected)} and pay` : `Pay ${fmt(expected)}`}
       </button>
     </form>

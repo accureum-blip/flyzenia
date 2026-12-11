@@ -25,7 +25,7 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
     return (
       <div className="rounded-xl border bg-white p-6">
         <p>This fare is no longer available.</p>
-        <Link href="/" className="text-sky-700 underline">Search again</Link>
+        <Link href="/" className="text-brand underline">Search again</Link>
       </div>
     );
   }

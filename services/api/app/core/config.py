@@ -37,6 +37,14 @@ class Settings(BaseSettings):
 
     # Where invitation links point (the console app).
     console_url: str = "http://localhost:3001"
+    # White-label (Phase 8). Each brand gets <code>.<white_label_base_domain>; custom domains point a CNAME at
+    # edge_hostname and prove ownership with a TXT record. "mock" verification (local/test) treats domains under
+    # .localhost and .test as correctly configured and every other domain as missing its record.
+    white_label_base_domain: str = "localhost"
+    edge_hostname: str = "edge.flyzenia.local"
+    domain_verification: Literal["dns", "mock"] = "mock"
+    storefront_url: str = "http://localhost:3000"
+
     # Public partner applications per client IP per hour.
     partner_application_rate_limit: int = 5
 
@@ -70,6 +78,8 @@ class Settings(BaseSettings):
                 raise ValueError("PII_ENCRYPTION_KEY must be set outside local/test")
             if self.jobs_mode != "celery":
                 raise ValueError("JOBS_MODE must be 'celery' outside local/test")
+            if self.domain_verification != "dns":
+                raise ValueError("DOMAIN_VERIFICATION must be 'dns' outside local/test")
         return self
 
     @property

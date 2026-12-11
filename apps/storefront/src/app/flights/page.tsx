@@ -81,7 +81,7 @@ function OfferCard({ offer }: { offer: Schemas["OfferOut"] }) {
             {offer.fare.refundable ? "refundable" : "non-refundable"} · {offer.fare.checked_bags} bag
           </div>
         </div>
-        <Link href={`/book/${offer.id}`} className="rounded bg-sky-700 px-4 py-2 text-sm font-medium text-white">
+        <Link href={`/book/${offer.id}`} className="rounded bg-brand px-4 py-2 text-sm font-medium text-white">
           Select
         </Link>
       </div>

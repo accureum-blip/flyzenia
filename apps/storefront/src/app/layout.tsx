@@ -1,23 +1,39 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { brandCss, currentTenant } from "@/lib/tenant";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Flyzenia — Book flights",
-  description: "Search, compare and book travel.",
+  description: "Search, compare and book flights.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-slate-50">
+        <Suspense><BrandStyle /></Suspense>
         <SiteHeader />
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-8">{children}</main>
+        <Suspense><SiteFooter /></Suspense>
       </body>
     </html>
+  );
+}
+
+/** The brand's colours, font and page title (white-label theming, §4.5). */
+async function BrandStyle() {
+  const tenant = await currentTenant();
+  const b = tenant?.branding;
+  return (
+    <>
+      <title>{b ? `${b.display_name}${b.tagline ? ` — ${b.tagline}` : ""}` : "Storefront unavailable"}</title>
+      <style>{brandCss(tenant)}</style>
+    </>
   );
 }

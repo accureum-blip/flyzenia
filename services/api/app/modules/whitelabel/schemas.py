@@ -1,0 +1,279 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, ClassVar, Literal
+from uuid import UUID
+
+from pydantic import AfterValidator, BaseModel, Field, field_validator
+
+from app.core.money import CurrencyAmounts
+
+HEX = r"^#[0-9a-fA-F]{6}$"
+# Plain pattern (not EmailStr): brands and their staff may use any domain, including reserved test domains.
+EmailStr = Annotated[str, Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+                     AfterValidator(lambda v: v.strip().lower())]
+CURRENCY = r"^[A-Z]{3}$"
+Product = Literal["flights", "hotels"]
+Font = Literal["sans", "serif", "rounded"]
+TenantStatus = Literal["pending", "active", "suspended", "closed"]
+
+
+# ----------------------------------------------------------------- public --
+class PublicBranding(BaseModel):
+    display_name: str
+    tagline: str | None
+    logo_url: str | None
+    primary_color: str
+    accent_color: str
+    font: Font
+    hero_heading: str | None
+    hero_text: str | None
+    footer_text: str | None
+    support_email: str | None
+    support_phone: str | None
+    terms_url: str | None
+    privacy_url: str | None
+
+
+class PublicTenant(BaseModel):
+    """What a storefront needs to render a brand. No commercial or contact data beyond what customers see."""
+
+    id: UUID
+    code: str
+    name: str
+    kind: str
+    default_currency: str
+    default_locale: str
+    currencies: list[str]
+    products: list[str]
+    customer_signup: bool
+    branding: PublicBranding
+
+
+# --------------------------------------------------------------- branding --
+class BrandingIn(BaseModel):
+    display_name: str = Field(min_length=2, max_length=80)
+    tagline: str | None = Field(None, max_length=160)
+    primary_color: str = Field("#0369a1", pattern=HEX)
+    accent_color: str = Field("#f59e0b", pattern=HEX)
+    font: Font = "sans"
+    hero_heading: str | None = Field(None, max_length=120)
+    hero_text: str | None = Field(None, max_length=400)
+    footer_text: str | None = Field(None, max_length=400)
+    support_email: EmailStr | None = None
+    support_phone: str | None = Field(None, max_length=40)
+    terms_url: str | None = Field(None, max_length=300, pattern=r"^https?://\S+$")
+    privacy_url: str | None = Field(None, max_length=300, pattern=r"^https?://\S+$")
+
+    @field_validator("primary_color", "accent_color")
+    @classmethod
+    def _lower(cls, v: str) -> str:
+        return v.lower()
+
+
+class SettingsIn(BaseModel):
+    default_currency: str = Field(pattern=CURRENCY)
+    currencies: list[str] = Field(min_length=1, max_length=10, description="Selling currencies, default included")
+    products: list[Product] = Field(min_length=1)
+    customer_signup: bool = True
+
+    @field_validator("currencies")
+    @classmethod
+    def _currencies(cls, v: list[str]) -> list[str]:
+        out = list(dict.fromkeys(c.strip().upper() for c in v))
+        if any(len(c) != 3 or not c.isalpha() for c in out):
+            raise ValueError("currencies are 3-letter ISO codes")
+        return out
+
+
+class BrandSettings(BaseModel):
+    default_currency: str
+    currencies: list[str]
+    products: list[str]
+    customer_signup: bool
+
+
+# ---------------------------------------------------------------- domains --
+class DomainIn(BaseModel):
+    domain: str = Field(min_length=4, max_length=253)
+
+
+class DnsRecord(BaseModel):
+    type: Literal["CNAME", "TXT"]
+    name: str
+    value: str
+
+
+class DomainOut(BaseModel):
+    id: UUID
+    domain: str
+    kind: Literal["platform", "custom"]
+    status: Literal["pending", "verified", "failed"]
+    is_primary: bool
+    verified_at: datetime | None
+    last_checked_at: datetime | None
+    check_attempts: int
+    last_error: str | None
+    created_at: datetime
+    dns_records: list[DnsRecord] = Field(description="What the brand must publish (custom domains)")
+
+
+# ---------------------------------------------------------------- users --
+class BrandUserInvite(BaseModel):
+    email: EmailStr
+    full_name: str = Field(min_length=2, max_length=120)
+    role_code: Literal["tenant_admin", "tenant_staff"]
+
+
+class BrandUser(BaseModel):
+    user_id: UUID
+    email: str
+    full_name: str | None
+    roles: list[str]
+    status: Literal["invited", "active", "suspended"]
+    last_sign_in_at: datetime | None
+
+
+# ------------------------------------------------------------ subscription --
+class PlanIn(BaseModel):
+    code: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,39}$")
+    name: str = Field(min_length=2, max_length=80)
+    description: str | None = Field(None, max_length=500)
+    currency: str = Field(pattern=CURRENCY)
+    monthly_fee: Decimal = Field(ge=0, le=100000, decimal_places=2)
+    included_bookings: int = Field(0, ge=0, le=1000000)
+    booking_fee: Decimal = Field(Decimal(0), ge=0, le=1000, decimal_places=2)
+    sales_percent: Decimal = Field(Decimal(0), ge=0, le=20, decimal_places=2)
+    max_custom_domains: int = Field(3, ge=0, le=50)
+
+
+class PlanUpdate(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=80)
+    description: str | None = Field(None, max_length=500)
+    is_active: bool | None = None
+
+
+class PlanOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("monthly_fee", "booking_fee")
+    id: UUID
+    code: str
+    name: str
+    description: str | None
+    currency: str
+    monthly_fee: Decimal
+    included_bookings: int
+    booking_fee: Decimal
+    sales_percent: Decimal
+    max_custom_domains: int
+    is_active: bool
+    subscribers: int
+
+
+class SubscriptionOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("monthly_fee", "booking_fee")
+    id: UUID
+    plan_code: str
+    plan_name: str
+    currency: str
+    monthly_fee: Decimal
+    included_bookings: int
+    booking_fee: Decimal
+    sales_percent: Decimal
+    max_custom_domains: int
+    starts_on: date
+    trial_ends_on: date | None
+    ends_on: date | None
+    in_trial: bool
+
+
+class SubscriptionChange(BaseModel):
+    plan_code: str = Field(min_length=2, max_length=40)
+    trial_days: int = Field(0, ge=0, le=90, description="Free days from today")
+
+
+class BillOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("subscription_fee", "booking_fees", "sales_volume", "sales_fees",
+                                               "total")
+    id: UUID
+    bill_number: str
+    tenant_id: UUID
+    tenant_name: str
+    period_from: date
+    period_to: date
+    issue_date: date
+    due_date: date
+    currency: str
+    subscription_fee: Decimal
+    bookings: int
+    billable_bookings: int
+    booking_fees: Decimal
+    sales_volume: Decimal
+    sales_fees: Decimal
+    total: Decimal
+    details: dict
+    status: Literal["open", "paid", "overdue"]
+    paid_at: datetime | None
+    paid_reference: str | None
+
+
+class BillRunIn(BaseModel):
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="YYYY-MM; must have ended")
+    tenant_id: UUID | None = None
+
+
+class BillPaid(BaseModel):
+    reference: str = Field(min_length=2, max_length=100)
+
+
+# ---------------------------------------------------------------- tenants --
+class TenantCreate(BaseModel):
+    code: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,30}$", description="Also the platform subdomain")
+    name: str = Field(min_length=2, max_length=80)
+    legal_name: str = Field(min_length=2, max_length=200)
+    contact_email: EmailStr
+    default_currency: str = Field(pattern=CURRENCY)
+    plan_code: str = Field(min_length=2, max_length=40)
+    trial_days: int = Field(30, ge=0, le=90)
+    admin_email: EmailStr
+    admin_name: str = Field(min_length=2, max_length=120)
+
+
+class TenantUpdate(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=80)
+    legal_name: str | None = Field(None, min_length=2, max_length=200)
+    contact_email: EmailStr | None = None
+
+
+class StatusChange(BaseModel):
+    reason: str | None = Field(None, max_length=500)
+
+
+class TenantSummary(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    kind: str
+    status: TenantStatus
+    default_currency: str
+    primary_domain: str | None
+    plan_name: str | None
+    bookings_30d: int
+    created_at: datetime
+
+
+class TenantDetail(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    kind: str
+    status: TenantStatus
+    status_reason: str | None
+    legal_name: str | None
+    contact_email: str | None
+    activated_at: datetime | None
+    created_at: datetime
+    branding: PublicBranding
+    settings: BrandSettings
+    domains: list[DomainOut]
+    subscription: SubscriptionOut | None
+    storefront_url: str | None
+    go_live_blockers: list[str] = Field(description="Why the brand cannot be activated yet")

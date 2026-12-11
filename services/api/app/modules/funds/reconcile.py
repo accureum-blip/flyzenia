@@ -23,6 +23,7 @@ from app.modules.funds.earnings import payable
 from app.modules.ledger.service import balance
 
 log = get_logger(__name__)
+PLATFORM_TENANT = UUID("00000000-0000-0000-0000-000000000001")
 
 
 async def _open_holds(uow: UnitOfWork, partner_id: UUID, method: str) -> Decimal:
@@ -62,6 +63,18 @@ async def run_checks(uow: UnitOfWork) -> tuple[int, list[dict[str, Any]]]:
             expect("credit holds vs payments", p.id, p.credit_held or ZERO, await _open_holds(uow, p.id, "credit"))
             expect("earnings payable", p.id, await payable(uow, p.id),
                    -await balance(uow, t, "partner_earnings_payable", cur, p.id))
+        # White-label subscription bills: each brand's receivable equals its open bills (Phase 8).
+        owed = (await uow.execute(
+            """select x.tenant_id, x.currency, coalesce(sum(b.total), 0) as open_total
+               from (select owner_id as tenant_id, currency from public.ledger_accounts
+                      where code = 'tenant_receivable' and owner_type = 'tenant'
+                     union select tenant_id, currency from public.tenant_bills where status = 'open') x
+               left join public.tenant_bills b on b.tenant_id = x.tenant_id and b.currency = x.currency
+                                              and b.status = 'open'
+               group by x.tenant_id, x.currency""")).all()
+        for o in owed:
+            expect("brand subscription receivable", o.tenant_id, o.open_total,
+                   await balance(uow, PLATFORM_TENANT, "tenant_receivable", o.currency.strip(), o.tenant_id))
         trial = (await uow.execute(
             "select currency, sum(amount) as total from public.ledger_entries group by currency")).all()
         for row in trial:

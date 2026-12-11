@@ -161,7 +161,7 @@ class DisputeOut(CurrencyAmounts, BaseModel):
 
 
 # ------------------------------------------------------------------- reports --
-SalesGroup = Literal["channel", "partner", "provider", "day", "month"]
+SalesGroup = Literal["channel", "partner", "provider", "route", "day", "month"]
 PartnerSalesGroup = Literal["agent", "branch", "customer", "day", "month"]
 
 

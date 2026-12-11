@@ -5,6 +5,7 @@ import asyncio
 import json
 import smtplib
 from email.message import EmailMessage
+from email.utils import formataddr, parseaddr
 from typing import Any
 from uuid import UUID
 
@@ -19,15 +20,15 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "booking_confirmed": ("Booking {reference} confirmed",
                           "Hi {name},\n\nYour booking {reference} ({route}) is confirmed. "
                           "Airline reference: {supplier_reference}.\n"
-                          "Total paid: {total} {currency}.\n\nTickets follow shortly."),
+                          "Total paid: {total} {currency}.\n\nTickets follow shortly.\n\n{brand}"),
     "booking_ticketed": ("Your e-tickets for {reference}",
                          "Hi {name},\n\nYour tickets for {reference} ({route}) are issued:\n"
-                         "{tickets}\n\nSafe travels!"),
+                         "{tickets}\n\nSafe travels!\n\n{brand}"),
     "booking_failed": ("We could not complete booking {reference}",
                        "Hi {name},\n\nThe airline could not confirm booking {reference}. "
-                       "Your card was not charged.\n\nReason: {reason}"),
+                       "Your card was not charged.\n\nReason: {reason}\n\n{brand}"),
     "booking_cancelled": ("Booking {reference} cancelled",
-                          "Hi {name},\n\nBooking {reference} is cancelled. Refund: {refund} {currency}."),
+                          "Hi {name},\n\nBooking {reference} is cancelled. Refund: {refund} {currency}.\n\n{brand}"),
     "partner_application_received": ("We received your partner application",
                                      "Hi {name},\n\nThank you for applying to partner with Flyzenia as {legal_name}. "
                                      "Our team will review your application and contact you shortly."),
@@ -60,6 +61,13 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "approval_decided": ("Trip {reference} {decision}",
                          "Hello,\n\nThe trip {reference} for {traveller} ({route}) was {decision}.\n"
                          "Note: {note}\n\n{next}"),
+    "tenant_invitation": ("You're invited to manage {brand}",
+                          "Hi {name},\n\nYou have been invited to manage the {brand} travel storefront as {role}.\n\n"
+                          "Set your password and sign in: {link}\n\nThis link can be used once."),
+    "tenant_bill_issued": ("Subscription bill {bill_number}: {total} {currency} due {due_date}",
+                           "Hello {name},\n\nYour white-label subscription bill {bill_number} for {period} is ready "
+                           "in the console under Billing.\n\nTotal: {total} {currency}\nDue: {due_date}\n\n"
+                           "Thank you."),
     "invoice_issued": ("Invoice {invoice_number}: {total} {currency} due {due_date}",
                        "Hello,\n\nInvoice {invoice_number} for your credit account activity from {period} is "
                        "ready in the console under Invoices & statements.\n\nTotal: {total} {currency}\n"
@@ -81,10 +89,17 @@ async def queue_email(uow: UnitOfWork, *, tenant_id: UUID, template: str, recipi
         enqueue(uow, "notifications.deliver", notification_id=str(row.id))
 
 
-def _send_smtp(recipient: str, subject: str, body: str) -> None:
+def _send_smtp(recipient: str, subject: str, body: str, sender_name: str | None = None,
+               reply_to: str | None = None) -> None:
     s = runtime().settings
     msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = s.mail_from, recipient, subject
+    sender = s.mail_from
+    if sender_name:
+        # White-label brands send under their own name from the platform's address (SPF/DKIM stay valid).
+        sender = formataddr((sender_name, parseaddr(s.mail_from)[1]))
+    msg["From"], msg["To"], msg["Subject"] = sender, recipient, subject
+    if reply_to:
+        msg["Reply-To"] = reply_to
     msg.set_content(body)
     with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
         smtp.send_message(msg)
@@ -95,15 +110,23 @@ async def deliver(notification_id: str) -> None:
     rt = runtime()
     async with rt.db.unit_of_work(None) as uow:
         n = (await uow.execute(
-            "select id, template, recipient, payload from public.notifications_outbox "
-            "where id = :id and status = 'pending' for update skip locked", {"id": notification_id})).first()
+            """select o.id, o.template, o.recipient, o.payload, t.kind::text as tenant_kind, b.display_name,
+                      b.support_email::text as support_email
+               from public.notifications_outbox o
+               left join public.tenants t on t.id = o.tenant_id
+               left join public.tenant_branding b on b.tenant_id = o.tenant_id
+               where o.id = :id and o.status = 'pending' for update of o skip locked""",
+            {"id": notification_id})).first()
         if n is None:
             return
         subject_t, body_t = TEMPLATES[n.template]
+        white_label = n.tenant_kind == "white_label" and bool(n.display_name)
+        payload = {"brand": n.display_name if white_label else "The Flyzenia team", **n.payload}
         try:
             if rt.settings.smtp_enabled:
-                await asyncio.to_thread(_send_smtp, n.recipient, subject_t.format(**n.payload),
-                                        body_t.format(**n.payload))
+                await asyncio.to_thread(_send_smtp, n.recipient, subject_t.format(**payload), body_t.format(**payload),
+                                        n.display_name if white_label else None,
+                                        n.support_email if white_label else None)
             await uow.execute("update public.notifications_outbox set status = 'sent', sent_at = now(), "
                               "attempts = attempts + 1 where id = :id", {"id": n.id})
         except Exception as exc:

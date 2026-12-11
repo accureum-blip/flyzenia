@@ -1,0 +1,342 @@
+"""White-label API (blueprint §4.5, P7 'white-label'): public resolve, brand set-up, staff onboarding and billing.
+
+Brand routes (`/v1/tenants/{tenant_id}/...`) serve the brand's own administrators (permissions at that tenant's
+scope) and platform staff (`tenants.read` / `tenants.manage`), so both use the same screens.
+"""
+
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, File, Header, Query, Request, UploadFile
+from fastapi.responses import JSONResponse, Response
+
+from app.core.auth import CurrentPrincipal
+from app.core.csvout import Format, csv_response
+from app.core.db import UnitOfWork, Uow
+from app.core.errors import Unprocessable
+from app.core.idempotency import run_idempotent
+from app.core.permissions import require_permission
+from app.modules.finance import reports
+from app.modules.finance.schemas import SalesRow
+from app.modules.pricing import profiles
+from app.modules.pricing.schemas import RuleIn, RuleOut
+from app.modules.whitelabel import billing, brands, domains, tenants, users
+from app.modules.whitelabel.schemas import (
+    BillOut,
+    BillPaid,
+    BillRunIn,
+    BrandingIn,
+    BrandSettings,
+    BrandUser,
+    BrandUserInvite,
+    DomainIn,
+    DomainOut,
+    PlanIn,
+    PlanOut,
+    PlanUpdate,
+    PublicBranding,
+    PublicTenant,
+    SettingsIn,
+    StatusChange,
+    SubscriptionChange,
+    SubscriptionOut,
+    TenantCreate,
+    TenantDetail,
+    TenantSummary,
+    TenantUpdate,
+)
+
+public_router = APIRouter(prefix="/v1", tags=["tenants"])
+brand_router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["brand"])
+admin_router = APIRouter(prefix="/v1/admin", tags=["tenants"])
+IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=255)]
+
+
+class BrandRuleIn(RuleIn):
+    kind: Literal["markup", "service_fee"]
+
+
+# =================================================================== public ==
+@public_router.get("/tenants/resolve", response_model=PublicTenant,
+                   summary="Resolve a storefront host to its brand, theme and settings (public)")
+async def resolve_tenant(uow: Uow, host: str = Query(min_length=1, max_length=253)) -> PublicTenant:
+    return await brands.resolve(uow, host)
+
+
+@public_router.get("/edge/tls-allowed", summary="Edge on-demand TLS check: 200 only for live verified domains",
+                   responses={404: {"description": "Do not issue a certificate"}})
+async def tls_allowed(uow: Uow, domain: str = Query(min_length=1, max_length=253)) -> Response:
+    if await domains.tls_allowed(uow, domain):
+        return Response(status_code=200)
+    return Response(status_code=404)
+
+
+# ==================================================================== brand ==
+async def _custom_domain_limit(uow: UnitOfWork, tenant_id: UUID) -> int | None:
+    sub = await billing.current_subscription(uow, tenant_id)
+    if sub is None:
+        async with uow.system():
+            kind = (await uow.execute("select kind::text from public.tenants where id = :t", {"t": tenant_id})).scalar()
+        return None if kind == "platform" else 0
+    return sub.max_custom_domains
+
+
+@brand_router.get("", response_model=TenantDetail, summary="Brand overview: theme, settings, domains, plan")
+async def get_brand(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> TenantDetail:
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
+    return await brands.detail(uow, tenant_id)
+
+
+@brand_router.put("/branding", response_model=PublicBranding, summary="Update the storefront theme and content")
+async def put_branding(tenant_id: UUID, body: BrandingIn, principal: CurrentPrincipal, uow: Uow) -> PublicBranding:
+    await brands.require_brand(uow, tenant_id)
+    return await brands.update_branding(uow, tenant_id, body)
+
+
+@brand_router.post("/branding/logo", response_model=PublicBranding,
+                   summary="Upload the logo (PNG, JPEG or WebP, up to 1 MB)")
+async def upload_logo(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
+                      file: Annotated[UploadFile, File()]) -> PublicBranding:
+    await brands.require_brand(uow, tenant_id)
+    return await brands.set_logo(uow, tenant_id, await file.read(brands.MAX_LOGO_BYTES + 1))
+
+
+@brand_router.delete("/branding/logo", response_model=PublicBranding, summary="Remove the logo")
+async def delete_logo(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> PublicBranding:
+    await brands.require_brand(uow, tenant_id)
+    return await brands.remove_logo(uow, tenant_id)
+
+
+@brand_router.put("/settings", response_model=BrandSettings, summary="Currencies, products and customer sign-up")
+async def put_settings(tenant_id: UUID, body: SettingsIn, principal: CurrentPrincipal, uow: Uow) -> BrandSettings:
+    await brands.require_brand(uow, tenant_id)
+    return await brands.update_settings(uow, tenant_id, body)
+
+
+@brand_router.get("/domains", response_model=list[DomainOut], summary="Storefront domains and the DNS records needed")
+async def list_domains(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[DomainOut]:
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
+    return await domains.list_domains(uow, tenant_id)
+
+
+@brand_router.post("/domains", status_code=201, response_model=DomainOut, summary="Add a custom domain")
+async def add_domain(tenant_id: UUID, body: DomainIn, principal: CurrentPrincipal, uow: Uow) -> DomainOut:
+    await brands.require_brand(uow, tenant_id)
+    return await domains.add_domain(uow, tenant_id, body.domain, max_custom=await _custom_domain_limit(uow, tenant_id))
+
+
+@brand_router.post("/domains/{domain_id}/verify", response_model=DomainOut, summary="Check the DNS record now")
+async def verify_domain(tenant_id: UUID, domain_id: UUID, principal: CurrentPrincipal, uow: Uow) -> DomainOut:
+    await brands.require_brand(uow, tenant_id)
+    return await domains.verify_now(uow, tenant_id, domain_id)
+
+
+@brand_router.post("/domains/{domain_id}/primary", response_model=list[DomainOut],
+                   summary="Use this verified domain in links and emails")
+async def primary_domain(tenant_id: UUID, domain_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[DomainOut]:
+    await brands.require_brand(uow, tenant_id)
+    return await domains.make_primary(uow, tenant_id, domain_id)
+
+
+@brand_router.delete("/domains/{domain_id}", response_model=list[DomainOut], summary="Remove a custom domain")
+async def remove_domain(tenant_id: UUID, domain_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[DomainOut]:
+    await brands.require_brand(uow, tenant_id)
+    return await domains.remove_domain(uow, tenant_id, domain_id)
+
+
+async def _brand_rules(uow: UnitOfWork, tenant_id: UUID) -> list[RuleOut]:
+    async with uow.system():
+        rows = (await uow.execute(
+            f"""select {profiles.RULE_COLUMNS} from public.pricing_rules r
+                left join public.user_profiles u on u.id = r.created_by
+                where r.tenant_id = :t and r.sales_channel = 'white_label' and r.partner_id is null
+                  and r.pricing_profile_id is null
+                order by (r.effective_to is null or r.effective_to > now()) desc, r.kind, r.priority,
+                         r.effective_from desc""", {"t": tenant_id})).all()
+    return [profiles._rule(r) for r in rows]
+
+
+@brand_router.get("/pricing-rules", response_model=list[RuleOut], summary="The brand's markup and service fees")
+async def list_rules(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[RuleOut]:
+    await brands.require_brand(uow, tenant_id, "pricing.read", staff_permission="pricing.read")
+    return await _brand_rules(uow, tenant_id)
+
+
+@brand_router.post("/pricing-rules", status_code=201, response_model=list[RuleOut],
+                   summary="Add a markup or service fee (in the brand's default currency)")
+async def add_rule(tenant_id: UUID, body: BrandRuleIn, principal: CurrentPrincipal, uow: Uow) -> list[RuleOut]:
+    tenant = await brands.require_brand(uow, tenant_id, "pricing.manage", staff_permission="pricing.manage")
+    if tenant.kind != "white_label":
+        raise Unprocessable("Platform pricing is managed under Pricing")
+    await profiles._insert_rule(uow, kind=body.kind, body=body, currency=tenant.default_currency.strip(),
+                                channel="white_label", tenant_id=tenant_id)
+    return await _brand_rules(uow, tenant_id)
+
+
+@brand_router.delete("/pricing-rules/{rule_id}", response_model=list[RuleOut],
+                     summary="Stop a rule from now on (bookings keep their price)")
+async def end_rule(tenant_id: UUID, rule_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[RuleOut]:
+    await brands.require_brand(uow, tenant_id, "pricing.manage", staff_permission="pricing.manage")
+    await profiles.end_rule(uow, rule_id, tenant_id=tenant_id)
+    return await _brand_rules(uow, tenant_id)
+
+
+@brand_router.get("/users", response_model=list[BrandUser], summary="Brand administrators and staff")
+async def list_users(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[BrandUser]:
+    await brands.require_brand(uow, tenant_id, "users.read", staff_permission="tenants.read")
+    return await users.list_users(uow, tenant_id)
+
+
+@brand_router.post("/users", status_code=201, response_model=BrandUser, summary="Invite a brand user")
+async def invite_user(tenant_id: UUID, body: BrandUserInvite, request: Request, principal: CurrentPrincipal,
+                      uow: Uow, idempotency_key: IdempotencyKey) -> JSONResponse:
+    await brands.require_brand(uow, tenant_id, "users.manage")
+    as_staff = await uow.has_permission("tenants.manage", "platform", None)
+
+    async def handler() -> tuple[int, BrandUser]:
+        return 201, await users.invite(uow, tenant_id, body, as_staff=as_staff)
+
+    return await run_idempotent(uow, request, scope=f"POST /v1/tenants/{tenant_id}/users", payload=body,
+                                handler=handler)
+
+
+@brand_router.post("/users/{user_id}/suspend", response_model=BrandUser, summary="Suspend a brand user")
+async def suspend_user(tenant_id: UUID, user_id: UUID, principal: CurrentPrincipal, uow: Uow) -> BrandUser:
+    await brands.require_brand(uow, tenant_id, "users.manage")
+    as_staff = await uow.has_permission("tenants.manage", "platform", None)
+    return await users.set_status(uow, tenant_id, user_id, active=False, as_staff=as_staff)
+
+
+@brand_router.post("/users/{user_id}/reactivate", response_model=BrandUser, summary="Reactivate a brand user")
+async def reactivate_user(tenant_id: UUID, user_id: UUID, principal: CurrentPrincipal, uow: Uow) -> BrandUser:
+    await brands.require_brand(uow, tenant_id, "users.manage")
+    as_staff = await uow.has_permission("tenants.manage", "platform", None)
+    return await users.set_status(uow, tenant_id, user_id, active=True, as_staff=as_staff)
+
+
+def _period(date_from: date | None, date_to: date | None) -> tuple[date, date]:
+    date_to = date_to or datetime.now(UTC).date()
+    date_from = date_from or date_to.replace(day=1)
+    if date_from > date_to or date_to - date_from > timedelta(days=366):
+        raise Unprocessable("Choose a range of up to one year", extra={"code": "bad_range"})
+    return date_from, date_to
+
+
+@brand_router.get("/reports/sales", response_model=list[SalesRow], summary="The brand's sales (ticketed bookings)")
+async def brand_sales(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
+                      group_by: Literal["route", "day", "month"] = "day",
+                      date_from: date | None = Query(None, alias="from"),
+                      date_to: date | None = Query(None, alias="to"), format: Format = "json"):
+    await brands.require_brand(uow, tenant_id, "reports.read", staff_permission="reports.read")
+    rows = await reports.sales(uow, group_by, *_period(date_from, date_to), tenant_id=tenant_id)
+    return csv_response(rows, f"brand-sales-by-{group_by}.csv", SalesRow) if format == "csv" else rows
+
+
+@brand_router.get("/subscription", response_model=list[SubscriptionOut],
+                  summary="Current and past subscriptions, newest first")
+async def brand_subscriptions(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[SubscriptionOut]:
+    await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
+    return await billing.subscriptions(uow, tenant_id)
+
+
+@brand_router.get("/bills", response_model=list[BillOut], summary="Subscription bills from the platform")
+async def brand_bills(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow, format: Format = "json"):
+    await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
+    rows = await billing.bills(uow, tenant_id=tenant_id)
+    return csv_response(rows, "subscription-bills.csv", BillOut) if format == "csv" else rows
+
+
+@brand_router.get("/bills/{bill_id}", response_model=BillOut, summary="A subscription bill")
+async def brand_bill(tenant_id: UUID, bill_id: UUID, principal: CurrentPrincipal, uow: Uow) -> BillOut:
+    await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
+    return await billing.bill(uow, bill_id, tenant_id)
+
+
+# ==================================================================== staff ==
+@admin_router.get("/tenants", response_model=list[TenantSummary], summary="Every brand (and the platform)")
+async def list_tenants(principal: CurrentPrincipal, uow: Uow) -> list[TenantSummary]:
+    await require_permission(uow, "tenants.read")
+    return await tenants.list_tenants(uow)
+
+
+@admin_router.post("/tenants", status_code=201, response_model=TenantDetail,
+                   summary="Onboard a brand: tenant, subdomain, plan (with trial) and its first administrator")
+async def create_tenant(body: TenantCreate, request: Request, principal: CurrentPrincipal, uow: Uow,
+                        idempotency_key: IdempotencyKey) -> JSONResponse:
+    await require_permission(uow, "tenants.manage")
+
+    async def handler() -> tuple[int, TenantDetail]:
+        return 201, await tenants.create(uow, body)
+
+    return await run_idempotent(uow, request, scope="POST /v1/admin/tenants", payload=body, handler=handler)
+
+
+@admin_router.patch("/tenants/{tenant_id}", response_model=TenantDetail, summary="Name and contact details")
+async def update_tenant(tenant_id: UUID, body: TenantUpdate, principal: CurrentPrincipal, uow: Uow) -> TenantDetail:
+    await require_permission(uow, "tenants.manage")
+    return await tenants.update(uow, tenant_id, body)
+
+
+@admin_router.post("/tenants/{tenant_id}/activate", response_model=TenantDetail, summary="Put the brand live")
+async def activate_tenant(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> TenantDetail:
+    await require_permission(uow, "tenants.manage")
+    return await tenants.activate(uow, tenant_id)
+
+
+@admin_router.post("/tenants/{tenant_id}/suspend", response_model=TenantDetail,
+                   summary="Take the storefront offline")
+async def suspend_tenant(tenant_id: UUID, body: StatusChange, principal: CurrentPrincipal, uow: Uow) -> TenantDetail:
+    await require_permission(uow, "tenants.manage")
+    return await tenants.suspend(uow, tenant_id, body)
+
+
+@admin_router.put("/tenants/{tenant_id}/subscription", response_model=SubscriptionOut,
+                  summary="Move the brand to a plan from today")
+async def change_plan(tenant_id: UUID, body: SubscriptionChange, principal: CurrentPrincipal,
+                      uow: Uow) -> SubscriptionOut:
+    await require_permission(uow, "tenants.manage")
+    return await billing.subscribe(uow, tenant_id, body)
+
+
+@admin_router.get("/subscription-plans", response_model=list[PlanOut], summary="White-label plans")
+async def list_plans(principal: CurrentPrincipal, uow: Uow) -> list[PlanOut]:
+    await require_permission(uow, "tenants.read")
+    return await billing.list_plans(uow)
+
+
+@admin_router.post("/subscription-plans", status_code=201, response_model=PlanOut, summary="Add a plan")
+async def create_plan(body: PlanIn, principal: CurrentPrincipal, uow: Uow) -> PlanOut:
+    await require_permission(uow, "tenants.manage")
+    return await billing.create_plan(uow, body)
+
+
+@admin_router.patch("/subscription-plans/{plan_id}", response_model=PlanOut,
+                    summary="Rename or retire a plan (prices are fixed once brands subscribe)")
+async def update_plan(plan_id: UUID, body: PlanUpdate, principal: CurrentPrincipal, uow: Uow) -> PlanOut:
+    await require_permission(uow, "tenants.manage")
+    return await billing.update_plan(uow, plan_id, body)
+
+
+@admin_router.get("/tenant-bills", response_model=list[BillOut], summary="Subscription bills for every brand")
+async def list_bills(principal: CurrentPrincipal, uow: Uow, tenant_id: UUID | None = None,
+                     status: Literal["open", "paid", "overdue"] | None = None,
+                     format: Format = "json"):
+    await require_permission(uow, "invoices.read")
+    rows = await billing.bills(uow, tenant_id=tenant_id, status=status)
+    return csv_response(rows, "subscription-bills.csv", BillOut) if format == "csv" else rows
+
+
+@admin_router.post("/tenant-bills/run", status_code=201, response_model=list[BillOut],
+                   summary="Bill brands for a month that has ended (the monthly run does this on the 1st)")
+async def run_bills(body: BillRunIn, principal: CurrentPrincipal, uow: Uow) -> list[BillOut]:
+    await require_permission(uow, "invoices.manage")
+    ids = await billing.run(uow, body.month, body.tenant_id, principal.user_id)
+    return [await billing.bill(uow, i) for i in ids]
+
+
+@admin_router.post("/tenant-bills/{bill_id}/paid", response_model=BillOut, summary="Record the brand's payment")
+async def bill_paid(bill_id: UUID, body: BillPaid, principal: CurrentPrincipal, uow: Uow) -> BillOut:
+    await require_permission(uow, "invoices.manage")
+    return await billing.mark_paid(uow, bill_id, body.reference)
+

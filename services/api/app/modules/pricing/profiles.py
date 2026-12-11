@@ -98,21 +98,24 @@ async def update_profile(uow: UnitOfWork, profile_id: UUID, body: ProfileUpdate)
 
 
 async def _insert_rule(uow: UnitOfWork, *, kind: str, body: RuleIn, currency: str, profile_id: UUID | None = None,
-                       partner_id: UUID | None = None) -> UUID:
+                       partner_id: UUID | None = None, channel: str = "b2b", tenant_id: UUID | None = None) -> UUID:
     conditions = body.conditions.model_dump(exclude_none=True)
     async with uow.system():
         rid = (await uow.execute(
             """insert into public.pricing_rules
-                 (name, kind, sales_channel, pricing_profile_id, partner_id, conditions, percent, fixed_amount,
-                  currency, per_passenger, priority, effective_from, effective_to, created_by)
-               values (:name, cast(:kind as public.pricing_rule_kind), 'b2b', :profile, :partner,
+                 (name, kind, sales_channel, tenant_id, pricing_profile_id, partner_id, conditions, percent,
+                  fixed_amount, currency, per_passenger, priority, effective_from, effective_to, created_by)
+               values (:name, cast(:kind as public.pricing_rule_kind), cast(:channel as public.sales_channel),
+                       :tenant, :profile, :partner,
                        cast(:cond as jsonb), :pct, :fixed, :cur, :pp, :prio, coalesce(:ef, now()), :et, :by)
                returning id""",
-            {"name": body.name, "kind": kind, "profile": profile_id, "partner": partner_id,
+            {"name": body.name, "kind": kind, "channel": channel, "tenant": tenant_id, "profile": profile_id,
+             "partner": partner_id,
              "cond": json.dumps(conditions), "pct": body.percent, "fixed": body.fixed_amount, "cur": currency,
              "pp": body.per_passenger, "prio": body.priority, "ef": body.effective_from, "et": body.effective_to,
              "by": uow.principal.user_id if uow.principal else None})).scalar_one()
     await audit.record(uow, action="pricing_rule.created", resource_type="pricing_rule", resource_id=rid,
+                       tenant_id=tenant_id,
                        after={"kind": kind, "profile_id": str(profile_id) if profile_id else None,
                               "partner_id": str(partner_id) if partner_id else None,
                               **body.model_dump(mode="json")})
@@ -128,16 +131,17 @@ async def add_profile_rule(uow: UnitOfWork, profile_id: UUID, body: ProfileRuleI
 
 
 async def end_rule(uow: UnitOfWork, rule_id: UUID, *, profile_id: UUID | None = None,
-                   partner_id: UUID | None = None) -> None:
+                   partner_id: UUID | None = None, tenant_id: UUID | None = None) -> None:
     """Stop a rule from now on. Bookings already priced with it keep their snapshot."""
     async with uow.system():
         row = (await uow.execute(
             """update public.pricing_rules
                   set effective_to = greatest(effective_from + interval '1 second', now()), is_active = false
                 where id = :id and pricing_profile_id is not distinct from :profile
-                  and partner_id is not distinct from :partner
+                  and partner_id is not distinct from :partner and tenant_id is not distinct from :tenant
                   and (effective_to is null or effective_to > now()) and is_active
-                returning id""", {"id": rule_id, "profile": profile_id, "partner": partner_id})).first()
+                returning id""", {"id": rule_id, "profile": profile_id, "partner": partner_id,
+                                  "tenant": tenant_id})).first()
     if row is None:
         raise NotFound("No rule in force with that id")
     await audit.record(uow, action="pricing_rule.ended", resource_type="pricing_rule", resource_id=rule_id,

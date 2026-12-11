@@ -4,4 +4,6 @@ import app.modules.bookings.fulfilment
 import app.modules.corporate.trips
 import app.modules.finance.invoicing
 import app.modules.funds.reconcile
-import app.modules.notifications.service  # noqa: F401
+import app.modules.notifications.service
+import app.modules.whitelabel.billing
+import app.modules.whitelabel.domains  # noqa: F401

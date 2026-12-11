@@ -2,7 +2,14 @@ import { apiDownload } from "@flyzenia/web-core/server";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** API list endpoints that may be downloaded as CSV through the console (the API still checks permissions). */
-const EXPORTABLE = /^\/v1\/(admin\/finance\/[a-z0-9/-]+|partner\/(invoices|statement|reports\/sales)(\/[a-z0-9-]+)?|corporate\/spend|reseller\/bookings)$/;
+const EXPORTABLE = new RegExp("^/v1/(" + [
+  "admin/finance/[a-z0-9/-]+",
+  "admin/tenant-bills",
+  "partner/(invoices|statement|reports/sales)(/[a-z0-9-]+)?",
+  "corporate/spend",
+  "reseller/bookings",
+  "tenants/[0-9a-f-]{36}/(reports/sales|bills)",
+].join("|") + ")$");
 
 /** `/export/v1/...?...` streams `/v1/...?...&format=csv` from the API as a download. */
 export async function GET(request: NextRequest, { params }: RouteContext<"/export/[...path]">) {

@@ -465,6 +465,56 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 ### Phase 8 — White-label (3 weeks)
 - Migration 013. Tenant onboarding, custom domains (DNS verification + TLS at the edge), theming, brand pricing/currencies/products, brand-scoped users/bookings and routing, subscription billing.
 
+> **✅ Built.**
+> - **Migration** `20261217000001_white_label`.
+>   - Tenant lifecycle columns.
+>   - `tenant_branding` (validated colours and fonts) and `tenant_settings` (currencies, products, sign-up).
+>   - Domain verification state on `tenant_domains`. Only verified domains resolve, and a primary domain must be
+>     verified.
+>   - Subscriptions: `subscription_plans`, `tenant_subscriptions` (one open row per brand) and `tenant_bills`
+>     (`SUB-nnnnnn`; can only go open → paid, and cannot be deleted).
+>   - Roles: new `tenant_staff`; `tenant_admin` gains pricing and bills; `b2b_manager` gains `tenants.manage`.
+>   - A public `branding` storage bucket. RLS on every new table.
+> - **API** (`app/modules/whitelabel/`).
+>   - Public: `/v1/tenants/resolve` and `/v1/edge/tls-allowed`.
+>   - Brand: `/v1/tenants/{id}/…` for theme, logo (content-sniffed), settings, domains, pricing rules (channel
+>     `white_label`), users, sales report, subscription and bills.
+>   - Staff: `/v1/admin/tenants`, `/subscription-plans` and `/tenant-bills`.
+> - **Domains.** TXT-record ownership check (dnspython, or a mock locally). The `tenants.verify_domains` job
+>   retries with backoff and gives up after 3 days. Plan domain limits are enforced, and platform and primary
+>   domains are protected.
+> - **Storefront.** The brand comes from the host, once per request. Theme colours and font are CSS variables,
+>   and the page shows the brand's logo, hero, footer and title. A currency switcher sets a cookie, which the API
+>   checks against the brand's currencies. Search is hidden when flights aren't sold, and sign-up when it's off.
+> - **Brand-scoped data.** Bookings, reports and users are limited to the brand by tenant-scoped roles and RLS.
+>   Brand markup is booked in the brand's own ledger. Supplier routing per brand uses the existing
+>   tenant-scoped provider settings.
+> - **Billing.** `tenants.monthly_bills` runs on the 1st. The fee is prorated across plan changes, trial days are
+>   free, and the bill adds the per-booking fee above the allowance and a percentage of sales (converted with FX).
+>   Ledger: Dr `tenant_receivable` / Cr `subscription_revenue`; a payment posts Dr `bank_clearing`. Reconciliation
+>   checks open bills against the receivable balance.
+> - **Email.** Sent from the platform address with the brand's name, and replies go to the brand's support
+>   address. New templates: brand invitation and bill issued.
+> - **Console.**
+>   - Brand admins: **My brand** (theme with preview, domains, pricing, bookings, reports, users, billing).
+>   - Staff: **White-label brands** (onboarding, go-live checklist, suspend, plan change), **Subscription plans**,
+>     **Brand subscription bills**.
+> - **Edge.** `infra/Caddyfile.example` (on-demand TLS, approved by the API).
+> - **Tests.**
+>   - pgTAP `009_white_label`.
+>   - `tests/unit/test_whitelabel.py`.
+>   - `test_phase8_white_label.py`, against the live stack.
+>
+> Known gaps / follow-ups:
+> - **Products.** Hotels can be switched on, but there is no hotel supply yet.
+> - **Unpaid bills.** Not enforced: no automatic suspension or reminders. Bills have no PDF and no tax/VAT.
+> - **Cancellations.** Bookings ticketed and later cancelled still count towards the month's bill.
+> - **Domains.** DNS verification is mocked locally. TLS needs the edge proxy, and certificate status is not shown
+>   in the console.
+> - **Supplier routing.** Per-brand supplier routing is set by platform staff only.
+> - **Email.** Comes from the platform address, with the brand's name and reply-to. There is no sending domain per
+>   brand.
+
 ### Phase 9 — API distribution (3 weeks)
 - Migration 014. API client registration, hashed keys + scopes, plans, Redis rate limits, usage metering → billing, webhooks with signed payloads and retries, public OpenAPI docs.
 

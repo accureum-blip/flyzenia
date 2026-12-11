@@ -6,8 +6,8 @@ export interface NavItem {
   label: string;
   href: string;
   anyOf: string[];
-  /** "partner": only for members of a partner account; "internal": never for them. */
-  audience?: "partner" | "internal";
+  /** "partner": members of a partner account; "brand": white-label brand staff; "internal": platform staff only. */
+  audience?: "partner" | "brand" | "internal";
   /** Only for members of these kinds of partner account. */
   partnerTypes?: string[];
 }
@@ -17,6 +17,8 @@ export interface NavContext {
   isPartnerMember: boolean;
   /** agency, corporate or wholesaler; null for platform staff and consumers. */
   partnerType?: string | null;
+  /** The user administers or works for a white-label brand. */
+  isBrandStaff?: boolean;
 }
 
 export interface NavGroup {
@@ -52,6 +54,18 @@ export const consoleNavigation: NavGroup[] = [
     ],
   },
   {
+    label: "My brand",
+    items: [
+      { label: "Brand & theme", href: "/brand", anyOf: ["whitelabel.manage"], audience: "brand" },
+      { label: "Domains", href: "/brand/domains", anyOf: ["whitelabel.manage"], audience: "brand" },
+      { label: "Pricing", href: "/brand/pricing", anyOf: ["pricing.read"], audience: "brand" },
+      { label: "Bookings", href: "/bookings", anyOf: ["bookings.read"], audience: "brand" },
+      { label: "Sales reports", href: "/brand/reports", anyOf: ["reports.read"], audience: "brand" },
+      { label: "Users", href: "/brand/users", anyOf: ["users.read"], audience: "brand" },
+      { label: "Billing", href: "/brand/billing", anyOf: ["invoices.read"], audience: "brand" },
+    ],
+  },
+  {
     label: "Reseller network",
     items: [
       { label: "Network & terms", href: "/reseller", anyOf: ["resellers.manage"], partnerTypes: AGENCY },
@@ -79,6 +93,7 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Ledger reconciliation", href: "/finance/reconciliation", anyOf: ["finance.reconcile"], audience: "internal" },
       { label: "Invoices & ageing", href: "/finance/invoices", anyOf: ["invoices.read"], audience: "internal" },
       { label: "Refunds & chargebacks", href: "/finance/payments", anyOf: ["payments.read"], audience: "internal" },
+      { label: "Brand subscription bills", href: "/finance/subscriptions", anyOf: ["invoices.read"], audience: "internal" },
     ],
   },
   {
@@ -95,7 +110,8 @@ export const consoleNavigation: NavGroup[] = [
   {
     label: "Platform",
     items: [
-      { label: "White-label brands", href: "/tenants", anyOf: ["tenants.read", "whitelabel.manage"] },
+      { label: "White-label brands", href: "/tenants", anyOf: ["tenants.read"], audience: "internal" },
+      { label: "Subscription plans", href: "/tenants/plans", anyOf: ["tenants.read"], audience: "internal" },
       { label: "API clients", href: "/api-clients", anyOf: ["api_clients.manage"] },
       { label: "Flight providers", href: "/providers", anyOf: ["providers.read"] },
       { label: "Marketing", href: "/marketing", anyOf: ["marketing.manage"] },
@@ -115,8 +131,14 @@ export const consoleNavigation: NavGroup[] = [
 
 export function visibleNavigation(permissions: Iterable<string>, context: NavContext): NavGroup[] {
   const held = new Set(permissions);
+  const brand = context.isBrandStaff ?? false;
+  const audienceOk = (a: NavItem["audience"]) =>
+    a === undefined ? true
+      : a === "partner" ? context.isPartnerMember
+      : a === "brand" ? brand
+      : !context.isPartnerMember && !brand;
   const forAudience = (i: NavItem) =>
-    (i.audience === undefined || (i.audience === "partner") === context.isPartnerMember) &&
+    audienceOk(i.audience) &&
     (i.partnerTypes === undefined || i.partnerTypes.includes(context.partnerType ?? ""));
   return consoleNavigation
     .map((g) => ({

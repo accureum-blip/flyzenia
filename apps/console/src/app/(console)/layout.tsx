@@ -20,7 +20,10 @@ export default function ConsoleLayout({ children }: LayoutProps<"/">) {
 
 async function Sidebar() {
   const me = await requireMe();
-  const groups = visibleNavigation(permissionCodes(me), { isPartnerMember: me.partner != null, partnerType: me.partner?.partner_type ?? null });
+  const groups = visibleNavigation(permissionCodes(me), {
+    isPartnerMember: me.partner != null, partnerType: me.partner?.partner_type ?? null,
+    isBrandStaff: me.actor_type === "tenant_admin",
+  });
   return (
     <nav className="flex flex-col gap-5 text-sm">
       {groups.map((group) => (

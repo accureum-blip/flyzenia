@@ -1,7 +1,7 @@
 # Roles and permissions
 
 This matrix lists the system roles (blueprint §6). It was generated from the database seed in migrations 002 and
-008, with the changes from 009 and 010, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
+008, with the changes from 009, 010 and the white-label migration (Phase 8), and the database is the source of truth: `app.has_permission()` decides every check at request time, and
 the API and RLS policies both call it.
 
 ## How a permission applies
@@ -85,51 +85,63 @@ the API and RLS policies both call it.
 
 ## Internal and white-label roles
 
-| Permission | `super_admin`<br>(platform) | `operations_admin`<br>(platform) | `b2b_manager`<br>(platform) | `finance_admin`<br>(platform) | `supplier_manager`<br>(platform) | `marketing_admin`<br>(platform) | `support_agent`<br>(platform) | `reporting_analyst`<br>(platform) | `compliance_audit`<br>(platform) | `tenant_admin`<br>(tenant) |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `api_clients.manage` | ● |  |  |  |  |  |  |  |  |  |
-| `audit.read` | ● |  |  |  |  |  |  |  | ● | ● |
-| `organisation.manage` | ● |  | ● |  |  |  |  |  |  |  |
-| `partners.approve` | ● |  | ● |  |  |  |  |  |  |  |
-| `partners.manage` | ● |  | ● |  |  |  |  |  |  |  |
-| `partners.read` | ● |  | ● | ● |  |  |  |  | ● |  |
-| `resellers.manage` | ● |  | ● |  |  |  |  |  |  |  |
-| `bookings.amend` | ● | ● |  |  |  |  |  |  |  |  |
-| `bookings.cancel` | ● | ● |  |  |  |  |  |  |  |  |
-| `bookings.create` | ● |  |  |  |  |  |  |  |  |  |
-| `bookings.read` | ● | ● |  | ● |  |  | ● |  | ● | ● |
-| `bookings.ticket` | ● | ● |  |  |  |  |  |  |  |  |
-| `search.execute` | ● | ● |  |  |  |  |  |  |  |  |
-| `pricing.manage` | ● |  | ● |  |  |  |  |  |  |  |
-| `pricing.read` | ● |  | ● |  |  |  |  |  |  | ● |
-| `corporate.approve` | ● |  |  |  |  |  |  |  |  |  |
-| `corporate.book_self` | ● |  |  |  |  |  |  |  |  |  |
-| `corporate.policies_manage` | ● |  |  |  |  |  |  |  |  |  |
-| `customers.manage` | ● |  |  |  |  |  |  |  |  |  |
-| `customers.read` | ● | ● |  |  |  |  | ● |  |  | ● |
-| `credit.manage` | ● |  |  | ● |  |  |  |  |  |  |
-| `credit.read` | ● |  | ● | ● |  |  |  |  |  |  |
-| `finance.reconcile` | ● |  |  | ● |  |  |  |  |  |  |
-| `invoices.manage` | ● |  |  | ● |  |  |  |  |  |  |
-| `invoices.read` | ● |  |  | ● |  |  |  |  |  |  |
-| `payments.read` | ● | ● |  | ● |  |  |  |  |  |  |
-| `refunds.issue` | ● |  |  | ● |  |  |  |  |  |  |
-| `wallet.manage` | ● |  |  | ● |  |  |  |  |  |  |
-| `wallet.read` | ● |  | ● | ● |  |  |  |  |  |  |
-| `wallet.topup` | ● |  |  |  |  |  |  |  |  |  |
-| `marketing.manage` | ● |  |  |  |  | ● |  |  |  |  |
-| `reports.read` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● |
-| `providers.manage` | ● |  |  |  | ● |  |  |  |  |  |
-| `providers.read` | ● | ● |  |  | ● |  |  |  |  |  |
-| `support.manage` | ● | ● |  |  |  |  | ● |  |  |  |
-| `support.read` | ● | ● |  |  |  |  | ● |  |  |  |
-| `platform.settings_manage` | ● |  |  |  |  |  |  |  |  |  |
-| `tenants.manage` | ● |  |  |  |  |  |  |  |  |  |
-| `tenants.read` | ● |  |  |  |  |  |  |  |  |  |
-| `whitelabel.manage` | ● |  |  |  |  |  |  |  |  | ● |
-| `roles.assign` | ● |  | ● |  |  |  |  |  |  | ● |
-| `users.manage` | ● |  | ● |  |  |  |  |  |  | ● |
-| `users.read` | ● |  | ● |  |  |  |  |  | ● | ● |
+| Permission | `super_admin`<br>(platform) | `operations_admin`<br>(platform) | `b2b_manager`<br>(platform) | `finance_admin`<br>(platform) | `supplier_manager`<br>(platform) | `marketing_admin`<br>(platform) | `support_agent`<br>(platform) | `reporting_analyst`<br>(platform) | `compliance_audit`<br>(platform) | `tenant_admin`<br>(tenant) | `tenant_staff`<br>(tenant) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `api_clients.manage` | ● |  |  |  |  |  |  |  |  |  |  |
+| `audit.read` | ● |  |  |  |  |  |  |  | ● | ● |  |
+| `organisation.manage` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `partners.approve` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `partners.manage` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `partners.read` | ● |  | ● | ● |  |  |  |  | ● |  |  |
+| `resellers.manage` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `bookings.amend` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `bookings.cancel` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `bookings.create` | ● |  |  |  |  |  |  |  |  |  |  |
+| `bookings.read` | ● | ● |  | ● |  |  | ● |  | ● | ● | ● |
+| `bookings.ticket` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `search.execute` | ● | ● |  |  |  |  |  |  |  |  |  |
+| `pricing.manage` | ● |  | ● |  |  |  |  |  |  | ● |  |
+| `pricing.read` | ● |  | ● |  |  |  |  |  |  | ● |  |
+| `corporate.approve` | ● |  |  |  |  |  |  |  |  |  |  |
+| `corporate.book_self` | ● |  |  |  |  |  |  |  |  |  |  |
+| `corporate.policies_manage` | ● |  |  |  |  |  |  |  |  |  |  |
+| `customers.manage` | ● |  |  |  |  |  |  |  |  |  |  |
+| `customers.read` | ● | ● |  |  |  |  | ● |  |  | ● | ● |
+| `credit.manage` | ● |  |  | ● |  |  |  |  |  |  |  |
+| `credit.read` | ● |  | ● | ● |  |  |  |  |  |  |  |
+| `finance.reconcile` | ● |  |  | ● |  |  |  |  |  |  |  |
+| `invoices.manage` | ● |  |  | ● |  |  |  |  |  |  |  |
+| `invoices.read` | ● |  |  | ● |  |  |  |  |  | ● |  |
+| `payments.read` | ● | ● |  | ● |  |  |  |  |  |  |  |
+| `refunds.issue` | ● |  |  | ● |  |  |  |  |  |  |  |
+| `wallet.manage` | ● |  |  | ● |  |  |  |  |  |  |  |
+| `wallet.read` | ● |  | ● | ● |  |  |  |  |  |  |  |
+| `wallet.topup` | ● |  |  |  |  |  |  |  |  |  |  |
+| `marketing.manage` | ● |  |  |  |  | ● |  |  |  |  |  |
+| `reports.read` | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● |
+| `providers.manage` | ● |  |  |  | ● |  |  |  |  |  |  |
+| `providers.read` | ● | ● |  |  | ● |  |  |  |  |  |  |
+| `support.manage` | ● | ● |  |  |  |  | ● |  |  |  |  |
+| `support.read` | ● | ● |  |  |  |  | ● |  |  |  |  |
+| `platform.settings_manage` | ● |  |  |  |  |  |  |  |  |  |  |
+| `tenants.manage` | ● |  | ● |  |  |  |  |  |  |  |  |
+| `tenants.read` | ● | ● | ● | ● |  |  |  |  |  |  |  |
+| `whitelabel.manage` | ● |  |  |  |  |  |  |  |  | ● |  |
+| `roles.assign` | ● |  | ● |  |  |  |  |  |  | ● |  |
+| `users.manage` | ● |  | ● |  |  |  |  |  |  | ● |  |
+| `users.read` | ● |  | ● |  |  |  |  |  | ● | ● |  |
+
+**White-label brands (Phase 8).**
+- `tenant_admin` and `tenant_staff` are granted at **tenant** scope, so they apply only inside their own brand.
+  Row-level security limits bookings, customers, reports and bills to that brand's rows.
+- `tenant_admin` runs the brand: theme, settings, domains, markup and fees (`pricing.manage`), users, and
+  subscription bills (`invoices.read`). Brand admins can invite only `tenant_admin` or `tenant_staff`, and never a
+  role above their own.
+- `tenant_staff` can read bookings, customers and reports.
+- Platform staff manage brands with `tenants.manage` (`b2b_manager`). `tenants.read` lets operations and finance
+  see the brand list. Subscription bills use the platform's `invoices.read` and `invoices.manage`.
+- Console audiences: **internal** pages are for platform staff only. The **brand** audience (the *My brand* group)
+  appears for brand users, and for staff who open a brand with `?tenant=<id>`.
 
 ## Partner and corporate roles
 
