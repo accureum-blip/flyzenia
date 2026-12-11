@@ -27,6 +27,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
       - name: Show pending migrations
-        run: pnpm exec supabase migration list
+        run: pnpm exec supabase migration list --remote
       - name: Apply migrations (never the dev seed)
-        run: pnpm exec supabase db push
+        run: pnpm exec supabase db push --remote

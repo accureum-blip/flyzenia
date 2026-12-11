@@ -313,6 +313,10 @@ pnpm -r typecheck && pnpm -r lint
 
 ## Cloud setup (per environment)
 
+Rehearse locally against a hosted Supabase project first: [docs/DEPLOYMENT_LOCAL.md](docs/DEPLOYMENT_LOCAL.md). The full
+AWS + hosted Supabase guide is [docs/DEPLOYMENT_AWS.md](docs/DEPLOYMENT_AWS.md). In short:
+
+
 1. Create a Supabase project (staging, production). In Auth → Hooks, enable the **Custom Access Token** hook
    → `public.custom_access_token_hook`. Enable TOTP MFA.
 2. Add GitHub Environment secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`;
