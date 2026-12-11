@@ -25,4 +25,4 @@ async def get_offer(offer_id: UUID, request: Request, uow: Uow) -> PricedOfferOu
     ctx = await resolve_sales_context(uow, request)
     previous = await load_offer(runtime().redis, offer_id, ctx)
     offer, changed = await service.revalidate_offer(uow, ctx, offer_id)
-    return service.priced_offer_out(offer, changed, previous.price.total_amount)
+    return service.priced_offer_out(offer, changed, previous.price.total_amount, service.shows_source(uow, ctx))

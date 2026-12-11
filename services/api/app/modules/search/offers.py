@@ -11,7 +11,15 @@ from redis.asyncio import Redis
 from app.core.errors import NotFound
 from app.modules.pricing.engine import PriceBreakdown
 from app.modules.sales.context import SalesContext
-from app.modules.search.schemas import FareTermsOut, JourneyOut, OfferOut, PartnerPriceOut, PriceOut, SegmentOut
+from app.modules.search.schemas import (
+    FareTermsOut,
+    JourneyOut,
+    OfferOut,
+    OfferSourceOut,
+    PartnerPriceOut,
+    PriceOut,
+    SegmentOut,
+)
 from app.suppliers.base import SupplierOffer
 
 _offer_adapter = TypeAdapter(SupplierOffer)
@@ -28,6 +36,7 @@ class CachedOffer:
     user_id: UUID | None
     partner_id: UUID | None = None
     criteria: dict[str, Any] | None = None   # the search that produced it (quotes search again with it)
+    provider_name: str | None = None
 
     def to_json(self) -> str:
         return json.dumps({
@@ -36,7 +45,7 @@ class CachedOffer:
             "price": self.price.to_json(), "tenant_id": str(self.tenant_id), "channel": self.channel,
             "user_id": str(self.user_id) if self.user_id else None,
             "partner_id": str(self.partner_id) if self.partner_id else None,
-            "criteria": self.criteria,
+            "criteria": self.criteria, "provider_name": self.provider_name,
         })
 
     @classmethod
@@ -48,10 +57,10 @@ class CachedOffer:
             tenant_id=UUID(d["tenant_id"]), channel=d["channel"],
             user_id=UUID(d["user_id"]) if d["user_id"] else None,
             partner_id=UUID(d["partner_id"]) if d.get("partner_id") else None,
-            criteria=d.get("criteria"),
+            criteria=d.get("criteria"), provider_name=d.get("provider_name"),
         )
 
-    def to_public(self) -> OfferOut:
+    def to_public(self, show_source: bool = False) -> OfferOut:
         return OfferOut(
             id=self.id,
             journeys=[
@@ -72,6 +81,8 @@ class CachedOffer:
                                                    commission_amount=self.price.commission_amount)
                            if self.partner_id else None),
             expires_at=self.supplier.expires_at,
+            source=OfferSourceOut(code=self.supplier.provider_code,
+                                  name=self.provider_name or self.supplier.provider_code) if show_source else None,
         )
 
 

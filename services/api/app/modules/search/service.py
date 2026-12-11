@@ -17,7 +17,7 @@ from app.modules.provider_routing.service import (
 )
 from app.modules.sales.context import SalesContext
 from app.modules.search.offers import CachedOffer, load_offer, new_offer_id, save_offer
-from app.modules.search.schemas import FlightSearchRequest, FlightSearchResponse, PricedOfferOut
+from app.modules.search.schemas import FlightSearchRequest, FlightSearchResponse, PricedOfferOut, ProviderResultOut
 from app.suppliers.base import FlightSearchCriteria, SupplierError, SupplierOffer, SupplierRejected
 
 log = get_logger(__name__)
@@ -31,6 +31,12 @@ def itinerary_key(offer: SupplierOffer) -> tuple[Any, ...]:
         offer.fare.brand, offer.fare.refundable, offer.fare.checked_bags,
         tuple(sorted((str(k), v) for k, v in offer.passengers.items())),
     )
+
+
+def shows_source(uow: UnitOfWork, ctx: SalesContext) -> bool:
+    """Supplier attribution is internal: platform staff and B2B agents see it, shoppers and API clients do not."""
+    p = uow.principal
+    return ctx.channel == "b2b" or (p is not None and p.is_platform_staff)
 
 
 def dedupe[T](priced: list[tuple[int, SupplierOffer, Decimal, T]]) -> list[T]:
@@ -75,7 +81,7 @@ async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRe
         offer = CachedOffer(id=new_offer_id(), provider_id=config.id, supplier=supplier_offer,
                             price=pricer.price_offer(supplier_offer), tenant_id=ctx.tenant_id,
                             channel=ctx.channel, user_id=ctx.user_id, partner_id=ctx.partner_id,
-                            criteria=req.model_dump(mode="json"))
+                            criteria=req.model_dump(mode="json"), provider_name=config.name)
         priced.append((rank[config.id], supplier_offer, offer.price.total_amount, offer))
     cached = dedupe(priced)
     for offer in cached:
@@ -95,9 +101,16 @@ async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRe
              "partner": ctx.partner_id, "criteria": req.model_dump_json(), "providers": json.dumps(per_provider),
              "n": len(cached)},
         )
+    show = shows_source(uow, ctx)
+    summary = None
+    if show:
+        shown = {p.code: sum(1 for o in cached if o.supplier.provider_code == p.code) for p in providers}
+        summary = [ProviderResultOut(code=c.code, name=c.name, offers=r["offers"], shown=shown[c.code],
+                                     error=r.get("error")) for c, r in zip(providers, per_provider, strict=True)]
     return FlightSearchResponse(
-        search_id=search_id, currency=ctx.currency, offers=[o.to_public() for o in cached],
+        search_id=search_id, currency=ctx.currency, offers=[o.to_public(show) for o in cached],
         providers_queried=len(providers), providers_failed=sum(1 for p in per_provider if "error" in p),
+        providers=summary,
     )
 
 
@@ -117,11 +130,13 @@ async def revalidate_offer(uow: UnitOfWork, ctx: SalesContext, offer_id: UUID) -
     pricer = await Pricer.for_context(uow, ctx, {fresh.currency})
     repriced = CachedOffer(id=offer.id, provider_id=offer.provider_id, supplier=fresh,
                            price=pricer.price_offer(fresh), tenant_id=offer.tenant_id, channel=offer.channel,
-                           user_id=offer.user_id, partner_id=offer.partner_id, criteria=offer.criteria)
+                           user_id=offer.user_id, partner_id=offer.partner_id, criteria=offer.criteria,
+                           provider_name=offer.provider_name)
     await save_offer(rt.redis, repriced, rt.settings.offer_ttl_seconds)
     return repriced, repriced.price.total_amount != offer.price.total_amount
 
 
-def priced_offer_out(offer: CachedOffer, changed: bool, previous_total=None) -> PricedOfferOut:
-    return PricedOfferOut(**offer.to_public().model_dump(), price_changed=changed,
+def priced_offer_out(offer: CachedOffer, changed: bool, previous_total=None,
+                     show_source: bool = False) -> PricedOfferOut:
+    return PricedOfferOut(**offer.to_public(show_source).model_dump(), price_changed=changed,
                           previous_total=previous_total if changed else None)

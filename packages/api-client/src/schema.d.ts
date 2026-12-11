@@ -270,7 +270,8 @@ export interface paths {
         /** Providers, routing settings and 24h health */
         get: operations["list_providers_v1_admin_providers_get"];
         put?: never;
-        post?: never;
+        /** Add an API connection (credentials are encrypted; secrets are never returned) */
+        post: operations["create_connection_v1_admin_providers_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -323,6 +324,91 @@ export interface paths {
         post?: never;
         /** Remove a routing setting */
         delete: operations["delete_setting_v1_admin_providers__provider_id__settings__setting_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/adapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supported API adapters and their settings */
+        get: operations["list_adapters_v1_admin_providers_adapters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update connection settings or rotate credentials */
+        put: operations["update_connection_v1_admin_providers__provider_id__connection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test a connection with its saved settings (balance, or a small test search) */
+        post: operations["test_connection_v1_admin_providers__provider_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread supplier messages: schedule changes, time-limit changes, comments */
+        get: operations["list_messages_v1_admin_providers__provider_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/{provider_id}/messages/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark supplier messages as read */
+        post: operations["ack_messages_v1_admin_providers__provider_id__messages_ack_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3166,6 +3252,41 @@ export interface components {
             closing_balance: string;
             ageing: components["schemas"]["AgeingRow"];
         };
+        /** AdapterFieldOut */
+        AdapterFieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Required */
+            required: boolean;
+            /** Default */
+            default: string | null;
+            /** Help */
+            help: string | null;
+            /** Options */
+            options: string[];
+        };
+        /** AdapterOut */
+        AdapterOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Fields */
+            fields: components["schemas"]["AdapterFieldOut"][];
+            /**
+             * Test Defaults
+             * @description Public sandbox values (pre-fill for test connections)
+             */
+            test_defaults: {
+                [key: string]: string;
+            };
+        };
         /** Address */
         Address: {
             /** Line1 */
@@ -4002,6 +4123,11 @@ export interface components {
             contact_phone: string | null;
             /** Provider Code */
             provider_code: string;
+            /**
+             * Provider Name
+             * @description API connection that holds the booking (staff only)
+             */
+            provider_name?: string | null;
             /** Supplier Reference */
             supplier_reference: string | null;
             /**
@@ -4102,6 +4228,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Provider Name
+             * @description API connection that holds the booking (staff only)
+             */
+            provider_name?: string | null;
         };
         /** Branch */
         Branch: {
@@ -4564,6 +4695,66 @@ export interface components {
             email: string;
             /** Can Approve */
             can_approve: boolean;
+        };
+        /** ConnectionCreate */
+        ConnectionCreate: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Adapter */
+            adapter: string;
+            /**
+             * Environment
+             * @default test
+             * @enum {string}
+             */
+            environment: "test" | "production";
+            /**
+             * Timeout Ms
+             * @default 20000
+             */
+            timeout_ms: number;
+            /**
+             * Values
+             * @description Connection settings and secrets
+             */
+            values?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Channels
+             * @description Channels to route to this connection (priority 100)
+             */
+            channels?: ("b2c" | "b2b" | "white_label" | "api")[];
+            /**
+             * Is Enabled
+             * @default false
+             */
+            is_enabled: boolean;
+        };
+        /** ConnectionTestOut */
+        ConnectionTestOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /** Latency Ms */
+            latency_ms: number;
+        };
+        /** ConnectionUpdate */
+        ConnectionUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Environment */
+            environment?: ("test" | "production") | null;
+            /**
+             * Values
+             * @description Changed values only; omitted or empty secrets are kept
+             */
+            values?: {
+                [key: string]: unknown;
+            };
         };
         /** ContactIn */
         ContactIn: {
@@ -5596,6 +5787,7 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            source?: components["schemas"]["OfferSourceOut"] | null;
             /**
              * Deeplink
              * @description Send the traveller here; valid until the offer expires
@@ -5683,6 +5875,11 @@ export interface components {
             providers_queried: number;
             /** Providers Failed */
             providers_failed: number;
+            /**
+             * Providers
+             * @description Per-connection results (platform staff and B2B agents only)
+             */
+            providers?: components["schemas"]["ProviderResultOut"][] | null;
         };
         /** FundsMovementOut */
         FundsMovementOut: {
@@ -6202,6 +6399,11 @@ export interface components {
             /** Scope Name */
             scope_name: string | null;
         };
+        /** MessageAck */
+        MessageAck: {
+            /** Ids */
+            ids: number[];
+        };
         /**
          * MyPartner
          * @description The caller's own partner, as the partner sees it (no internal notes or risk rating).
@@ -6313,6 +6515,17 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            source?: components["schemas"]["OfferSourceOut"] | null;
+        };
+        /**
+         * OfferSourceOut
+         * @description Which API connection supplied the offer. Shown to platform staff and B2B agents only.
+         */
+        OfferSourceOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** OnboardingStep */
         OnboardingStep: {
@@ -6427,6 +6640,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Provider Name
+             * @description API connection that holds the booking (staff only)
+             */
+            provider_name?: string | null;
             /** Customer Name */
             customer_name: string | null;
             /** Agent Name */
@@ -7200,6 +7418,7 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            source?: components["schemas"]["OfferSourceOut"] | null;
             /** Price Changed */
             price_changed: boolean;
             /** Previous Total */
@@ -7343,12 +7562,28 @@ export interface components {
             name: string;
             /** Adapter */
             adapter: string;
+            /** Adapter Name */
+            adapter_name: string;
             /** Product */
             product: string;
             /** Is Enabled */
             is_enabled: boolean;
             /** Timeout Ms */
             timeout_ms: number;
+            /** Environment */
+            environment: string;
+            /**
+             * Connection
+             * @description Non-secret connection settings
+             */
+            connection: {
+                [key: string]: unknown;
+            };
+            /**
+             * Secrets Set
+             * @description Names of the secrets stored for the active environment
+             */
+            secrets_set: string[];
             /** Settings */
             settings: components["schemas"]["ProviderSetting"][];
             /** Calls 24H */
@@ -7372,6 +7607,25 @@ export interface components {
             settings: components["schemas"]["RoutingSettingsOut"];
             /** Scores */
             scores: components["schemas"]["ProviderScoreOut"][];
+        };
+        /** ProviderResultOut */
+        ProviderResultOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Offers
+             * @description Offers returned by this connection, before de-duplication
+             */
+            offers: number;
+            /**
+             * Shown
+             * @description Offers from this connection in the result list
+             */
+            shown: number;
+            /** Error */
+            error?: string | null;
         };
         /** ProviderScoreOut */
         ProviderScoreOut: {
@@ -8383,6 +8637,31 @@ export interface components {
             /** In Trial */
             in_trial: boolean;
         };
+        /** SupplierMessageOut */
+        SupplierMessageOut: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+            /** Date */
+            date: string;
+            /** Comment */
+            comment: string;
+            /** Supplier Order Id */
+            supplier_order_id: string;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /** Old Segments */
+            old_segments: {
+                [key: string]: string;
+            }[];
+            /** New Segments */
+            new_segments: {
+                [key: string]: string;
+            }[];
+        };
         /** SupplierRow */
         SupplierRow: {
             /** Provider Code */
@@ -9378,6 +9657,39 @@ export interface operations {
             };
         };
     };
+    create_connection_v1_admin_providers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patch_provider_v1_admin_providers__provider_id__patch: {
         parameters: {
             query?: never;
@@ -9468,6 +9780,156 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProviderOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_adapters_v1_admin_providers_adapters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdapterOut"][];
+                };
+            };
+        };
+    };
+    update_connection_v1_admin_providers__provider_id__connection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_v1_admin_providers__provider_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_v1_admin_providers__provider_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierMessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ack_messages_v1_admin_providers__provider_id__messages_ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageAck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

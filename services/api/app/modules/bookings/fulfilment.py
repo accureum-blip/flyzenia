@@ -22,6 +22,7 @@ released and refunded by funds.accounts instead of the card gateway; their depos
 is the partner's net amount, not the customer total.
 """
 
+import json
 import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -78,7 +79,8 @@ async def _live_payment(uow: UnitOfWork, booking_id: UUID) -> Any:
 
 async def _transition(uow: UnitOfWork, booking_id: UUID, status: str, reason: str, **fields: Any) -> None:
     await uow.set_status_reason(reason)
-    sets = ", ".join(["status = cast(:status as public.booking_status)"] + [f"{k} = :{k}" for k in fields])
+    sets = ", ".join(["status = cast(:status as public.booking_status)"] + [
+        f"{k} = cast(:{k} as jsonb)" if k == "supplier_meta" else f"{k} = :{k}" for k in fields])
     api_client = (await uow.execute(f"update public.bookings set {sets} where id = :id returning api_client_id",
                                     {"id": booking_id, "status": status, **fields})).scalar()
     if api_client is not None:   # the status change queued webhook deliveries (trigger)
@@ -143,7 +145,8 @@ async def _fulfil_step(booking_id: str) -> str:
                for p in passengers]
         try:
             result = await call_provider(rt.db, rt.redis, config, "book", lambda prov: prov.book(
-                b.supplier_offer_ref, pax, b.contact_email, client_reference=b.reference))
+                b.supplier_offer_ref, pax, b.contact_email, client_reference=b.reference,
+                contact_phone=b.contact_phone))
         except SupplierUnavailable as exc:
             raise TransientJobError(str(exc)) from exc
         except SupplierRejected as exc:
@@ -153,7 +156,8 @@ async def _fulfil_step(booking_id: str) -> str:
             b = await _load(uow, booking_id)
             if b.status_text == "supplier_booking":
                 await _transition(uow, b.id, "confirmed", "confirmed by supplier",
-                                  supplier_reference=result.supplier_reference, confirmed_at=_now())
+                                  supplier_reference=result.supplier_reference, confirmed_at=_now(),
+                                  supplier_meta=json.dumps(result.meta))
                 b = await _load(uow, booking_id)
                 await _notify(uow, b, "booking_confirmed")
         return "confirmed"
@@ -182,7 +186,7 @@ async def _fulfil_step(booking_id: str) -> str:
 
     try:
         ticketed = await call_provider(rt.db, rt.redis, config, "ticket",
-                                       lambda prov: prov.ticket(b.supplier_reference))
+                                       lambda prov: prov.ticket(b.supplier_reference, b.supplier_meta))
     except SupplierUnavailable as exc:
         raise TransientJobError(str(exc)) from exc
 
@@ -263,7 +267,8 @@ async def _cancel(booking_id: str) -> str:
     was_ticketed = b.ticketed_at is not None
 
     try:
-        result = await call_provider(rt.db, rt.redis, config, "cancel", lambda prov: prov.cancel(b.supplier_reference))
+        result = await call_provider(rt.db, rt.redis, config, "cancel",
+                                     lambda prov: prov.cancel(b.supplier_reference, b.supplier_meta))
     except SupplierUnavailable as exc:
         raise TransientJobError(str(exc)) from exc
     except SupplierRejected as exc:

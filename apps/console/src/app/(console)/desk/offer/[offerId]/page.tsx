@@ -36,6 +36,7 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
         {o.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
         <div className="flex justify-between text-sm">
           <span className="text-slate-500">{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {pax} · offer held until {when(o.expires_at)} UTC</span>
+          {o.source && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200">via {o.source.name}</span>}
           <span className="text-lg font-semibold">{money(o.price.total_amount, o.price.currency)}</span>
         </div>
         {o.price.partner && (

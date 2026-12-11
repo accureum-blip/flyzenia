@@ -1,14 +1,91 @@
-"""Maps a provider's `adapter` column to its implementation."""
+"""Adapter catalogue: maps a provider's `adapter` column to its implementation and describes the connection
+settings each adapter needs (the console renders its "Add API connection" form from this)."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
 from redis.asyncio import Redis
 
 from app.suppliers.base import FlightProvider
 from app.suppliers.mock import MockFlightProvider
+from app.suppliers.xml_agency import TEST_URL, XmlAgencyProvider
 
 
-def build_provider(adapter: str, code: str, redis: Redis) -> FlightProvider:
+@dataclass(frozen=True)
+class SettingField:
+    key: str
+    label: str
+    kind: Literal["text", "url", "number", "secret", "select"] = "text"
+    required: bool = False
+    default: str | None = None
+    help: str | None = None
+    options: tuple[str, ...] = ()
+
+    @property
+    def secret(self) -> bool:
+        return self.kind == "secret"
+
+
+@dataclass(frozen=True)
+class AdapterInfo:
+    key: str
+    name: str
+    description: str
+    fields: tuple[SettingField, ...] = field(default_factory=tuple)
+    test_defaults: Mapping[str, str] = field(default_factory=dict)   # public sandbox values, if any
+
+    def split(self, values: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+        """Separate submitted values into stored settings and encrypted secrets; unknown keys are dropped."""
+        settings: dict[str, Any] = {}
+        secrets: dict[str, str] = {}
+        for f in self.fields:
+            if f.key not in values or values[f.key] in (None, ""):
+                continue
+            if f.secret:
+                secrets[f.key] = str(values[f.key])
+            elif f.kind == "number":
+                settings[f.key] = int(values[f.key])
+            else:
+                settings[f.key] = str(values[f.key]).strip()
+        return settings, secrets
+
+
+ADAPTERS: dict[str, AdapterInfo] = {
+    "mock": AdapterInfo(
+        key="mock", name="Mock flights (development)",
+        description="Deterministic fictional inventory for development and tests. Needs no credentials.",
+    ),
+    "xml_agency": AdapterInfo(
+        key="xml_agency", name="XML.Agency (City.Travel) flights",
+        description="SOAP 1.2 flight API v3.17: search, pre-book, book, ticket (ConfirmBook), void, order info and "
+                    "schedule-change messages.",
+        fields=(
+            SettingField("base_url", "Endpoint URL", "url", True, TEST_URL,
+                         "Test: http://test-api.xml.agency/SiteCity. Use the production URL from XML.Agency "
+                         "to go live."),
+            SettingField("api_login", "API login", "text", True),
+            SettingField("api_password", "API password", "secret", True),
+            SettingField("device_id", "Device ID", "text", True),
+            SettingField("token_guid", "Token GUID", "secret", False, None,
+                         "Leave empty for 00000000-0000-0000-0000-000000000000"),
+            SettingField("currency", "Pricing currency", "select", True, "EUR", None, ("EUR", "USD", "GBP", "RUB")),
+            SettingField("language", "Language", "select", True, "EN", None, ("EN", "RU", "DE")),
+            SettingField("max_transfers", "Max stops per direction", "number", False, None,
+                         "0 = direct flights only. Leave empty for any."),
+            SettingField("preferred_airlines", "Preferred airlines", "text", False, None, "e.g. SU,LH"),
+            SettingField("max_offers", "Max offers per search", "number", False, "60"),
+        ),
+        test_defaults={"base_url": TEST_URL, "api_login": "test", "api_password": "test", "device_id": "test",
+                       "currency": "EUR", "language": "EN"},
+    ),
+}
+
+
+def build_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
+                   secrets: Mapping[str, Any] | None = None) -> FlightProvider:
     if adapter == "mock":
         return MockFlightProvider(code, redis)
-    # Real adapters (GDS / NDC / consolidator) are added here; credentials come
-    # from the secrets manager via provider_credentials.secret_ref.
+    if adapter == "xml_agency":
+        return XmlAgencyProvider(code, settings or {}, secrets or {})
     raise ValueError(f"no adapter registered for '{adapter}'")

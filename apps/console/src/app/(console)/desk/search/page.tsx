@@ -48,12 +48,28 @@ async function Results({ searchParams }: { searchParams: Promise<Query> }) {
       <p className="text-sm text-slate-500">
         {data.offers.length} offers · {data.providers_queried} providers{data.providers_failed ? ` (${data.providers_failed} unavailable)` : ""}
       </p>
+      {data.providers && data.providers.length > 0 && (
+        <div className="flex flex-wrap gap-2 text-xs">
+          {data.providers.map((p) => (
+            <span key={p.code} title={p.error ?? undefined}
+                  className={`rounded-full px-2.5 py-1 ring-1 ${p.error ? "bg-red-50 text-red-700 ring-red-200" : "bg-indigo-50 text-indigo-700 ring-indigo-200"}`}>
+              <strong className="font-semibold">{p.name}</strong>{" "}
+              {p.error ? "unavailable" : `${p.shown} shown${p.offers !== p.shown ? ` of ${p.offers}` : ""}`}
+            </span>
+          ))}
+        </div>
+      )}
       {data.offers.map((o) => (
         <div key={o.id} className="grid grid-cols-[1fr_12rem] gap-6 rounded-lg border p-4">
           <div className="flex flex-col gap-3">
             {o.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
-            <div className="text-xs text-slate-500">
-              {o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {o.fare.checked_bags} checked / {o.fare.cabin_bags} cabin bag
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              {o.source && (
+                <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 ring-1 ring-indigo-200" title={`Connection: ${o.source.code}`}>
+                  via {o.source.name}
+                </span>
+              )}
+              <span>{o.fare.brand} · {o.fare.refundable ? "refundable" : "non-refundable"} · {o.fare.checked_bags} checked / {o.fare.cabin_bags} cabin bag</span>
             </div>
           </div>
           <div className="flex flex-col items-end justify-center gap-2">

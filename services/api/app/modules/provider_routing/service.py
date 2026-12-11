@@ -7,20 +7,23 @@ breaker and health logging around every supplier call.
 """
 
 import asyncio
+import json
+import os
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
 from redis.asyncio import Redis
 
 from app.core.context import get_request_info
+from app.core.crypto import decrypt_json
 from app.core.db import Database, UnitOfWork
 from app.core.logging import get_logger
 from app.modules.provider_routing.performance import apply_performance
 from app.modules.sales.context import SalesContext
-from app.suppliers.base import FlightProvider, SupplierError, SupplierUnavailable
+from app.suppliers.base import FlightProvider, SupplierError, SupplierPending, SupplierUnavailable
 from app.suppliers.registry import build_provider
 
 log = get_logger(__name__)
@@ -39,6 +42,33 @@ class ProviderConfig:
     adapter: str
     timeout_ms: int
     priority: int
+    settings: dict[str, Any] = field(default_factory=dict, compare=False)
+    secrets: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)   # never log
+
+
+# Connection settings and the credentials of the provider's active environment.
+_CONNECTION_SQL = """
+    p.settings, c.secret_ciphertext, c.secret_ref
+    from public.flight_api_providers p
+    left join public.provider_credentials c on c.provider_id = p.id and c.environment = p.environment"""
+
+
+def load_secrets(ciphertext: str | None, secret_ref: str | None) -> dict[str, Any]:
+    """Encrypted in the database, or a reference `env:NAME` to an environment variable holding JSON (for
+    deployments that inject secrets from a secrets manager)."""
+    if ciphertext:
+        return decrypt_json(ciphertext)
+    if secret_ref and secret_ref.startswith("env:"):
+        raw = os.environ.get(secret_ref[4:])
+        if raw:
+            value = json.loads(raw)
+            return value if isinstance(value, dict) else {}
+    return {}
+
+
+def _config(r: Any, priority: int) -> ProviderConfig:
+    return ProviderConfig(r["id"], r["code"], r["name"], r["adapter"], r["timeout_ms"], priority,
+                          dict(r["settings"] or {}), load_secrets(r["secret_ciphertext"], r["secret_ref"]))
 
 
 def applicable_scopes(ctx: SalesContext) -> list[tuple[str, str]]:
@@ -66,8 +96,7 @@ async def resolve_providers(uow: UnitOfWork, ctx: SalesContext, product: str = "
         rows = (await uow.execute(
             """
             select p.id, p.code, p.name, p.adapter, p.timeout_ms,
-                   s.scope_type::text as scope_type, s.is_enabled, s.priority
-            from public.flight_api_providers p
+                   s.scope_type::text as scope_type, s.is_enabled, s.priority, """ + _CONNECTION_SQL + """
             join public.provider_channel_settings s on s.provider_id = p.id
             where p.is_enabled and p.product = :product
               and (s.scope_type::text, s.scope_value) in
@@ -82,17 +111,24 @@ async def resolve_providers(uow: UnitOfWork, ctx: SalesContext, product: str = "
     for settings in by_provider.values():
         eligible, priority = decide(settings)
         if eligible:
-            s = settings[0]
-            result.append(ProviderConfig(s["id"], s["code"], s["name"], s["adapter"], s["timeout_ms"], priority))
+            result.append(_config(settings[0], priority))
     return await apply_performance(uow, sorted(result, key=lambda p: (p.priority, p.code)))
 
 
 async def provider_by_code(uow: UnitOfWork, code: str) -> ProviderConfig | None:
     async with uow.system():
         r = (await uow.execute(
-            "select id, code, name, adapter, timeout_ms from public.flight_api_providers where code = :c",
-            {"c": code})).first()
-    return ProviderConfig(r.id, r.code, r.name, r.adapter, r.timeout_ms, 0) if r else None
+            "select p.id, p.code, p.name, p.adapter, p.timeout_ms, " + _CONNECTION_SQL + " where p.code = :c",
+            {"c": code})).mappings().first()
+    return _config(r, 0) if r else None
+
+
+async def provider_by_id(uow: UnitOfWork, provider_id: UUID) -> ProviderConfig | None:
+    async with uow.system():
+        r = (await uow.execute(
+            "select p.id, p.code, p.name, p.adapter, p.timeout_ms, " + _CONNECTION_SQL + " where p.id = :id",
+            {"id": provider_id})).mappings().first()
+    return _config(r, 0) if r else None
 
 
 class CircuitOpen(SupplierUnavailable):
@@ -111,7 +147,7 @@ async def call_provider[T](
     if await redis.exists(open_key):
         raise CircuitOpen(f"{config.code} temporarily disabled after repeated failures")
 
-    provider = build_provider(config.adapter, config.code, redis)
+    provider = build_provider(config.adapter, config.code, redis, config.settings, config.secrets)
     started = time.perf_counter()
     error: SupplierError | None = None
     try:
@@ -124,7 +160,7 @@ async def call_provider[T](
         raise
     finally:
         latency = int((time.perf_counter() - started) * 1000)
-        if isinstance(error, SupplierUnavailable):
+        if isinstance(error, SupplierUnavailable) and not isinstance(error, SupplierPending):
             failures = await redis.incr(fail_key)
             await redis.expire(fail_key, FAILURE_WINDOW_S)
             if failures >= FAILURE_THRESHOLD:

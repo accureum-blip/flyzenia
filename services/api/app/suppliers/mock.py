@@ -16,6 +16,7 @@ import base64
 import hashlib
 import json
 import secrets
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
@@ -143,12 +144,15 @@ class MockFlightProvider:
         return Journey(origin=origin, destination=destination, departure_at=departure, arrival_at=arrival,
                        duration_minutes=duration, segments=[segment])
 
+    async def check(self) -> str:
+        return "Mock provider: always available"
+
     # ----------------------------------------------------------------- booking
     def _key(self, client_reference: str) -> str:
         return f"{KEY_PREFIX}:{self.code}:booking:{client_reference}"
 
     async def book(self, offer_ref: str, passengers: list[BookingPassenger], contact_email: str,
-                   client_reference: str) -> SupplierBooking:
+                   client_reference: str, contact_phone: str | None = None) -> SupplierBooking:
         existing = await self.retrieve(client_reference)
         if existing:
             return existing                      # idempotent by our booking reference
@@ -189,7 +193,7 @@ class MockFlightProvider:
         ref = str(client_reference)
         return ref, json.loads(str(await self.redis.get(self._key(ref))))
 
-    async def ticket(self, supplier_reference: str) -> SupplierBooking:
+    async def ticket(self, supplier_reference: str, meta: Mapping[str, Any] | None = None) -> SupplierBooking:
         client_reference, record = await self._load_by_pnr(supplier_reference)
         if record["status"] == "cancelled":
             raise SupplierRejected("booking is cancelled")
@@ -200,7 +204,7 @@ class MockFlightProvider:
             await self.redis.set(self._key(client_reference), json.dumps(record))
         return SupplierBooking(supplier_reference, record["status"], record["ticket_numbers"])
 
-    async def cancel(self, supplier_reference: str) -> CancellationResult:
+    async def cancel(self, supplier_reference: str, meta: Mapping[str, Any] | None = None) -> CancellationResult:
         client_reference, record = await self._load_by_pnr(supplier_reference)
         total, taxes = Decimal(record["total"]), Decimal(record["taxes"])
         if not record["ticket_numbers"]:

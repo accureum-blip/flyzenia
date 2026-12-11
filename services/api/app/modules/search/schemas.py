@@ -86,6 +86,21 @@ class PriceOut(BaseModel):
     partner: PartnerPriceOut | None = None
 
 
+class OfferSourceOut(BaseModel):
+    """Which API connection supplied the offer. Shown to platform staff and B2B agents only."""
+
+    code: str
+    name: str
+
+
+class ProviderResultOut(BaseModel):
+    code: str
+    name: str
+    offers: int = Field(description="Offers returned by this connection, before de-duplication")
+    shown: int = Field(description="Offers from this connection in the result list")
+    error: str | None = None
+
+
 class OfferOut(BaseModel):
     id: UUID
     journeys: list[JourneyOut]
@@ -94,6 +109,7 @@ class OfferOut(BaseModel):
     validating_carrier: str
     price: PriceOut
     expires_at: datetime
+    source: OfferSourceOut | None = None
 
 
 class FlightSearchResponse(BaseModel):
@@ -102,6 +118,8 @@ class FlightSearchResponse(BaseModel):
     offers: list[OfferOut]
     providers_queried: int
     providers_failed: int
+    providers: list[ProviderResultOut] | None = Field(
+        None, description="Per-connection results (platform staff and B2B agents only)")
 
 
 class PricedOfferOut(OfferOut):

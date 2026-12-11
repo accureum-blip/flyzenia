@@ -154,6 +154,7 @@ class BookingSummary(CurrencyAmounts, BaseModel):
     lead_passenger: str | None
     contact_email: str
     created_at: datetime
+    provider_name: str | None = Field(None, description="API connection that holds the booking (staff only)")
 
 
 class PaymentOption(BaseModel):
@@ -215,6 +216,7 @@ class BookingOut(CurrencyAmounts, BaseModel):
     contact_email: str
     contact_phone: str | None
     provider_code: str
+    provider_name: str | None = Field(None, description="API connection that holds the booking (staff only)")
     supplier_reference: str | None
     offer_expires_at: datetime
     created_at: datetime

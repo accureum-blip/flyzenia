@@ -27,6 +27,8 @@ _SUMMARY_SQL = """
     select b.id, b.reference, b.status::text as status, b.sales_channel::text as sales_channel, b.currency,
            b.total_amount, i.origin, i.destination, i.departure_at, b.contact_email::text as contact_email,
            b.created_at,
+           -- visible only to users with providers.read (RLS on flight_api_providers); null for everyone else
+           (select f.name from public.flight_api_providers f where f.code = b.provider_code) as provider_name,
            (select p.given_name || ' ' || p.family_name from public.booking_passengers p
              where p.booking_id = b.id order by p.sequence limit 1) as lead_passenger
     from public.bookings b
@@ -64,6 +66,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     b = (await uow.execute(
         """select id, reference, status::text as status, sales_channel::text as sales_channel, tenant_id, currency,
                   total_amount, contact_email::text as contact_email, contact_phone, provider_code,
+                  (select f.name from public.flight_api_providers f where f.code = provider_code) as provider_name,
                   supplier_reference, offer_expires_at, created_at, confirmed_at, ticketed_at, cancelled_at,
                   cancellation_reason, failure_reason, supplier_refund_status::text as supplier_refund_status,
                   customer_refund_status::text as customer_refund_status, customer_refund_amount,

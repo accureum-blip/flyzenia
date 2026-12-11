@@ -46,7 +46,7 @@ async function BookingTable({ searchParams }: { searchParams: Promise<Query> }) 
       <thead>
         <tr className="text-left text-slate-500">
           <th className="pr-4">Reference</th><th className="pr-4">Status</th><th className="pr-4">Channel</th>
-          <th className="pr-4">Route</th><th className="pr-4">Departs</th><th className="pr-4">Lead passenger</th>
+          <th className="pr-4">Route</th><th className="pr-4">Departs</th><th className="pr-4">Lead passenger</th><th className="pr-4">Provider</th>
           <th className="pr-4 text-right">Total</th><th>Created</th>
         </tr>
       </thead>
@@ -59,6 +59,7 @@ async function BookingTable({ searchParams }: { searchParams: Promise<Query> }) 
             <td className="pr-4">{b.origin}→{b.destination}</td>
             <td className="pr-4">{when(b.departure_at)}</td>
             <td className="pr-4">{b.lead_passenger}</td>
+            <td className="pr-4 text-slate-600">{b.provider_name ?? "—"}</td>
             <td className="pr-4 text-right">{money(b.total_amount, b.currency)}</td>
             <td className="text-slate-500">{when(b.created_at)}</td>
           </tr>

@@ -28,7 +28,7 @@ from app.core.runtime import runtime
 log = get_logger(__name__)
 
 # Supplier answers that are business outcomes, not failures of the integration.
-REJECTION_CODES = ("supplier_rejected", "offer_not_found")
+REJECTION_CODES = ("supplier_rejected", "offer_not_found", "supplier_pending")
 STATUS_RANK = {"healthy": 0, "unknown": 1, "degraded": 2, "paused": 3}
 
 

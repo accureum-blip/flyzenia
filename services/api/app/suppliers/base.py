@@ -6,10 +6,11 @@ cancellation are keyed by our own booking reference (`client_reference`) so
 retries never create duplicate supplier bookings.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 Cabin = Literal["economy", "premium_economy", "business", "first"]
 PassengerType = Literal["adult", "child", "infant"]
@@ -25,6 +26,14 @@ class SupplierUnavailable(SupplierError):
     """Transient: timeout, 5xx, rate limited. Safe to retry."""
 
     code = "supplier_unavailable"
+
+
+class SupplierPending(SupplierUnavailable):
+    """The supplier accepted the request but has not finished it yet (e.g. ticketing queued). Retry later.
+
+    Not an outage: it does not count towards the circuit breaker."""
+
+    code = "supplier_pending"
 
 
 class SupplierRejected(SupplierError):
@@ -117,6 +126,9 @@ class SupplierBooking:
     supplier_reference: str         # PNR / order id
     status: Literal["confirmed", "ticketed", "cancelled"]
     ticket_numbers: list[str] = field(default_factory=list)  # one per passenger once ticketed
+    # Provider-specific ids needed for later calls (e.g. order id + guid). Stored on the booking and passed
+    # back to ticket() and cancel(). Never contains secrets.
+    meta: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -137,10 +149,14 @@ class FlightProvider(Protocol):
         ...
 
     async def book(self, offer_ref: str, passengers: list[BookingPassenger], contact_email: str,
-                   client_reference: str) -> SupplierBooking: ...
+                   client_reference: str, contact_phone: str | None = None) -> SupplierBooking: ...
 
     async def retrieve(self, client_reference: str) -> SupplierBooking | None: ...
 
-    async def ticket(self, supplier_reference: str) -> SupplierBooking: ...
+    async def ticket(self, supplier_reference: str, meta: Mapping[str, Any] | None = None) -> SupplierBooking: ...
 
-    async def cancel(self, supplier_reference: str) -> CancellationResult: ...
+    async def cancel(self, supplier_reference: str, meta: Mapping[str, Any] | None = None) -> CancellationResult: ...
+
+    async def check(self) -> str:
+        """Connection test for the console: a short human-readable result, or raise SupplierError."""
+        ...

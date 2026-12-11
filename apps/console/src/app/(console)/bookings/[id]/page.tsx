@@ -27,11 +27,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex items-center gap-4">
         <h1 className="font-mono text-2xl font-semibold">{b.reference}</h1>
         <StatusBadge status={b.status} />
-        <span className="text-slate-500">{b.sales_channel} · {b.provider_code}</span>
+        <span className="text-slate-500">{b.sales_channel}</span>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
           <Row label="Total">{money(b.total_amount, b.currency)}</Row>
+          <Row label="API provider">{b.provider_name ?? b.provider_code} <span className="font-mono text-xs text-slate-400">{b.provider_code}</span></Row>
           <Row label="Airline ref">{b.supplier_reference ?? "—"}</Row>
           <Row label="Contact">{b.contact_email} {b.contact_phone}</Row>
           <Row label="Created">{when(b.created_at)}</Row>
