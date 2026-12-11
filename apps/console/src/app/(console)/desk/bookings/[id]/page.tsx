@@ -30,6 +30,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="font-mono text-2xl font-semibold">{b.reference}</h1>
         <StatusBadge status={b.status} />
         <span className="text-lg font-semibold">{money(b.total_amount, b.currency)}</span>
+        <Link href={`/support?booking=${b.reference}`} className="ml-auto text-sm font-medium text-indigo-600 hover:underline">Raise a support ticket</Link>
       </div>
       <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-1">
         <Row label="Customer"><Link href={`/desk/customers/${b.customer_id}`} className="font-medium text-indigo-600 hover:underline">{b.customer_name ?? "—"}</Link></Row>

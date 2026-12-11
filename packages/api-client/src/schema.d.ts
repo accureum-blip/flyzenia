@@ -3251,6 +3251,76 @@ export interface paths {
         patch: operations["update_customer_v1_admin_customers__customer_id__patch"];
         trace?: never;
     };
+    "/v1/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Support tickets the caller may see */
+        get: operations["list_tickets_v1_support_tickets_get"];
+        put?: never;
+        /** Raise a support ticket */
+        post: operations["create_ticket_v1_support_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ticket with its conversation */
+        get: operations["get_ticket_v1_support_tickets__ticket_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change status, priority, category or assignee (requesters may only close) */
+        patch: operations["update_ticket_v1_support_tickets__ticket_id__patch"];
+        trace?: never;
+    };
+    "/v1/support/tickets/{ticket_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply, or add an internal note (support staff) */
+        post: operations["add_message_v1_support_tickets__ticket_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/support/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff who can handle tickets */
+        get: operations["list_assignees_v1_support_assignees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3956,6 +4026,16 @@ export interface components {
             /** Can Decide */
             can_decide: boolean;
         };
+        /** Assignee */
+        Assignee: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** AuditLogEntry */
         AuditLogEntry: {
             /** Id */
@@ -4113,6 +4193,26 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** BookingBrief */
+        BookingBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Route */
+            route: string | null;
+            /** Departure At */
+            departure_at: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
         };
         /** BookingCreate */
         BookingCreate: {
@@ -6609,6 +6709,43 @@ export interface components {
             /** Ids */
             ids: number[];
         };
+        /** MessageCreate */
+        MessageCreate: {
+            /** Body */
+            body: string;
+            /**
+             * Internal
+             * @description Internal note, visible to platform support only
+             * @default false
+             */
+            internal: boolean;
+            /**
+             * Status
+             * @description Staff: status after this reply (default: waiting on requester)
+             */
+            status?: ("open" | "in_progress" | "waiting_on_requester" | "resolved" | "closed") | null;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Author Kind */
+            author_kind: string;
+            /** Author Name */
+            author_name: string | null;
+            /** Body */
+            body: string;
+            /** Is Internal */
+            is_internal: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * MyPartner
          * @description The caller's own partner, as the partner sees it (no internal notes or risk rating).
@@ -9048,6 +9185,211 @@ export interface components {
             legal_name?: string | null;
             /** Contact Email */
             contact_email?: string | null;
+        };
+        /** TicketCounts */
+        TicketCounts: {
+            /** Open */
+            open: number;
+            /** In Progress */
+            in_progress: number;
+            /** Waiting On Requester */
+            waiting_on_requester: number;
+            /** Resolved */
+            resolved: number;
+            /** Closed */
+            closed: number;
+            /** Overdue */
+            overdue: number;
+            /** Unassigned */
+            unassigned: number;
+        };
+        /** TicketCreate */
+        TicketCreate: {
+            /** Subject */
+            subject: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "booking_change" | "cancellation_refund" | "payment" | "schedule_change" | "ticketing" | "account" | "technical" | "other";
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** Booking Reference */
+            booking_reference?: string | null;
+            /** Message */
+            message: string;
+            /** Requester Name */
+            requester_name?: string | null;
+            /** Requester Email */
+            requester_email?: string | null;
+        };
+        /** TicketDetail */
+        TicketDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Subject */
+            subject: string;
+            /** Category */
+            category: string;
+            /** Priority */
+            priority: string;
+            /** Status */
+            status: string;
+            /** Requester Name */
+            requester_name: string;
+            /** Requester Email */
+            requester_email: string | null;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /** Assigned To User Id */
+            assigned_to_user_id: string | null;
+            /** Assigned To Name */
+            assigned_to_name: string | null;
+            /**
+             * Sla Due At
+             * Format: date-time
+             */
+            sla_due_at: string;
+            /**
+             * Sla Breached
+             * @description No staff response yet and the first-response SLA has passed
+             */
+            sla_breached: boolean;
+            /** First Response At */
+            first_response_at: string | null;
+            /**
+             * Last Message At
+             * Format: date-time
+             */
+            last_message_at: string;
+            /** Last Message By */
+            last_message_by: string;
+            /** Message Count */
+            message_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            booking: components["schemas"]["BookingBrief"] | null;
+            /** Messages */
+            messages: components["schemas"]["MessageOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Reply */
+            can_reply: boolean;
+        };
+        /** TicketList */
+        TicketList: {
+            /** Items */
+            items: components["schemas"]["TicketRow"][];
+            /** Total */
+            total: number;
+            counts: components["schemas"]["TicketCounts"];
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "staff" | "partner" | "requester";
+        };
+        /** TicketPatch */
+        TicketPatch: {
+            /** Status */
+            status?: ("open" | "in_progress" | "waiting_on_requester" | "resolved" | "closed") | null;
+            /** Priority */
+            priority?: ("low" | "normal" | "high" | "urgent") | null;
+            /** Category */
+            category?: ("booking_change" | "cancellation_refund" | "payment" | "schedule_change" | "ticketing" | "account" | "technical" | "other") | null;
+            /** Assigned To User Id */
+            assigned_to_user_id?: string | null;
+            /**
+             * Unassign
+             * @default false
+             */
+            unassign: boolean;
+        };
+        /** TicketRow */
+        TicketRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Subject */
+            subject: string;
+            /** Category */
+            category: string;
+            /** Priority */
+            priority: string;
+            /** Status */
+            status: string;
+            /** Requester Name */
+            requester_name: string;
+            /** Requester Email */
+            requester_email: string | null;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /** Assigned To User Id */
+            assigned_to_user_id: string | null;
+            /** Assigned To Name */
+            assigned_to_name: string | null;
+            /**
+             * Sla Due At
+             * Format: date-time
+             */
+            sla_due_at: string;
+            /**
+             * Sla Breached
+             * @description No staff response yet and the first-response SLA has passed
+             */
+            sla_breached: boolean;
+            /** First Response At */
+            first_response_at: string | null;
+            /**
+             * Last Message At
+             * Format: date-time
+             */
+            last_message_at: string;
+            /** Last Message By */
+            last_message_by: string;
+            /** Message Count */
+            message_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** TopUpCreate */
         TopUpCreate: {
@@ -16476,6 +16818,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tickets_v1_support_tickets_get: {
+        parameters: {
+            query?: {
+                status?: "active" | "open" | "in_progress" | "waiting_on_requester" | "resolved" | "closed" | "all";
+                priority?: ("low" | "normal" | "high" | "urgent") | null;
+                category?: ("booking_change" | "cancellation_refund" | "payment" | "schedule_change" | "ticketing" | "account" | "technical" | "other") | null;
+                assigned?: ("me" | "unassigned") | null;
+                overdue?: boolean;
+                q?: string | null;
+                booking_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_ticket_v1_support_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ticket_v1_support_tickets__ticket_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_ticket_v1_support_tickets__ticket_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_message_v1_support_tickets__ticket_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assignees_v1_support_assignees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Assignee"][];
                 };
             };
         };

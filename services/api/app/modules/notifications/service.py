@@ -80,6 +80,13 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                        "Hello,\n\nInvoice {invoice_number} for your credit account activity from {period} is "
                        "ready in the console under Invoices & statements.\n\nTotal: {total} {currency}\n"
                        "Due: {due_date}\n\nThank you for your business."),
+    "support_ticket_created": ("[{reference}] We received your request: {subject}",
+                               "Hi {name},\n\nThanks for contacting us. Your request {reference} is logged and our "
+                               "support team will reply within {sla}.\n\nYou can reply to this ticket from your "
+                               "account at any time.\n\n{brand}"),
+    "support_reply": ("[{reference}] Re: {subject}",
+                      "Hi {name},\n\n{message}\n\n-\nTicket {reference} is now {status}. Reply from your account "
+                      "to continue the conversation.\n\n{brand}"),
     "partner_closed": ("{partner} has been closed",
                        "Hi {name},\n\nYour partner account {partner_code} is closed.\n\nReason: {reason}"),
 }

@@ -37,6 +37,7 @@ from app.modules.pricing.router import partner_router as pricing_partner_router
 from app.modules.providers.router import router as providers_router
 from app.modules.resellers.router import router as reseller_router
 from app.modules.search.router import router as search_router
+from app.modules.support.router import router as support_router
 from app.modules.whitelabel.router import admin_router as tenants_admin_router
 from app.modules.whitelabel.router import brand_router
 from app.modules.whitelabel.router import public_router as tenants_public_router
@@ -85,7 +86,8 @@ def create_app() -> FastAPI:
                    pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
                    finance_admin_router, finance_partner_router, brand_router, tenants_admin_router,
                    api_admin_router, api_client_router, api_partner_router, distribution_router,
-                   marketing_admin_router, marketing_public_router, customers_admin_router):
+                   marketing_admin_router, marketing_public_router, customers_admin_router,
+                   support_router):
         app.include_router(router)
     api_docs.install(app)
     return app

@@ -28,6 +28,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="font-mono text-2xl font-semibold">{b.reference}</h1>
         <StatusBadge status={b.status} />
         <span className="text-slate-500">{b.sales_channel}</span>
+        <Link href={`/support?booking=${b.reference}`} className="ml-auto text-sm font-medium text-indigo-600 hover:underline">Raise a support ticket</Link>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
