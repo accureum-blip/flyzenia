@@ -328,6 +328,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/providers/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Routing mode and provider scores (availability, p95 latency) from recent health logs */
+        get: operations["get_performance_v1_admin_providers_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/performance/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recompute provider scores now */
+        post: operations["refresh_performance_v1_admin_providers_performance_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/providers/performance/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Routing mode: priority (configured order) or performance (pause weak providers, rank by score) */
+        put: operations["put_performance_settings_v1_admin_providers_performance_mode_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/partner-applications": {
         parameters: {
             query?: never;
@@ -2838,6 +2889,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/marketing/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketing channels */
+        get: operations["list_channels_v1_admin_marketing_channels_get"];
+        put?: never;
+        /** Add a channel (starts switched off, for no brand) (idempotent) */
+        post: operations["create_channel_v1_admin_marketing_channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/brands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Storefronts a channel can advertise */
+        get: operations["list_brands_v1_admin_marketing_brands_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channel, scopes and campaigns */
+        get: operations["get_channel_v1_admin_marketing_channels__channel_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit channel settings */
+        patch: operations["update_channel_v1_admin_marketing_channels__channel_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Master switch: on/off for the feed, deeplinks and campaign links */
+        put: operations["switch_channel_v1_admin_marketing_channels__channel_id__enabled_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/feed-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a new feed token (the old one stops working); shown once */
+        post: operations["rotate_feed_token_v1_admin_marketing_channels__channel_id__feed_token_post"];
+        /** Revoke the feed token */
+        delete: operations["revoke_feed_token_v1_admin_marketing_channels__channel_id__feed_token_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch the channel on/off for a brand or an airport */
+        put: operations["set_scope_v1_admin_marketing_channels__channel_id__scopes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/scopes/{scope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a scoped switch */
+        delete: operations["delete_scope_v1_admin_marketing_channels__channel_id__scopes__scope_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a campaign */
+        post: operations["create_campaign_v1_admin_marketing_channels__channel_id__campaigns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit or pause a campaign */
+        patch: operations["update_campaign_v1_admin_marketing_channels__channel_id__campaigns__campaign_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/marketing/channels/{channel_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a signed campaign link to a brand's storefront */
+        post: operations["make_link_v1_admin_marketing_channels__channel_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clicks, bookings, conversions and cost by channel, campaign, brand or day */
+        get: operations["report_v1_admin_marketing_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/marketing/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent attribution events */
+        get: operations["list_events_v1_admin_marketing_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meta/v1/flights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metasearch feed: priced offers with deeplinks (X-Feed-Token) */
+        get: operations["meta_flights_meta_v1_flights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/marketing/clicks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a deeplink/campaign click (called by the storefront's /r/<token> route) */
+        post: operations["record_click_v1_marketing_clicks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3846,6 +4138,22 @@ export interface components {
             /** Status */
             status?: ("active" | "closed") | null;
         };
+        /** BrandOut */
+        BrandOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Domain */
+            domain: string;
+        };
         /** BrandRuleIn */
         BrandRuleIn: {
             /** Name */
@@ -3966,10 +4274,239 @@ export interface components {
             /** Privacy Url */
             privacy_url?: string | null;
         };
+        /** CampaignIn */
+        CampaignIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+        };
+        /** CampaignOut */
+        CampaignOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Channel Id
+             * Format: uuid
+             */
+            channel_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CampaignUpdate */
+        CampaignUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /** CancelRequest */
         CancelRequest: {
             /** Reason */
             reason?: string | null;
+        };
+        /** ChannelDetail */
+        ChannelDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Feed Token Prefix */
+            feed_token_prefix: string | null;
+            /** Feed Requests Per Minute */
+            feed_requests_per_minute: number;
+            /** Max Offers */
+            max_offers: number;
+            /** Cpa Percent */
+            cpa_percent: string;
+            /** Attribution Days */
+            attribution_days: number;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Clicks 30D */
+            clicks_30d: number;
+            /** Bookings 30D */
+            bookings_30d: number;
+            /** Scopes */
+            scopes: components["schemas"]["ScopeOut"][];
+            /** Campaigns */
+            campaigns: components["schemas"]["CampaignOut"][];
+        };
+        /** ChannelIn */
+        ChannelIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @default metasearch
+             * @enum {string}
+             */
+            kind: "metasearch" | "affiliate" | "campaign";
+            /**
+             * Cpa Percent
+             * @default 0
+             */
+            cpa_percent: number | string;
+            /**
+             * Attribution Days
+             * @default 30
+             */
+            attribution_days: number;
+            /**
+             * Feed Requests Per Minute
+             * @default 120
+             */
+            feed_requests_per_minute: number;
+            /**
+             * Max Offers
+             * @default 20
+             */
+            max_offers: number;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ChannelOut */
+        ChannelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Feed Token Prefix */
+            feed_token_prefix: string | null;
+            /** Feed Requests Per Minute */
+            feed_requests_per_minute: number;
+            /** Max Offers */
+            max_offers: number;
+            /** Cpa Percent */
+            cpa_percent: string;
+            /** Attribution Days */
+            attribution_days: number;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Clicks 30D */
+            clicks_30d: number;
+            /** Bookings 30D */
+            bookings_30d: number;
+        };
+        /** ChannelSwitch */
+        ChannelSwitch: {
+            /** Is Enabled */
+            is_enabled: boolean;
+        };
+        /** ChannelUpdate */
+        ChannelUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Cpa Percent */
+            cpa_percent?: number | string | null;
+            /** Attribution Days */
+            attribution_days?: number | null;
+            /** Feed Requests Per Minute */
+            feed_requests_per_minute?: number | null;
+            /** Max Offers */
+            max_offers?: number | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ClickIn */
+        ClickIn: {
+            /** Token */
+            token: string;
+            /**
+             * Visitor Ip
+             * @description Hashed before storage; analytics only
+             */
+            visitor_ip?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+        };
+        /** ClickOut */
+        ClickOut: {
+            /** Recorded */
+            recorded: boolean;
+            /** Click Id */
+            click_id: string | null;
+            /**
+             * Attribution
+             * @description Store as the fz_attr cookie and send back as X-Attribution
+             */
+            attribution: string | null;
+            /** Max Age Seconds */
+            max_age_seconds: number;
+            /**
+             * Redirect
+             * @description Storefront path to send the visitor to
+             */
+            redirect: string;
+            /**
+             * Currency
+             * @description Show prices in this currency (the one the partner displayed)
+             */
+            currency?: string | null;
         };
         /** ClientStatusChange */
         ClientStatusChange: {
@@ -4995,6 +5532,37 @@ export interface components {
              */
             status: "active" | "inactive";
         };
+        /** EventOut */
+        EventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Event Type */
+            event_type: string;
+            /** Channel Code */
+            channel_code: string;
+            /** Campaign Code */
+            campaign_code: string | null;
+            /** Tenant Code */
+            tenant_code: string;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Cost */
+            cost: string | null;
+            /** Landing Path */
+            landing_path: string | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
         /** FareTermsOut */
         FareTermsOut: {
             /** Brand */
@@ -5005,6 +5573,59 @@ export interface components {
             checked_bags: number;
             /** Cabin Bags */
             cabin_bags: number;
+        };
+        /** FeedOffer */
+        FeedOffer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Journeys */
+            journeys: components["schemas"]["JourneyOut"][];
+            fare: components["schemas"]["FareTermsOut"];
+            /** Passengers */
+            passengers: {
+                [key: string]: number;
+            };
+            /** Validating Carrier */
+            validating_carrier: string;
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Deeplink
+             * @description Send the traveller here; valid until the offer expires
+             */
+            deeplink: string;
+        };
+        /** FeedResponse */
+        FeedResponse: {
+            /** Channel */
+            channel: string;
+            /** Site */
+            site: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Search Id
+             * Format: uuid
+             */
+            search_id: string;
+            /** Offers */
+            offers: components["schemas"]["FeedOffer"][];
+        };
+        /** FeedTokenCreated */
+        FeedTokenCreated: {
+            channel: components["schemas"]["ChannelDetail"];
+            /**
+             * Feed Token
+             * @description Shown once. Send it in the X-Feed-Token header.
+             */
+            feed_token: string;
         };
         /** FlightSearchRequest */
         FlightSearchRequest: {
@@ -5421,6 +6042,44 @@ export interface components {
             stops: number;
             /** Segments */
             segments: components["schemas"]["app__modules__search__schemas__SegmentOut"][];
+        };
+        /**
+         * LinkIn
+         * @description A campaign link to a storefront page. With search criteria it lands on the results page.
+         */
+        LinkIn: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Campaign Id */
+            campaign_id?: string | null;
+            /**
+             * Path
+             * @default /
+             */
+            path: string;
+            /** Origin */
+            origin?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /** Departure Date */
+            departure_date?: string | null;
+            /** Return Date */
+            return_date?: string | null;
+        };
+        /** LinkOut */
+        LinkOut: {
+            /** Url */
+            url: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Campaign Id */
+            campaign_id: string | null;
         };
         /** Me */
         Me: {
@@ -6708,6 +7367,46 @@ export interface components {
             /** Timeout Ms */
             timeout_ms?: number | null;
         };
+        /** ProviderPerformance */
+        ProviderPerformance: {
+            settings: components["schemas"]["RoutingSettingsOut"];
+            /** Scores */
+            scores: components["schemas"]["ProviderScoreOut"][];
+        };
+        /** ProviderScoreOut */
+        ProviderScoreOut: {
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Calls */
+            calls: number;
+            /** Search Calls */
+            search_calls: number;
+            /** Search Success */
+            search_success: string | null;
+            /** Book Calls */
+            book_calls: number;
+            /** Book Success */
+            book_success: string | null;
+            /** Success Rate */
+            success_rate: string | null;
+            /** P95 Latency Ms */
+            p95_latency_ms: number | null;
+            /** Score */
+            score: string | null;
+            /** Status */
+            status: string;
+            /** Computed At */
+            computed_at: string | null;
+        };
         /** ProviderSetting */
         ProviderSetting: {
             /**
@@ -7040,6 +7739,34 @@ export interface components {
              */
             relationship_type: "sub_agent" | "sub_reseller" | "corporate_client";
         };
+        /** ReportRow */
+        ReportRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Clicks */
+            clicks: number;
+            /** Bookings */
+            bookings: number;
+            /** Conversions */
+            conversions: number;
+            /** Cancellations */
+            cancellations: number;
+            /** Currency */
+            currency: string | null;
+            /** Booked Amount */
+            booked_amount: string;
+            /** Converted Amount */
+            converted_amount: string;
+            /** Cost */
+            cost: string;
+            /**
+             * Conversion Rate
+             * @description Bookings per click
+             */
+            conversion_rate: number | null;
+        };
         /** ResellerTermsIn */
         ResellerTermsIn: {
             /**
@@ -7138,6 +7865,62 @@ export interface components {
             scope_id?: string | null;
             /** Expires At */
             expires_at?: string | null;
+        };
+        /** RoutingSettingsIn */
+        RoutingSettingsIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "priority" | "performance";
+            /**
+             * Window Minutes
+             * @default 60
+             */
+            window_minutes: number;
+            /**
+             * Min Calls
+             * @default 20
+             */
+            min_calls: number;
+            /**
+             * Pause Below
+             * @default 0.5
+             */
+            pause_below: number | string;
+            /**
+             * Degraded Below
+             * @default 0.9
+             */
+            degraded_below: number | string;
+            /**
+             * Latency Target Ms
+             * @default 3000
+             */
+            latency_target_ms: number;
+        };
+        /** RoutingSettingsOut */
+        RoutingSettingsOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "priority" | "performance";
+            /** Window Minutes */
+            window_minutes: number;
+            /** Min Calls */
+            min_calls: number;
+            /** Pause Below */
+            pause_below: string;
+            /** Degraded Below */
+            degraded_below: string;
+            /** Latency Target Ms */
+            latency_target_ms: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * RuleConditions
@@ -7289,6 +8072,46 @@ export interface components {
              * @enum {string}
              */
             passenger_type: "adult" | "child" | "infant";
+        };
+        /**
+         * ScopeIn
+         * @description tenant: a brand (UUID); airport: an IATA code. A brand must be switched on explicitly; an airport switched off
+         *     excludes routes from or to it.
+         */
+        ScopeIn: {
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "tenant" | "airport";
+            /** Scope Value */
+            scope_value: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+        };
+        /** ScopeOut */
+        ScopeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Value */
+            scope_value: string;
+            /**
+             * Label
+             * @description Brand name for tenant scopes
+             */
+            label: string | null;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** SettingUpsert */
         SettingUpsert: {
@@ -8644,6 +9467,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_performance_v1_admin_providers_performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderPerformance"];
+                };
+            };
+        };
+    };
+    refresh_performance_v1_admin_providers_performance_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderPerformance"];
+                };
+            };
+        };
+    };
+    put_performance_settings_v1_admin_providers_performance_mode_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutingSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderPerformance"];
                 };
             };
             /** @description Validation Error */
@@ -14215,6 +15111,567 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiClientSummary"][];
+                };
+            };
+        };
+    };
+    list_channels_v1_admin_marketing_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"][];
+                };
+            };
+        };
+    };
+    create_channel_v1_admin_marketing_channels_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_brands_v1_admin_marketing_brands_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandOut"][];
+                };
+            };
+        };
+    };
+    get_channel_v1_admin_marketing_channels__channel_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_channel_v1_admin_marketing_channels__channel_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_channel_v1_admin_marketing_channels__channel_id__enabled_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_feed_token_v1_admin_marketing_channels__channel_id__feed_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedTokenCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_feed_token_v1_admin_marketing_channels__channel_id__feed_token_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_scope_v1_admin_marketing_channels__channel_id__scopes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_scope_v1_admin_marketing_channels__channel_id__scopes__scope_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_campaign_v1_admin_marketing_channels__channel_id__campaigns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_campaign_v1_admin_marketing_channels__channel_id__campaigns__campaign_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_link_v1_admin_marketing_channels__channel_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_v1_admin_marketing_report_get: {
+        parameters: {
+            query?: {
+                group_by?: "channel" | "campaign" | "tenant" | "day";
+                channel_id?: string | null;
+                currency?: string | null;
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_v1_admin_marketing_events_get: {
+        parameters: {
+            query?: {
+                channel_id?: string | null;
+                event_type?: ("click" | "booking" | "conversion" | "cancellation") | null;
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    meta_flights_meta_v1_flights_get: {
+        parameters: {
+            query: {
+                /** @description IATA airport/city code */
+                origin: string;
+                /** @description IATA airport/city code */
+                destination: string;
+                departure_date: string;
+                return_date?: string | null;
+                adults?: number;
+                children?: number;
+                infants?: number;
+                cabin?: "economy" | "premium_economy" | "business" | "first";
+                /** @description Storefront domain */
+                site?: string | null;
+                currency?: string | null;
+                campaign?: string | null;
+            };
+            header?: {
+                "x-feed-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_click_v1_marketing_clicks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClickOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

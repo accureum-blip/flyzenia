@@ -18,6 +18,7 @@ from redis.asyncio import Redis
 from app.core.context import get_request_info
 from app.core.db import Database, UnitOfWork
 from app.core.logging import get_logger
+from app.modules.provider_routing.performance import apply_performance
 from app.modules.sales.context import SalesContext
 from app.suppliers.base import FlightProvider, SupplierError, SupplierUnavailable
 from app.suppliers.registry import build_provider
@@ -83,7 +84,7 @@ async def resolve_providers(uow: UnitOfWork, ctx: SalesContext, product: str = "
         if eligible:
             s = settings[0]
             result.append(ProviderConfig(s["id"], s["code"], s["name"], s["adapter"], s["timeout_ms"], priority))
-    return sorted(result, key=lambda p: (p.priority, p.code))
+    return await apply_performance(uow, sorted(result, key=lambda p: (p.priority, p.code)))
 
 
 async def provider_by_code(uow: UnitOfWork, code: str) -> ProviderConfig | None:

@@ -1033,6 +1033,89 @@
         }
       }
     },
+    "/v1/admin/providers/performance": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Routing mode and provider scores (availability, p95 latency) from recent health logs",
+        "operationId": "get_performance_v1_admin_providers_performance_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPerformance"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/providers/performance/refresh": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Recompute provider scores now",
+        "operationId": "refresh_performance_v1_admin_providers_performance_refresh_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPerformance"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/providers/performance/mode": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Routing mode: priority (configured order) or performance (pause weak providers, rank by score)",
+        "operationId": "put_performance_settings_v1_admin_providers_performance_mode_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutingSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPerformance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/partner-applications": {
       "post": {
         "tags": [
@@ -10367,6 +10450,1119 @@
           }
         }
       }
+    },
+    "/v1/admin/marketing/channels": {
+      "get": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Marketing channels",
+        "operationId": "list_channels_v1_admin_marketing_channels_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelOut"
+                  },
+                  "title": "Response List Channels V1 Admin Marketing Channels Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Add a channel (starts switched off, for no brand) (idempotent)",
+        "operationId": "create_channel_v1_admin_marketing_channels_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/brands": {
+      "get": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Storefronts a channel can advertise",
+        "operationId": "list_brands_v1_admin_marketing_brands_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BrandOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Brands V1 Admin Marketing Brands Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}": {
+      "get": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Channel, scopes and campaigns",
+        "operationId": "get_channel_v1_admin_marketing_channels__channel_id__get",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Edit channel settings",
+        "operationId": "update_channel_v1_admin_marketing_channels__channel_id__patch",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/enabled": {
+      "put": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Master switch: on/off for the feed, deeplinks and campaign links",
+        "operationId": "switch_channel_v1_admin_marketing_channels__channel_id__enabled_put",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/feed-token": {
+      "post": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Issue a new feed token (the old one stops working); shown once",
+        "operationId": "rotate_feed_token_v1_admin_marketing_channels__channel_id__feed_token_post",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTokenCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Revoke the feed token",
+        "operationId": "revoke_feed_token_v1_admin_marketing_channels__channel_id__feed_token_delete",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/scopes": {
+      "put": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Switch the channel on/off for a brand or an airport",
+        "operationId": "set_scope_v1_admin_marketing_channels__channel_id__scopes_put",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScopeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/scopes/{scope_id}": {
+      "delete": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Remove a scoped switch",
+        "operationId": "delete_scope_v1_admin_marketing_channels__channel_id__scopes__scope_id__delete",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/campaigns": {
+      "post": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Add a campaign",
+        "operationId": "create_campaign_v1_admin_marketing_channels__channel_id__campaigns_post",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/campaigns/{campaign_id}": {
+      "patch": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Edit or pause a campaign",
+        "operationId": "update_campaign_v1_admin_marketing_channels__channel_id__campaigns__campaign_id__patch",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "campaign_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Campaign Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/channels/{channel_id}/links": {
+      "post": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Create a signed campaign link to a brand's storefront",
+        "operationId": "make_link_v1_admin_marketing_channels__channel_id__links_post",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/report": {
+      "get": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Clicks, bookings, conversions and cost by channel, campaign, brand or day",
+        "operationId": "report_v1_admin_marketing_report_get",
+        "parameters": [
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "channel",
+                "campaign",
+                "tenant",
+                "day"
+              ],
+              "type": "string",
+              "default": "channel",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "channel_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportRow"
+                  },
+                  "title": "Response Report V1 Admin Marketing Report Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/marketing/events": {
+      "get": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Recent attribution events",
+        "operationId": "list_events_v1_admin_marketing_events_get",
+        "parameters": [
+          {
+            "name": "channel_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel Id"
+            }
+          },
+          {
+            "name": "event_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "click",
+                    "booking",
+                    "conversion",
+                    "cancellation"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Event Type"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response List Events V1 Admin Marketing Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meta/v1/flights": {
+      "get": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Metasearch feed: priced offers with deeplinks (X-Feed-Token)",
+        "operationId": "meta_flights_meta_v1_flights_get",
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "IATA airport/city code",
+              "title": "Origin"
+            },
+            "description": "IATA airport/city code"
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "IATA airport/city code",
+              "title": "Destination"
+            },
+            "description": "IATA airport/city code"
+          },
+          {
+            "name": "departure_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Departure Date"
+            }
+          },
+          {
+            "name": "return_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Return Date"
+            }
+          },
+          {
+            "name": "adults",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9,
+              "minimum": 1,
+              "default": 1,
+              "title": "Adults"
+            }
+          },
+          {
+            "name": "children",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 8,
+              "minimum": 0,
+              "default": 0,
+              "title": "Children"
+            }
+          },
+          {
+            "name": "infants",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9,
+              "minimum": 0,
+              "default": 0,
+              "title": "Infants"
+            }
+          },
+          {
+            "name": "cabin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "economy",
+                "premium_economy",
+                "business",
+                "first"
+              ],
+              "type": "string",
+              "default": "economy",
+              "title": "Cabin"
+            }
+          },
+          {
+            "name": "site",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 253
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Storefront domain",
+              "title": "Site"
+            },
+            "description": "Storefront domain"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "campaign",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campaign"
+            }
+          },
+          {
+            "name": "x-feed-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Feed-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/marketing/clicks": {
+      "post": {
+        "tags": [
+          "marketing"
+        ],
+        "summary": "Record a deeplink/campaign click (called by the storefront's /r/<token> route)",
+        "operationId": "record_click_v1_marketing_clicks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClickIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClickOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13208,6 +14404,40 @@
         "type": "object",
         "title": "BranchUpdate"
       },
+      "BrandOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "domain"
+        ],
+        "title": "BrandOut"
+      },
       "BrandRuleIn": {
         "properties": {
           "name": {
@@ -13564,6 +14794,172 @@
         ],
         "title": "BrandingIn"
       },
+      "CampaignIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CampaignIn"
+      },
+      "CampaignOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "channel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Channel Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "channel_id",
+          "code",
+          "name",
+          "starts_on",
+          "ends_on",
+          "is_active",
+          "created_at"
+        ],
+        "title": "CampaignOut"
+      },
+      "CampaignUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "CampaignUpdate"
+      },
       "CancelRequest": {
         "properties": {
           "reason": {
@@ -13581,6 +14977,501 @@
         },
         "type": "object",
         "title": "CancelRequest"
+      },
+      "ChannelDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "feed_token_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed Token Prefix"
+          },
+          "feed_requests_per_minute": {
+            "type": "integer",
+            "title": "Feed Requests Per Minute"
+          },
+          "max_offers": {
+            "type": "integer",
+            "title": "Max Offers"
+          },
+          "cpa_percent": {
+            "type": "string",
+            "title": "Cpa Percent"
+          },
+          "attribution_days": {
+            "type": "integer",
+            "title": "Attribution Days"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "clicks_30d": {
+            "type": "integer",
+            "title": "Clicks 30D"
+          },
+          "bookings_30d": {
+            "type": "integer",
+            "title": "Bookings 30D"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeOut"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignOut"
+            },
+            "type": "array",
+            "title": "Campaigns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "is_enabled",
+          "feed_token_prefix",
+          "feed_requests_per_minute",
+          "max_offers",
+          "cpa_percent",
+          "attribution_days",
+          "notes",
+          "created_at",
+          "updated_at",
+          "clicks_30d",
+          "bookings_30d",
+          "scopes",
+          "campaigns"
+        ],
+        "title": "ChannelDetail"
+      },
+      "ChannelIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "metasearch",
+              "affiliate",
+              "campaign"
+            ],
+            "title": "Kind",
+            "default": "metasearch"
+          },
+          "cpa_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cpa Percent",
+            "default": "0"
+          },
+          "attribution_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Attribution Days",
+            "default": 30
+          },
+          "feed_requests_per_minute": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Feed Requests Per Minute",
+            "default": 120
+          },
+          "max_offers": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Offers",
+            "default": 20
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "ChannelIn"
+      },
+      "ChannelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "feed_token_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed Token Prefix"
+          },
+          "feed_requests_per_minute": {
+            "type": "integer",
+            "title": "Feed Requests Per Minute"
+          },
+          "max_offers": {
+            "type": "integer",
+            "title": "Max Offers"
+          },
+          "cpa_percent": {
+            "type": "string",
+            "title": "Cpa Percent"
+          },
+          "attribution_days": {
+            "type": "integer",
+            "title": "Attribution Days"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "clicks_30d": {
+            "type": "integer",
+            "title": "Clicks 30D"
+          },
+          "bookings_30d": {
+            "type": "integer",
+            "title": "Bookings 30D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "is_enabled",
+          "feed_token_prefix",
+          "feed_requests_per_minute",
+          "max_offers",
+          "cpa_percent",
+          "attribution_days",
+          "notes",
+          "created_at",
+          "updated_at",
+          "clicks_30d",
+          "bookings_30d"
+        ],
+        "title": "ChannelOut"
+      },
+      "ChannelSwitch": {
+        "properties": {
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_enabled"
+        ],
+        "title": "ChannelSwitch"
+      },
+      "ChannelUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "cpa_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpa Percent"
+          },
+          "attribution_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution Days"
+          },
+          "feed_requests_per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed Requests Per Minute"
+          },
+          "max_offers": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Offers"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "ChannelUpdate"
+      },
+      "ClickIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Token"
+          },
+          "visitor_ip": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitor Ip",
+            "description": "Hashed before storage; analytics only"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "ClickIn"
+      },
+      "ClickOut": {
+        "properties": {
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded"
+          },
+          "click_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Click Id"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution",
+            "description": "Store as the fz_attr cookie and send back as X-Attribution"
+          },
+          "max_age_seconds": {
+            "type": "integer",
+            "title": "Max Age Seconds"
+          },
+          "redirect": {
+            "type": "string",
+            "title": "Redirect",
+            "description": "Storefront path to send the visitor to"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "Show prices in this currency (the one the partner displayed)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recorded",
+          "click_id",
+          "attribution",
+          "max_age_seconds",
+          "redirect"
+        ],
+        "title": "ClickOut"
       },
       "ClientStatusChange": {
         "properties": {
@@ -16603,6 +18494,113 @@
         ],
         "title": "EmployeeUpdate"
       },
+      "EventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "channel_code": {
+            "type": "string",
+            "title": "Channel Code"
+          },
+          "campaign_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Code"
+          },
+          "tenant_code": {
+            "type": "string",
+            "title": "Tenant Code"
+          },
+          "booking_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Reference"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "landing_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing Path"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_type",
+          "channel_code",
+          "campaign_code",
+          "tenant_code",
+          "booking_reference",
+          "currency",
+          "amount",
+          "cost",
+          "landing_path",
+          "occurred_at"
+        ],
+        "title": "EventOut"
+      },
       "FareTermsOut": {
         "properties": {
           "brand": {
@@ -16630,6 +18628,116 @@
           "cabin_bags"
         ],
         "title": "FareTermsOut"
+      },
+      "FeedOffer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "journeys": {
+            "items": {
+              "$ref": "#/components/schemas/JourneyOut"
+            },
+            "type": "array",
+            "title": "Journeys"
+          },
+          "fare": {
+            "$ref": "#/components/schemas/FareTermsOut"
+          },
+          "passengers": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Passengers"
+          },
+          "validating_carrier": {
+            "type": "string",
+            "title": "Validating Carrier"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "deeplink": {
+            "type": "string",
+            "title": "Deeplink",
+            "description": "Send the traveller here; valid until the offer expires"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "journeys",
+          "fare",
+          "passengers",
+          "validating_carrier",
+          "price",
+          "expires_at",
+          "deeplink"
+        ],
+        "title": "FeedOffer"
+      },
+      "FeedResponse": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "search_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Search Id"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/FeedOffer"
+            },
+            "type": "array",
+            "title": "Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "site",
+          "currency",
+          "search_id",
+          "offers"
+        ],
+        "title": "FeedResponse"
+      },
+      "FeedTokenCreated": {
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/ChannelDetail"
+          },
+          "feed_token": {
+            "type": "string",
+            "title": "Feed Token",
+            "description": "Shown once. Send it in the X-Feed-Token header."
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "feed_token"
+        ],
+        "title": "FeedTokenCreated"
       },
       "FlightSearchRequest": {
         "properties": {
@@ -17613,6 +19721,120 @@
           "segments"
         ],
         "title": "JourneyOut"
+      },
+      "LinkIn": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^/[A-Za-z0-9/_\\-]*$",
+            "title": "Path",
+            "default": "/"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "departure_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure Date"
+          },
+          "return_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id"
+        ],
+        "title": "LinkIn",
+        "description": "A campaign link to a storefront page. With search criteria it lands on the results page."
+      },
+      "LinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "tenant_id",
+          "campaign_id"
+        ],
+        "title": "LinkOut"
       },
       "Me": {
         "properties": {
@@ -21421,6 +23643,148 @@
         "type": "object",
         "title": "ProviderPatch"
       },
+      "ProviderPerformance": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/RoutingSettingsOut"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderScoreOut"
+            },
+            "type": "array",
+            "title": "Scores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "scores"
+        ],
+        "title": "ProviderPerformance"
+      },
+      "ProviderScoreOut": {
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Provider Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "search_calls": {
+            "type": "integer",
+            "title": "Search Calls"
+          },
+          "search_success": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Success"
+          },
+          "book_calls": {
+            "type": "integer",
+            "title": "Book Calls"
+          },
+          "book_success": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Success"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "p95_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Latency Ms"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider_id",
+          "code",
+          "name",
+          "is_enabled",
+          "calls",
+          "search_calls",
+          "search_success",
+          "book_calls",
+          "book_success",
+          "success_rate",
+          "p95_latency_ms",
+          "score",
+          "status",
+          "computed_at"
+        ],
+        "title": "ProviderScoreOut"
+      },
       "ProviderSetting": {
         "properties": {
           "id": {
@@ -22276,6 +24640,84 @@
         ],
         "title": "RelationshipCreate"
       },
+      "ReportRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "conversions": {
+            "type": "integer",
+            "title": "Conversions"
+          },
+          "cancellations": {
+            "type": "integer",
+            "title": "Cancellations"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "booked_amount": {
+            "type": "string",
+            "title": "Booked Amount"
+          },
+          "converted_amount": {
+            "type": "string",
+            "title": "Converted Amount"
+          },
+          "cost": {
+            "type": "string",
+            "title": "Cost"
+          },
+          "conversion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion Rate",
+            "description": "Bookings per click"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "clicks",
+          "bookings",
+          "conversions",
+          "cancellations",
+          "currency",
+          "booked_amount",
+          "converted_amount",
+          "cost",
+          "conversion_rate"
+        ],
+        "title": "ReportRow"
+      },
       "ResellerTermsIn": {
         "properties": {
           "markup_percent": {
@@ -22543,6 +24985,120 @@
           "scope_type"
         ],
         "title": "RoleAssignmentCreate"
+      },
+      "RoutingSettingsIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "priority",
+              "performance"
+            ],
+            "title": "Mode"
+          },
+          "window_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Window Minutes",
+            "default": 60
+          },
+          "min_calls": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Min Calls",
+            "default": 20
+          },
+          "pause_below": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Pause Below",
+            "default": "0.5"
+          },
+          "degraded_below": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Degraded Below",
+            "default": "0.9"
+          },
+          "latency_target_ms": {
+            "type": "integer",
+            "maximum": 60000.0,
+            "minimum": 100.0,
+            "title": "Latency Target Ms",
+            "default": 3000
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "RoutingSettingsIn"
+      },
+      "RoutingSettingsOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "priority",
+              "performance"
+            ],
+            "title": "Mode"
+          },
+          "window_minutes": {
+            "type": "integer",
+            "title": "Window Minutes"
+          },
+          "min_calls": {
+            "type": "integer",
+            "title": "Min Calls"
+          },
+          "pause_below": {
+            "type": "string",
+            "title": "Pause Below"
+          },
+          "degraded_below": {
+            "type": "string",
+            "title": "Degraded Below"
+          },
+          "latency_target_ms": {
+            "type": "integer",
+            "title": "Latency Target Ms"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "window_minutes",
+          "min_calls",
+          "pause_below",
+          "degraded_below",
+          "latency_target_ms",
+          "updated_at"
+        ],
+        "title": "RoutingSettingsOut"
       },
       "RuleConditions": {
         "properties": {
@@ -22925,6 +25481,84 @@
           "passenger_type"
         ],
         "title": "SavedTravellerRef"
+      },
+      "ScopeIn": {
+        "properties": {
+          "scope_type": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "airport"
+            ],
+            "title": "Scope Type"
+          },
+          "scope_value": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 3,
+            "title": "Scope Value"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_type",
+          "scope_value",
+          "is_enabled"
+        ],
+        "title": "ScopeIn",
+        "description": "tenant: a brand (UUID); airport: an IATA code. A brand must be switched on explicitly; an airport switched off\nexcludes routes from or to it."
+      },
+      "ScopeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope_type": {
+            "type": "string",
+            "title": "Scope Type"
+          },
+          "scope_value": {
+            "type": "string",
+            "title": "Scope Value"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "Brand name for tenant scopes"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "scope_type",
+          "scope_value",
+          "label",
+          "is_enabled",
+          "created_at"
+        ],
+        "title": "ScopeOut"
       },
       "SettingUpsert": {
         "properties": {

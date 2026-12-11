@@ -5,6 +5,7 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_PII_KEY = "ZGV2LW9ubHktcGlpLWtleS0zMmJ5dGVzLWxvbmctISE="  # base64 of 32 bytes; dev only
+DEV_MARKETING_LINK_SECRET = "dev-only-marketing-link-secret-change-me"  # noqa: S105
 
 
 class Settings(BaseSettings):
@@ -58,6 +59,12 @@ class Settings(BaseSettings):
     # development key and is refused outside local/test.
     pii_encryption_key: SecretStr = SecretStr(DEV_PII_KEY)
 
+    # Signs marketing deeplinks / campaign links and the attribution cookie (Phase 10). Refused outside local/test
+    # when left at the development default.
+    marketing_link_secret: SecretStr = SecretStr(DEV_MARKETING_LINK_SECRET)
+    # Clicks recorded per visitor address per minute (POST /v1/marketing/clicks).
+    marketing_clicks_per_minute: int = 30
+
     offer_ttl_seconds: int = 1200
     payment_gateway: Literal["mock"] = "mock"
 
@@ -76,6 +83,8 @@ class Settings(BaseSettings):
         if self.environment in ("staging", "production"):
             if self.pii_encryption_key.get_secret_value() == DEV_PII_KEY:
                 raise ValueError("PII_ENCRYPTION_KEY must be set outside local/test")
+            if self.marketing_link_secret.get_secret_value() == DEV_MARKETING_LINK_SECRET:
+                raise ValueError("MARKETING_LINK_SECRET must be set outside local/test")
             if self.jobs_mode != "celery":
                 raise ValueError("JOBS_MODE must be 'celery' outside local/test")
             if self.domain_verification != "dns":

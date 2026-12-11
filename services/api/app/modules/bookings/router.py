@@ -11,6 +11,7 @@ from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission_anywhere
 from app.modules.bookings import queries, service
 from app.modules.bookings.schemas import BookingCreate, BookingOut, BookingSummary, CancelRequest, PaymentCreate
+from app.modules.marketing.attribution import ATTRIBUTION_HEADER, attribute_booking
 from app.modules.sales.context import resolve_sales_context
 
 router = APIRouter(prefix="/v1/bookings", tags=["bookings"])
@@ -27,7 +28,10 @@ async def create_booking(body: BookingCreate, request: Request, principal: Curre
                          idempotency_key: IdempotencyKey) -> JSONResponse:
     async def handler() -> tuple[int, BookingOut]:
         ctx = await resolve_sales_context(uow, request)
-        return 201, await service.create_booking(uow, ctx, body)
+        booking = await service.create_booking(uow, ctx, body)
+        # Storefronts forward the shopper's marketing click (fz_attr cookie): last-click attribution (Phase 10).
+        await attribute_booking(uow, ctx, booking.id, request.headers.get(ATTRIBUTION_HEADER))
+        return 201, booking
 
     return await run_idempotent(uow, request, scope="POST /v1/bookings", payload=body, handler=handler)
 

@@ -58,31 +58,50 @@ async def resolve_sales_context(uow: UnitOfWork, request: Request) -> SalesConte
                    from public.tenants t left join public.tenant_settings s on s.tenant_id = t.id
                    where t.id = :id and t.status = 'active'""", {"id": p.tenant_id})).first()
         else:
-            host = (request.headers.get(STOREFRONT_HOST_HEADER) or "").split(":", 1)[0].strip().lower()
+            host = storefront_host(request)
             if not host:
                 raise Unprocessable(f"Anonymous requests must send the {STOREFRONT_HOST_HEADER} header")
-            row = (await uow.execute(
-                """select t.id, t.code, t.kind::text as kind, t.default_currency, s.currencies, s.products
-                   from public.tenant_domains d join public.tenants t on t.id = d.tenant_id
-                   left join public.tenant_settings s on s.tenant_id = t.id
-                   where d.domain = :host and d.status = 'verified' and t.status = 'active'""",
-                {"host": host})).first()
+            row = (await uow.execute(_HOST_SQL, {"host": host})).first()
     if row is None:
         raise NotFound("No active storefront for this request")
     if p is not None and p.partner_id is not None:
         return await _partner_context(uow, row)
+    return _shopper_context(row, request.headers.get(CURRENCY_HEADER), p.user_id if p else None)
+
+
+_HOST_SQL = """
+    select t.id, t.code, t.kind::text as kind, t.default_currency, s.currencies, s.products
+    from public.tenant_domains d join public.tenants t on t.id = d.tenant_id
+    left join public.tenant_settings s on s.tenant_id = t.id
+    where d.domain = :host and d.status = 'verified' and t.status = 'active'"""
+
+
+def storefront_host(request: Request) -> str:
+    return (request.headers.get(STOREFRONT_HOST_HEADER) or "").split(":", 1)[0].strip().lower()
+
+
+def _shopper_context(row: Any, wanted_currency: str | None, user_id: UUID | None) -> SalesContext:
     if row.products is not None and "flights" not in row.products:
         raise Forbidden("Flights are not sold on this storefront", extra={"code": "product_disabled"})
     return SalesContext(
         tenant_id=row.id, tenant_code=row.code, tenant_kind=row.kind,
-        currency=_currency(request, row.default_currency.strip(), row.currencies),
-        channel=_channel_for(row.kind, None), user_id=p.user_id if p else None,
+        currency=_currency(wanted_currency, row.default_currency.strip(), row.currencies),
+        channel=_channel_for(row.kind, None), user_id=user_id,
     )
 
 
-def _currency(request: Request, default: str, allowed: list[str] | None) -> str:
+async def storefront_context(uow: UnitOfWork, host: str, currency: str | None = None) -> SalesContext:
+    """An anonymous shopper on the storefront at `host` (metasearch feeds price offers this way)."""
+    async with uow.system():
+        row = (await uow.execute(_HOST_SQL, {"host": host.split(":", 1)[0].strip().lower()})).first()
+    if row is None:
+        raise NotFound("No active storefront for this site")
+    return _shopper_context(row, currency, None)
+
+
+def _currency(wanted: str | None, default: str, allowed: list[str] | None) -> str:
     """The shopper's chosen currency if the brand sells in it, else the brand's default."""
-    wanted = (request.headers.get(CURRENCY_HEADER) or "").strip().upper()
+    wanted = (wanted or "").strip().upper()
     return wanted if wanted and allowed and wanted in allowed else default
 
 

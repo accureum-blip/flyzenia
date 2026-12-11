@@ -26,6 +26,8 @@ from app.modules.funds.router import admin_router as funds_admin_router
 from app.modules.funds.router import partner_router as funds_partner_router
 from app.modules.health.router import router as health_router
 from app.modules.identity.router import router as identity_router
+from app.modules.marketing.router import admin_router as marketing_admin_router
+from app.modules.marketing.router import public_router as marketing_public_router
 from app.modules.partners.router import admin_router as partners_admin_router
 from app.modules.partners.router import portal_router as partner_portal_router
 from app.modules.partners.router import public_router as partner_public_router
@@ -69,7 +71,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Storefront-Host",
-                       "X-Currency", "X-API-Key"],
+                       "X-Currency", "X-API-Key", "X-Feed-Token", "X-Attribution"],
         expose_headers=["X-Correlation-Id", "Idempotent-Replayed", "X-RateLimit-Limit", "X-RateLimit-Remaining",
                         "X-RateLimit-Reset", "Retry-After"],
     )
@@ -81,7 +83,8 @@ def create_app() -> FastAPI:
                    partner_portal_router, agency_router, funds_partner_router, funds_admin_router,
                    pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
                    finance_admin_router, finance_partner_router, brand_router, tenants_admin_router,
-                   api_admin_router, api_client_router, api_partner_router, distribution_router):
+                   api_admin_router, api_client_router, api_partner_router, distribution_router,
+                   marketing_admin_router, marketing_public_router):
         app.include_router(router)
     api_docs.install(app)
     return app

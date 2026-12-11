@@ -21,6 +21,10 @@ export function ActionForm({ action, children, className }: { action: Action; ch
                  className="w-full rounded border bg-white px-2 py-1 font-mono" />
         </div>
       )}
+      {state.link && (
+        <input readOnly value={state.link} aria-label="Link" onFocus={(e) => e.currentTarget.select()}
+               className="w-full rounded border bg-gray-50 px-2 py-1 font-mono text-xs" />
+      )}
     </form>
   );
 }

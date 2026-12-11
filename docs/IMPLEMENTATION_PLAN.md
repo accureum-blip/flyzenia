@@ -575,6 +575,67 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 ### Phase 10 — Marketing integrations & optimisation (blueprint P7, ongoing)
 - Migration 016. Metasearch feeds/deeplinks with master + scoped toggles (never coupled to inventory providers), attribution events, provider performance-based routing.
 
+> **✅ Built.**
+> - **Migration** `20261219000001_marketing_optimisation`.
+>   - `marketing_channels` (metasearch / affiliate / campaign) with a master switch `is_enabled`. The blueprint's
+>     `marketing_channel_configs` is folded into the channel row: feed token (prefix plus SHA-256 hash), feed rate
+>     limit, offers per response, CPA % and attribution window.
+>   - `marketing_channel_scopes`: scoped switches. A brand must be switched on explicitly; an airport switched off
+>     excludes routes from or to it. Nothing references `flight_api_providers`: channels and suppliers are never
+>     coupled.
+>   - `marketing_campaigns` (code, dates, active).
+>   - `marketing_attribution_events` (append-only): `click`, `booking`, `conversion`, `cancellation`. Visitor
+>     addresses are stored only as a keyed hash.
+>   - `bookings.marketing_channel_id / marketing_campaign_id / marketing_click_id`;
+>     `search_requests.marketing_channel_id` (and `api_client_id`, now filled).
+>   - Trigger `app.record_marketing_conversion`: ticketing an attributed booking records a `conversion` with
+>     cost = CPA % of the total; cancelling records a `cancellation`.
+>   - `provider_routing_settings` (one row: mode, window, thresholds, latency target) and `provider_scores`.
+>   - RLS: channel rows (token hashes) are not readable by signed-in users; events need `marketing.manage` or
+>     platform `reports.read`; routing settings and scores need `providers.read`.
+> - **Metasearch feed** `GET /meta/v1/flights` (`X-Feed-Token`, optional `site`, `currency`, `campaign`).
+>   - Checks: token → master switch → brand switched on → route not excluded → per-channel rate limit.
+>   - Offers are priced as an anonymous shopper on that storefront sees them, and each carries a signed deeplink
+>     (`<storefront>/r/<token>`, HMAC-SHA256 with `MARKETING_LINK_SECRET`, valid 30 days).
+> - **Clicks and attribution.**
+>   - The storefront's `/r/<token>` route posts the token to `POST /v1/marketing/clicks`, which records the click
+>     and returns where to go: the offer if it is still cached, otherwise a fresh search for the same trip, or the
+>     link's page. It also returns a signed attribution token (cookie `fz_attr`, HttpOnly, for the window) and the
+>     currency the partner showed.
+>   - Links for another brand, tampered tokens, a channel or brand switched off, or more than 30 clicks per
+>     minute on one link still redirect but are not recorded.
+>   - The storefront forwards the cookie as `X-Attribution`; `POST /v1/bookings` credits the booking to that
+>     click (same brand, inside the window, last click wins) and records a `booking` event. A bad cookie never
+>     fails the booking.
+> - **Campaign links.** Staff create signed links (no expiry) to a brand's page or to a search.
+> - **Report.** `/v1/admin/marketing/report` by channel, campaign, brand or day: clicks, bookings, conversion
+>   rate, conversions, cancellations, booked and ticketed value, cost (one currency per report); CSV. Recent
+>   events list and CSV.
+> - **Performance-based routing.**
+>   - The `providers.score` job (every 5 min, or *Recompute now*) scores each provider from its health logs in
+>     the window: availability (technical failures only; supplier rejections are correct answers), search and book
+>     success, p95 latency, score 0–100, status unknown / healthy / degraded / paused.
+>   - In *performance* mode, `resolve_providers` skips paused providers (keeping the best if none would remain)
+>     and ranks the rest by status, score, then priority. *Priority* mode (the default) keeps the configured order.
+>     Explicit enable/disable settings always win.
+>   - Search shows identical itineraries from several providers once: the cheapest, ties going to the better
+>     ranked provider.
+> - **Console.** **Marketing** (channels, master switch, settings, feed token issued once / revoked, brand and
+>   airport switches, campaigns, campaign links), **Marketing report** (also for finance staff via
+>   `reports.read`), **Provider performance** (scores, mode and thresholds).
+> - **Tests.** pgTAP `011_marketing`; `tests/unit/test_marketing.py`; `test_phase10_marketing.py`.
+>
+> Known gaps / follow-ups:
+> - **Feed formats.** One JSON feed. No partner-specific formats (XML price feeds, hotel feeds) or push feeds.
+> - **Brand control.** Only platform staff configure channels; brands cannot opt in or out themselves, and see no
+>   marketing report.
+> - **Attribution.** Last click only, per browser (no cross-device). Click spam is limited per link, not per
+>   visitor, because clicks arrive from the storefront server. CPC billing and partner invoicing are not built:
+>   cost is reported, not posted to the ledger.
+> - **Reports in one currency.** Bookings in other currencies are counted but not converted.
+> - **Scoring.** Health logs only (no price competitiveness or look-to-book); scores are global, not per route
+>   or channel.
+
 Hotels/other products can slot in after Phase 3 by adding a hotel adapter — the booking model is product-agnostic (`booking_items.product_type`).
 
 ---

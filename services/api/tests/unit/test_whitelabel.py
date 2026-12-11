@@ -5,7 +5,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from starlette.requests import Request
 
 from app.core.errors import Unprocessable
 from app.modules.sales.context import _currency
@@ -96,13 +95,8 @@ def test_logo_sniffing():
         brands.sniff_image(b"<svg xmlns='http://www.w3.org/2000/svg'/>")
 
 
-def _request(currency: str | None) -> Request:
-    headers = [(b"x-currency", currency.encode())] if currency else []
-    return Request({"type": "http", "headers": headers})
-
-
 def test_storefront_currency_choice():
-    assert _currency(_request("gbp"), "EUR", ["EUR", "GBP"]) == "GBP"
-    assert _currency(_request("JPY"), "EUR", ["EUR", "GBP"]) == "EUR"
-    assert _currency(_request(None), "EUR", ["EUR", "GBP"]) == "EUR"
-    assert _currency(_request("GBP"), "EUR", None) == "EUR"
+    assert _currency("gbp", "EUR", ["EUR", "GBP"]) == "GBP"
+    assert _currency("JPY", "EUR", ["EUR", "GBP"]) == "EUR"
+    assert _currency(None, "EUR", ["EUR", "GBP"]) == "EUR"
+    assert _currency("GBP", "EUR", None) == "EUR"

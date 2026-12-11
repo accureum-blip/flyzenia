@@ -1,6 +1,7 @@
 """Flight API management (blueprint §7 'Flight API Management', §11.1)."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.core.auth import CurrentPrincipal
 from app.core.db import Uow
 from app.core.errors import NotFound
 from app.core.permissions import require_permission
+from app.modules.provider_routing import performance
 
 router = APIRouter(prefix="/v1/admin/providers", tags=["admin"])
 
@@ -58,6 +60,53 @@ class SettingUpsert(BaseModel):
         if self.scope_type in ("tenant", "partner", "api_client"):
             UUID(self.scope_value)
         return self
+
+
+class RoutingSettingsOut(BaseModel):
+    mode: Literal["priority", "performance"]
+    window_minutes: int
+    min_calls: int
+    pause_below: Decimal
+    degraded_below: Decimal
+    latency_target_ms: int
+    updated_at: datetime
+
+
+class RoutingSettingsIn(BaseModel):
+    mode: Literal["priority", "performance"]
+    window_minutes: int = Field(60, ge=5, le=1440)
+    min_calls: int = Field(20, ge=1, le=10000)
+    pause_below: Decimal = Field(Decimal("0.5"), ge=0, le=1)
+    degraded_below: Decimal = Field(Decimal("0.9"), ge=0, le=1)
+    latency_target_ms: int = Field(3000, ge=100, le=60000)
+
+    @model_validator(mode="after")
+    def _check(self) -> "RoutingSettingsIn":
+        if self.pause_below > self.degraded_below:
+            raise ValueError("pause_below must not exceed degraded_below")
+        return self
+
+
+class ProviderScoreOut(BaseModel):
+    provider_id: UUID
+    code: str
+    name: str
+    is_enabled: bool
+    calls: int
+    search_calls: int
+    search_success: Decimal | None
+    book_calls: int
+    book_success: Decimal | None
+    success_rate: Decimal | None
+    p95_latency_ms: int | None
+    score: Decimal | None
+    status: str
+    computed_at: datetime | None
+
+
+class ProviderPerformance(BaseModel):
+    settings: RoutingSettingsOut
+    scores: list[ProviderScoreOut]
 
 
 async def _provider_out(uow: Uow, provider_id: UUID | None = None) -> list[ProviderOut]:
@@ -144,3 +193,50 @@ async def delete_setting(provider_id: UUID, setting_id: UUID, principal: Current
     await audit.record(uow, action="provider.routing_removed", resource_type="flight_api_provider",
                        resource_id=provider_id, before=dict(deleted._mapping))
     return (await _provider_out(uow, provider_id))[0]
+
+
+# ---------------------------------------------------------------- performance --
+async def _performance(uow: Uow) -> ProviderPerformance:
+    async with uow.system():
+        st = (await uow.execute("select * from public.provider_routing_settings")).mappings().one()
+        rows = (await uow.execute(
+            """select p.id as provider_id, p.code, p.name, p.is_enabled, coalesce(s.calls, 0) as calls,
+                      coalesce(s.search_calls, 0) as search_calls, s.search_success,
+                      coalesce(s.book_calls, 0) as book_calls, s.book_success, s.success_rate, s.p95_latency_ms,
+                      s.score, coalesce(s.status, 'unknown') as status, s.computed_at
+               from public.flight_api_providers p left join public.provider_scores s on s.provider_id = p.id
+               order by s.score desc nulls last, p.code""")).mappings().all()
+    return ProviderPerformance(settings=RoutingSettingsOut(**st), scores=[ProviderScoreOut(**r) for r in rows])
+
+
+@router.get("/performance", response_model=ProviderPerformance,
+            summary="Routing mode and provider scores (availability, p95 latency) from recent health logs")
+async def get_performance(principal: CurrentPrincipal, uow: Uow) -> ProviderPerformance:
+    await require_permission(uow, "providers.read")
+    return await _performance(uow)
+
+
+@router.post("/performance/refresh", response_model=ProviderPerformance, summary="Recompute provider scores now")
+async def refresh_performance(principal: CurrentPrincipal, uow: Uow) -> ProviderPerformance:
+    await require_permission(uow, "providers.manage")
+    await performance.compute_scores(uow)
+    return await _performance(uow)
+
+
+@router.put("/performance/mode", response_model=ProviderPerformance,
+            summary="Routing mode: priority (configured order) or performance (pause weak providers, rank by score)")
+async def put_performance_settings(body: RoutingSettingsIn, principal: CurrentPrincipal,
+                                   uow: Uow) -> ProviderPerformance:
+    await require_permission(uow, "providers.manage")
+    async with uow.system():
+        before = (await uow.execute("select * from public.provider_routing_settings")).mappings().one()
+        await uow.execute(
+            """update public.provider_routing_settings set mode = :mode, window_minutes = :window_minutes,
+                 min_calls = :min_calls, pause_below = :pause_below, degraded_below = :degraded_below,
+                 latency_target_ms = :latency_target_ms, updated_by = :by, updated_at = now()""",
+            {**body.model_dump(), "by": principal.user_id})
+    await audit.record(uow, action="provider.routing_mode_changed", resource_type="provider_routing_settings",
+                       before={k: str(before[k]) for k in body.model_dump()},
+                       after={k: str(v) for k, v in body.model_dump().items()})
+    await performance.compute_scores(uow)
+    return await _performance(uow)

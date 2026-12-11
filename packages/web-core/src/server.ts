@@ -10,6 +10,9 @@ export type { Schemas } from "@flyzenia/api-client";
 /** Cookie holding the storefront shopper's chosen currency. */
 export const CURRENCY_COOKIE = "fz_currency";
 
+/** Cookie holding the signed attribution token of the shopper's last marketing click (set by /r/<token>). */
+export const ATTRIBUTION_COOKIE = "fz_attr";
+
 /** Supabase client bound to the request cookies (Server Components, Server Functions, Route Handlers). */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
@@ -48,7 +51,10 @@ export async function serverApi(options: ServerApiOptions = {}) {
   const correlationId = (await headers()).get("x-correlation-id") ?? crypto.randomUUID();
   const host = options.storefront ? await requestHost() : null;
   // Storefront shoppers choose a selling currency (cookie set by the currency switcher); the API checks it.
-  const currency = options.storefront ? (await cookies()).get(CURRENCY_COOKIE)?.value ?? null : null;
+  const jar = options.storefront ? await cookies() : null;
+  const currency = jar?.get(CURRENCY_COOKIE)?.value ?? null;
+  // The API credits a new booking to this click when it belongs to the same brand and is inside its window.
+  const attribution = jar?.get(ATTRIBUTION_COOKIE)?.value ?? null;
   return createApiClient({
     baseUrl: env.apiUrl,
     getAccessToken: async () => token,
@@ -57,6 +63,7 @@ export async function serverApi(options: ServerApiOptions = {}) {
       request.headers.set("x-correlation-id", correlationId);
       if (host) request.headers.set("x-storefront-host", host);
       if (currency && /^[A-Z]{3}$/.test(currency)) request.headers.set("x-currency", currency);
+      if (attribution && /^[A-Za-z0-9_.-]{10,2000}$/.test(attribution)) request.headers.set("x-attribution", attribution);
       return fetch(request, { cache: "no-store" });
     },
   });

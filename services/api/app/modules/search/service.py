@@ -1,5 +1,6 @@
 import asyncio
 import json
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -22,7 +23,32 @@ from app.suppliers.base import FlightSearchCriteria, SupplierError, SupplierOffe
 log = get_logger(__name__)
 
 
-async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRequest) -> FlightSearchResponse:
+def itinerary_key(offer: SupplierOffer) -> tuple[Any, ...]:
+    """What a traveller would call "the same flight and fare", whichever provider sells it."""
+    return (
+        tuple((s.carrier, s.flight_number, s.departure_at.isoformat(), s.cabin)
+              for j in offer.journeys for s in j.segments),
+        offer.fare.brand, offer.fare.refundable, offer.fare.checked_bags,
+        tuple(sorted((str(k), v) for k, v in offer.passengers.items())),
+    )
+
+
+def dedupe[T](priced: list[tuple[int, SupplierOffer, Decimal, T]]) -> list[T]:
+    """Keep one offer per itinerary: the cheapest, ties going to the better-ranked provider (lower rank).
+
+    Items are (provider rank, supplier offer, customer total, payload); payloads are returned in input order."""
+    best: dict[tuple[Any, ...], tuple[Decimal, int, int]] = {}
+    for i, (rank, offer, total, _) in enumerate(priced):
+        k = itinerary_key(offer)
+        if k not in best or (total, rank) < best[k][:2]:
+            best[k] = (total, rank, i)
+    keep = {i for _, _, i in best.values()}
+    return [payload for i, (_, _, _, payload) in enumerate(priced) if i in keep]
+
+
+async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRequest, *,
+                         marketing_channel_id: UUID | None = None) -> FlightSearchResponse:
+    """Search every eligible provider. Identical itineraries offered by several providers are shown once."""
     rt = runtime()
     criteria = FlightSearchCriteria(**req.model_dump())
     providers = await resolve_providers(uow, ctx)
@@ -43,24 +69,29 @@ async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRe
         offers_by_provider.extend((config, o) for o in result)
 
     pricer = await Pricer.for_context(uow, ctx, {o.currency for _, o in offers_by_provider})
-    cached = []
+    rank = {p.id: i for i, p in enumerate(providers)}
+    priced = []
     for config, supplier_offer in offers_by_provider:
         offer = CachedOffer(id=new_offer_id(), provider_id=config.id, supplier=supplier_offer,
                             price=pricer.price_offer(supplier_offer), tenant_id=ctx.tenant_id,
                             channel=ctx.channel, user_id=ctx.user_id, partner_id=ctx.partner_id,
                             criteria=req.model_dump(mode="json"))
+        priced.append((rank[config.id], supplier_offer, offer.price.total_amount, offer))
+    cached = dedupe(priced)
+    for offer in cached:
         await save_offer(rt.redis, offer, rt.settings.offer_ttl_seconds)
-        cached.append(offer)
     cached.sort(key=lambda o: (o.price.total_amount, o.supplier.journeys[0].departure_at))
 
     search_id = uuid4()
     async with uow.system():
         await uow.execute(
             """insert into public.search_requests
-                 (id, tenant_id, sales_channel, user_id, partner_id, criteria, providers, result_count)
+                 (id, tenant_id, sales_channel, user_id, partner_id, criteria, providers, result_count,
+                  api_client_id, marketing_channel_id)
                values (:id, :tenant, cast(:channel as public.sales_channel), :user, :partner,
-                       cast(:criteria as jsonb), cast(:providers as jsonb), :n)""",
+                       cast(:criteria as jsonb), cast(:providers as jsonb), :n, :api_client, :marketing)""",
             {"id": search_id, "tenant": ctx.tenant_id, "channel": ctx.channel, "user": ctx.user_id,
+             "api_client": ctx.api_client_id, "marketing": marketing_channel_id,
              "partner": ctx.partner_id, "criteria": req.model_dump_json(), "providers": json.dumps(per_provider),
              "n": len(cached)},
         )

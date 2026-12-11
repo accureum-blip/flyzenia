@@ -259,6 +259,26 @@ existing partners on the partner page. Links follow the same rules: same currenc
     booking (`API-nnnnnn`). Bills are prorated across plan changes.
   - Finance records payments under **API usage bills**. Ledger: Dr `api_receivable` / Cr `api_revenue`.
 
+### Marketing and optimisation (Phase 10)
+
+- **Channels.** Staff with `marketing.manage` (`marketing@flyzenia.local`) manage metasearch partners, affiliates
+  and campaigns under **Marketing**.
+  - Each channel has a master switch and must be switched on for each brand it may advertise; airports can be
+    excluded. Channels never touch supplier routing, and suppliers never touch channels.
+  - *Demo Metasearch* is seeded, on for the platform storefront and the demo brand, with a *Winter sale* campaign.
+- **Feed.** Metasearch partners call `GET /meta/v1/flights` with their feed token in `X-Feed-Token`:
+  `curl -H 'X-Feed-Token: mkt_demometa_DevOnlyFeedTokenDoNotUseInProduction000001'
+  'http://127.0.0.1:8000/meta/v1/flights?origin=LHR&destination=JFK&departure_date=2027-03-01&site=demo.localhost'`.
+  Offers are priced as on that storefront and carry signed deeplinks.
+- **Clicks and attribution.** A deeplink or campaign link opens the storefront's `/r/<token>` route, which records
+  the click and redirects to the offer (or a fresh search if it has expired). A booking on the same brand inside
+  the attribution window is credited to the last click. Ticketing records a conversion with the channel's CPA cost.
+  See **Marketing report** (also open to finance staff).
+- **Provider performance.** Under **Flight providers → Provider performance** (`admin@flyzenia.local`), each
+  provider is scored from its recent health logs. In *performance* mode, weak providers are paused and the rest
+  ranked by score. Search always shows an itinerary sold by several providers once, at the best price.
+- **Config.** `MARKETING_LINK_SECRET` signs links and the attribution cookie; it must be set outside local/test.
+
 ### Development supplier and payments
 
 Flights come from a deterministic **mock supplier** (any 3-letter codes; fictional carriers) and payments
@@ -299,5 +319,6 @@ pnpm -r typecheck && pnpm -r lint
    run the *Database migrations* workflow.
 3. Deploy `services/api` (Docker image) and the two Next.js apps (`output: standalone`) to the chosen cloud.
    API env: `DATABASE_URL`, `REDIS_URL`, `SUPABASE_URL`, `ENVIRONMENT`, `REQUIRE_MFA_FOR_STAFF=true`,
-   `WHITE_LABEL_BASE_DOMAIN`, `EDGE_HOSTNAME`, `DOMAIN_VERIFICATION=dns`, `STOREFRONT_URL`. Put an edge proxy
+   `WHITE_LABEL_BASE_DOMAIN`, `EDGE_HOSTNAME`, `DOMAIN_VERIFICATION=dns`, `STOREFRONT_URL`, `MARKETING_LINK_SECRET`,
+   `PII_ENCRYPTION_KEY`. Put an edge proxy
    with on-demand TLS in front of the storefront (see `infra/Caddyfile.example`).

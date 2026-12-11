@@ -8,5 +8,6 @@ import app.modules.corporate.trips
 import app.modules.finance.invoicing
 import app.modules.funds.reconcile
 import app.modules.notifications.service
+import app.modules.provider_routing.performance
 import app.modules.whitelabel.billing
 import app.modules.whitelabel.domains  # noqa: F401

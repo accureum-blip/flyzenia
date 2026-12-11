@@ -8,6 +8,8 @@ export interface FormState {
   newTotal?: string;
   /** A credential shown once (API key, webhook signing secret). */
   secret?: string;
+  /** A generated URL to copy (campaign links). */
+  link?: string;
 }
 
 export function problem(e: unknown): FormState {

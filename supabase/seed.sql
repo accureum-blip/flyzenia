@@ -392,3 +392,24 @@ insert into public.api_keys (api_client_id, name, prefix, key_hash, scopes) valu
   ('a0000000-0000-0000-0000-0000000000a1', 'Development key', 'fz_live_skyline1',
    encode(extensions.digest('fz_live_skyline1_DevOnlyKeyDoNotUseInProduction00000001', 'sha256'), 'hex'),
    array['search', 'bookings.read', 'bookings.write', 'bookings.cancel']);
+
+-- -----------------------------------------------------------------------------
+-- Phase 10: marketing — a demo metasearch channel and a marketing admin
+-- -----------------------------------------------------------------------------
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000018', 'marketing@flyzenia.local', 'Marketing Admin');
+update public.user_profiles set actor_type = 'platform_staff' where id = '10000000-0000-0000-0000-000000000018';
+insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id)
+select '10000000-0000-0000-0000-000000000018'::uuid, id, 'platform'::public.scope_type, null
+from public.roles where code = 'marketing_admin' and tenant_id is null;
+
+-- Development only feed token: mkt_demometa_DevOnlyFeedTokenDoNotUseInProduction000001
+insert into public.marketing_channels (id, code, name, kind, is_enabled, feed_token_prefix, feed_token_hash,
+                                       cpa_percent, attribution_days, created_by) values
+  ('b0000000-0000-0000-0000-000000000001', 'demo-meta', 'Demo Metasearch', 'metasearch', true, 'mkt_demometa',
+   encode(extensions.digest('mkt_demometa_DevOnlyFeedTokenDoNotUseInProduction000001', 'sha256'), 'hex'),
+   2.00, 30, '10000000-0000-0000-0000-000000000001');
+insert into public.marketing_channel_scopes (channel_id, scope_type, scope_value, is_enabled) values
+  ('b0000000-0000-0000-0000-000000000001', 'tenant', '00000000-0000-0000-0000-000000000001', true),
+  ('b0000000-0000-0000-0000-000000000001', 'tenant', '00000000-0000-0000-0000-0000000000b1', true);
+insert into public.marketing_campaigns (id, channel_id, code, name) values
+  ('b0000000-0000-0000-0000-0000000000c1', 'b0000000-0000-0000-0000-000000000001', 'winter-sale', 'Winter sale');

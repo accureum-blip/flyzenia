@@ -80,6 +80,16 @@ the API and RLS policies both call it.
     owner after checking permissions.
   - CSV exports go through the same endpoints and checks. The console's `/export` route only proxies an
     allow-list of list endpoints.
+- **Marketing** (Phase 10):
+  - `marketing.manage` (platform; `marketing_admin`, `super_admin`): channels, master and scoped switches, feed
+    tokens, campaigns, campaign links, the report and attribution events.
+  - Platform `reports.read` (e.g. finance, operations, reporting staff): the marketing report and events only.
+    Brand staff hold `reports.read` at tenant scope, which does not count; brands have no marketing access yet.
+  - Channel rows (feed token hashes) are not readable by signed-in users at all; the API reads them as the owner.
+  - The feed (`X-Feed-Token`) and click recording are not user sessions: a feed token only returns priced offers,
+    and clicks are anonymous.
+  - Provider performance: `providers.read` to view scores and the routing mode, `providers.manage` to change the
+    mode or recompute.
  while a partner is `under_review`, its active owner/admin may edit the company profile
   and upload documents, even though their roles are not in force yet.
 
