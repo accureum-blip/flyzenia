@@ -11,6 +11,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.runtime import create_runtime
 from app.modules.admin.router import router as admin_router
+from app.modules.admin.users import router as users_admin_router
 from app.modules.agency.router import router as agency_router
 from app.modules.apidist import docs as api_docs
 from app.modules.apidist.public import router as distribution_router
@@ -87,7 +88,7 @@ def create_app() -> FastAPI:
                    finance_admin_router, finance_partner_router, brand_router, tenants_admin_router,
                    api_admin_router, api_client_router, api_partner_router, distribution_router,
                    marketing_admin_router, marketing_public_router, customers_admin_router,
-                   support_router):
+                   support_router, users_admin_router):
         app.include_router(router)
     api_docs.install(app)
     return app

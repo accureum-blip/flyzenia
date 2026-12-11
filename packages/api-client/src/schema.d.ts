@@ -3321,6 +3321,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account on the platform, with its roles */
+        get: operations["list_users_v1_admin_users_get"];
+        put?: never;
+        /** Invite a colleague as platform staff */
+        post: operations["invite_staff_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account: roles, history and activity */
+        get: operations["get_user_v1_admin_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend an account */
+        post: operations["suspend_user_v1_admin_users__user_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactivate an account */
+        post: operations["reactivate_user_v1_admin_users__user_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** System roles, their permissions and holders */
+        get: operations["list_roles_v1_admin_roles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3356,6 +3442,26 @@ export interface components {
             /** Closing Balance */
             closing_balance: string;
             ageing: components["schemas"]["AgeingRow"];
+        };
+        /** ActivityEntry */
+        ActivityEntry: {
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Action */
+            action: string;
+            /** Resource Type */
+            resource_type: string;
+            /** Resource Id */
+            resource_id: string | null;
+            /** Actor Name */
+            actor_name: string | null;
+            /** By This User */
+            by_this_user: boolean;
         };
         /** AdapterFieldOut */
         AdapterFieldOut: {
@@ -4025,6 +4131,13 @@ export interface components {
             created_at: string;
             /** Can Decide */
             can_decide: boolean;
+        };
+        /** AssignableRole */
+        AssignableRole: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** Assignee */
         Assignee: {
@@ -6254,6 +6367,40 @@ export interface components {
             /** Created By Name */
             created_by_name: string | null;
         };
+        /** GrantHistory */
+        GrantHistory: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Role Code */
+            role_code: string;
+            /** Role Name */
+            role_name: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Id */
+            scope_id: string | null;
+            /**
+             * Scope Label
+             * @description Human name of the scope: 'Platform', a brand, partner, branch or team
+             */
+            scope_label: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Granted By Name */
+            granted_by_name: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Revoked By Name */
+            revoked_by_name: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -7483,6 +7630,15 @@ export interface components {
             /** Scope Id */
             scope_id: string | null;
         };
+        /** PermissionOut */
+        PermissionOut: {
+            /** Code */
+            code: string;
+            /** Category */
+            category: string;
+            /** Description */
+            description: string;
+        };
         /** PlanChange */
         PlanChange: {
             /** Plan Code */
@@ -8462,6 +8618,56 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** RoleCatalogue */
+        RoleCatalogue: {
+            /** Roles */
+            roles: components["schemas"]["RoleOut"][];
+            /** Permissions */
+            permissions: components["schemas"]["PermissionOut"][];
+        };
+        /** RoleGrant */
+        RoleGrant: {
+            /**
+             * Assignment Id
+             * Format: uuid
+             */
+            assignment_id: string;
+            /** Role Code */
+            role_code: string;
+            /** Role Name */
+            role_name: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Id */
+            scope_id: string | null;
+            /**
+             * Scope Label
+             * @description Human name of the scope: 'Platform', a brand, partner, branch or team
+             */
+            scope_label: string;
+        };
+        /** RoleOut */
+        RoleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Scope Type */
+            scope_type: string;
+            /** Is System */
+            is_system: boolean;
+            /** Permissions */
+            permissions: string[];
+            /** Active Assignments */
+            active_assignments: number;
+        };
         /** RoutingSettingsIn */
         RoutingSettingsIn: {
             /**
@@ -8826,6 +9032,15 @@ export interface components {
             total: string;
             /** Lines */
             lines: components["schemas"]["SpendLine"][];
+        };
+        /** StaffInvite */
+        StaffInvite: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Role Code */
+            role_code: string;
         };
         /** StaffPartnerProfile */
         StaffPartnerProfile: {
@@ -9529,6 +9744,136 @@ export interface components {
             bookings: number;
             /** Rejected */
             rejected: number;
+        };
+        /** UserDetail */
+        UserDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Actor Type
+             * @enum {string}
+             */
+            actor_type: "platform_staff" | "partner_user" | "corporate_user" | "tenant_admin" | "customer";
+            /**
+             * Status
+             * @description invited: never signed in since the invitation
+             * @enum {string}
+             */
+            status: "invited" | "active" | "pending" | "suspended" | "closed";
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Partner Id */
+            partner_id: string | null;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Roles */
+            roles: components["schemas"]["RoleGrant"][];
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Phone */
+            phone: string | null;
+            /** Invited At */
+            invited_at: string | null;
+            /** Email Confirmed At */
+            email_confirmed_at: string | null;
+            /**
+             * History
+             * @description Every assignment, active and revoked, newest first
+             */
+            history: components["schemas"]["GrantHistory"][];
+            /**
+             * Activity
+             * @description Recent audit entries by or about this user
+             */
+            activity: components["schemas"]["ActivityEntry"][];
+            /**
+             * Can Manage
+             * @description The caller may suspend or reactivate this account
+             */
+            can_manage: boolean;
+            /**
+             * Assignable Roles
+             * @description Platform roles the caller may grant this user (staff only)
+             */
+            assignable_roles: components["schemas"]["AssignableRole"][];
+        };
+        /** UserList */
+        UserList: {
+            /** Items */
+            items: components["schemas"]["UserRow"][];
+            /** Total */
+            total: number;
+            /**
+             * Counts
+             * @description Accounts per actor type, ignoring the actor_type filter
+             */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /** UserRow */
+        UserRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Actor Type
+             * @enum {string}
+             */
+            actor_type: "platform_staff" | "partner_user" | "corporate_user" | "tenant_admin" | "customer";
+            /**
+             * Status
+             * @description invited: never signed in since the invitation
+             * @enum {string}
+             */
+            status: "invited" | "active" | "pending" | "suspended" | "closed";
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Partner Id */
+            partner_id: string | null;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Roles */
+            roles: components["schemas"]["RoleGrant"][];
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -17011,6 +17356,193 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Assignee"][];
+                };
+            };
+        };
+    };
+    list_users_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                /** @description Name or email contains */
+                q?: string | null;
+                actor_type?: ("platform_staff" | "partner_user" | "corporate_user" | "tenant_admin" | "customer") | null;
+                status?: ("invited" | "active" | "pending" | "suspended" | "closed") | null;
+                /** @description Holds this role at any scope */
+                role?: string | null;
+                tenant_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_staff_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_v1_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suspend_user_v1_admin_users__user_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_user_v1_admin_users__user_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_roles_v1_admin_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleCatalogue"];
                 };
             };
         };

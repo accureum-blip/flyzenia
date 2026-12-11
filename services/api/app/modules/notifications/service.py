@@ -61,6 +61,10 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "approval_decided": ("Trip {reference} {decision}",
                          "Hello,\n\nThe trip {reference} for {traveller} ({route}) was {decision}.\n"
                          "Note: {note}\n\n{next}"),
+    "staff_invitation": ("You're invited to join the {team} team",
+                         "Hi {name},\n\nYou have been invited to the {team} operations console as {role}.\n\n"
+                         "Set your password and sign in: {link}\n\nThis link can be used once. You will be asked "
+                         "to set up two-factor authentication."),
     "tenant_invitation": ("You're invited to manage {brand}",
                           "Hi {name},\n\nYou have been invited to manage the {brand} travel storefront as {role}.\n\n"
                           "Set your password and sign in: {link}\n\nThis link can be used once."),

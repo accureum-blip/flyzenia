@@ -5,6 +5,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
 from app.core.permissions import require_permission
 from app.modules.admin.schemas import RoleAssignment, RoleAssignmentCreate
+from app.modules.admin.users import keep_a_super_admin
 from app.modules.partners.roles import check_role_fits
 
 PARTNER_SIDE_SCOPES = ("partner", "branch", "team")
@@ -106,6 +107,8 @@ async def revoke_role(uow: UnitOfWork, assignment_id: UUID) -> RoleAssignment:
     assert uow.principal is not None
     if existing.user_id == uow.principal.user_id:
         raise Forbidden("You cannot revoke your own role")
+    if existing.role_code == "super_admin" and existing.scope_type == "platform":
+        await keep_a_super_admin(uow, excluding=existing.user_id)
 
     async with uow.system():
         await uow.execute(
