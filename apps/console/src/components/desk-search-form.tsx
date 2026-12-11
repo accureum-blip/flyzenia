@@ -13,7 +13,9 @@ function plusDays(days: number): string {
 export type SearchDefaults = Partial<Record<"origin" | "destination" | "departure_date" | "return_date" | "adults" | "children" | "infants" | "cabin" | "customer", string>>;
 
 /** Flight search for agents. Results render server-side from the query string. */
-export function DeskSearchForm({ defaults = {} }: { defaults?: SearchDefaults }) {
+export function DeskSearchForm({ defaults = {}, basePath = "/desk/search", oneTraveller = false }: {
+  defaults?: SearchDefaults; basePath?: string; /** Hide passenger counts (corporate trips are for one traveller). */ oneTraveller?: boolean;
+}) {
   const router = useRouter();
   const [roundTrip, setRoundTrip] = useState(Boolean(defaults.return_date));
 
@@ -23,7 +25,7 @@ export function DeskSearchForm({ defaults = {} }: { defaults?: SearchDefaults })
       if (typeof v !== "string" || v === "" || (!roundTrip && k === "return_date")) continue;
       params.set(k, ["origin", "destination"].includes(k) ? v.toUpperCase().trim() : v);
     }
-    router.push(`/desk/search?${params.toString()}`);
+    router.push(`${basePath}?${params.toString()}`);
   }
 
   return (
@@ -37,7 +39,7 @@ export function DeskSearchForm({ defaults = {} }: { defaults?: SearchDefaults })
       <input name="destination" required minLength={3} maxLength={3} placeholder="To" aria-label="To" defaultValue={defaults.destination} className={`${inputClass} uppercase`} />
       <input name="departure_date" type="date" required min={plusDays(0)} aria-label="Depart" defaultValue={defaults.departure_date ?? plusDays(21)} className={inputClass} />
       <input name="return_date" type="date" disabled={!roundTrip} min={plusDays(0)} aria-label="Return" defaultValue={defaults.return_date ?? plusDays(28)} className={`${inputClass} disabled:opacity-40`} />
-      <div className="flex gap-1">
+      <div className={oneTraveller ? "hidden" : "flex gap-1"}>
         <select name="adults" defaultValue={defaults.adults ?? "1"} className={inputClass} aria-label="Adults">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n} ad</option>)}
         </select>

@@ -52,6 +52,9 @@ Seeded users (password `Password123!`, local only):
 | agent@skyline.local | Travel agent at Skyline (team Leisure) |
 | finance@skyline.local | Skyline finance user: wallet, credit, statements, top-ups |
 | finance@flyzenia.local | Finance Admin (platform): adjustments, credit limits, settlements, payouts, reconciliation |
+| travelmgr@northwind.local | Tara, corporate travel manager at Northwind Industries (corporate, pays on credit) |
+| approver@northwind.local | Alex, Northwind approver and Engineering department approver; also travels |
+| traveller@northwind.local | Tom, Northwind traveller in Engineering; reports to Alex |
 
 There is also an open application from "Bluebird Engineering plc" (corporate) waiting for review.
 
@@ -112,6 +115,38 @@ credit line.
     settlements and earnings payouts. All are audited.
   - **Ledger reconciliation**: compares every wallet, credit account and earnings balance with the double-entry
     ledger. It runs hourly (Celery beat) and can be run on demand.
+
+### Corporate travel (Phase 5)
+
+Northwind Industries is seeded as follows:
+- **Payment:** trips are charged to a 20,000 GBP credit account.
+- **Standard policy (company default):**
+  - economy, or premium economy for journeys of 8 hours or more;
+  - at most 1,500 GBP per traveller;
+  - booked at least 7 days ahead.
+- **Approval rules:**
+  - trips over 2,000 GBP go to any approver;
+  - out-of-policy trips go to the traveller's line manager.
+
+To try it:
+
+1. **Book a trip** (`traveller@northwind.local`): search and pick a flight. The policy check shows any breaches,
+   whether approval is needed and from whom, and how the trip is paid.
+   - Within policy and no rule matches: the trip is charged to credit and booked straight away.
+   - Out of policy: a business reason is required, and the booking waits at `pending_approval` until the offer
+     expires.
+   - The cost can be split across cost centres and project codes (the lines must total 100 %). By default it goes
+     to the traveller's cost centre.
+2. **Approvals** (`approver@northwind.local`): approve, which pays on account and books, or reject with a note.
+   The traveller can withdraw the request until it is decided. Requests still open when the offer expires are
+   expired by the `corporate.expire_approvals` sweeper (Celery beat, every minute). Approvers and travellers get
+   emails.
+3. **Travel manager** (`travelmgr@northwind.local`):
+   - **Employees:** travellers, with passports encrypted. Linking an employee to a console user lets them book
+     for themselves.
+   - **Policies & set-up:** policies, approval rules, departments and cost centres.
+   - **Spend by cost centre.**
+   - Booking for any employee.
 
 ### Development supplier and payments
 

@@ -41,6 +41,17 @@ the API and RLS policies both call it.
   - Staff: `wallet.manage` makes adjustments and pays out earnings; `credit.manage` sets limits, freezes credit and
     records settlements; `finance.reconcile` runs and reads ledger reconciliation. Every change is audited.
   - Pricing profiles are platform data: `pricing.read` / `pricing.manage` at platform scope.
+- **Corporate travel** (migration 011, Phase 5; corporate partners only, otherwise 403 `not_corporate`):
+  - `corporate.book_self`: search and book trips for yourself. You need an active employee record linked to your
+    user. A traveller sees their own employee record and trips, and nothing else in the company's set-up.
+  - `bookings.create` (travel manager): book for any active employee of the company.
+  - `corporate.approve`: decide any pending request in the company and see every request. Without it, only the
+    person a rule names (line manager, department approver or a named user) decides. Nobody approves a trip they
+    travel on or booked. When a rule would pick that person, the request is left to any approver.
+  - `corporate.policies_manage`: cost centres, travel policies, departments, approval rules and employees.
+  - Spend by cost centre: `corporate.policies_manage`, `reports.read` or `invoices.read`.
+  - Booking visibility (`app.can_read_booking`) also covers the travelling employee, the designated approver and
+    holders of `corporate.approve` in the company.
 - **Onboarding exception:** while a partner is `under_review`, its active owner/admin may edit the company profile
   and upload documents, even though their roles are not in force yet.
 

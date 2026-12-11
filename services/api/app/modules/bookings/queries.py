@@ -10,6 +10,8 @@ from app.modules.bookings.schemas import (
     BookingOut,
     BookingSummary,
     CommercialOut,
+    CorporateTripOut,
+    CostAllocationOut,
     HistoryOut,
     ItemOut,
     PartnerPricingOut,
@@ -19,7 +21,7 @@ from app.modules.bookings.schemas import (
 )
 
 PAYABLE = {"pending_payment", "payment_failed"}
-CANCELLABLE = {"confirmed", "ticketed", "pending_payment", "payment_failed"}
+CANCELLABLE = {"confirmed", "ticketed", "pending_payment", "payment_failed", "pending_approval"}
 
 _SUMMARY_SQL = """
     select b.id, b.reference, b.status::text as status, b.sales_channel::text as sales_channel, b.currency,
@@ -65,7 +67,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                   supplier_reference, offer_expires_at, created_at, confirmed_at, ticketed_at, cancelled_at,
                   cancellation_reason, failure_reason, supplier_refund_status::text as supplier_refund_status,
                   customer_refund_status::text as customer_refund_status, customer_refund_amount,
-                  customer_id, partner_id, quote_id
+                  customer_id, partner_id, quote_id, corporate_employee_id
            from public.bookings where id = :id""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
@@ -123,8 +125,11 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     not_expired = b.offer_expires_at > datetime.now(UTC)
     can_pay = b.status in PAYABLE and not_expired
     partner_pricing, options = await _partner_view(uow, b, can_pay)
+    corporate = await _corporate_view(uow, b) if b.corporate_employee_id else None
+    fields = {k: v for k, v in b._mapping.items() if k != "corporate_employee_id"}
     return BookingOut(
-        **b._mapping, **names._mapping, items=items, passengers=passengers, payments=payments, history=history,
+        **fields, **names._mapping, corporate=corporate, items=items, passengers=passengers, payments=payments,
+        history=history,
         commercial=CommercialOut(**snap._mapping) if snap else None,
         can_pay=can_pay, can_cancel=b.status in CANCELLABLE,
         partner_pricing=partner_pricing, payment_options=options,
@@ -158,3 +163,37 @@ async def _partner_view(uow: UnitOfWork, b: Any, can_pay: bool) -> tuple[Partner
     options = [PaymentOption(method=m, amount=b.total_amount if m == "card" else row.net_amount)
                for m in ("wallet", "credit", "card") if METHOD_SETTING[m] in row.payment_methods] if can_pay else []
     return pricing, options
+
+
+async def _corporate_view(uow: UnitOfWork, b: Any) -> CorporateTripOut:
+    async with uow.system():
+        r = (await uow.execute(
+            """select e.id as employee_id, t.given_name || ' ' || t.family_name as employee_name, e.user_id,
+                      d.name as department_name, a.id as approval_id, a.status as approval_status, a.in_policy,
+                      a.violations, a.traveller_reason, a.approver_user_id, a.requested_by,
+                      coalesce(ap.full_name, ap.email::text) as approver_name,
+                      coalesce(dc.full_name, dc.email::text) as decided_by_name, a.decided_at, a.decision_note
+               from public.corporate_employees e
+               join public.travellers t on t.id = e.traveller_id
+               left join public.corporate_departments d on d.id = e.department_id
+               left join public.corporate_booking_approvals a on a.booking_id = :b
+               left join public.user_profiles ap on ap.id = a.approver_user_id
+               left join public.user_profiles dc on dc.id = a.decided_by
+               where e.id = :e""", {"b": b.id, "e": b.corporate_employee_id})).one()
+        allocations = [CostAllocationOut(**x._mapping) for x in await uow.execute(
+            """select a.cost_centre_id, cc.code as cost_centre_code, cc.name as cost_centre_name, a.project_code,
+                      a.percent, a.currency, a.amount
+               from public.corporate_cost_allocations a
+               join public.corporate_cost_centres cc on cc.id = a.cost_centre_id
+               where a.booking_id = :b order by a.percent desc, cc.code""", {"b": b.id})]
+    me = uow.principal.user_id if uow.principal else None
+    pending = r.approval_status == "pending" and b.status == "pending_approval"
+    own = me in (r.requested_by, r.user_id)
+    can_decide = pending and not own and me is not None and (
+        r.approver_user_id == me or await uow.has_permission("corporate.approve", "partner", b.partner_id))
+    return CorporateTripOut(
+        employee_id=r.employee_id, employee_name=r.employee_name, department_name=r.department_name,
+        approval_id=r.approval_id, approval_status=r.approval_status, in_policy=r.in_policy,
+        violations=list(r.violations or []), traveller_reason=r.traveller_reason, approver_name=r.approver_name,
+        decided_by_name=r.decided_by_name, decided_at=r.decided_at, decision_note=r.decision_note,
+        can_decide=can_decide, can_withdraw=pending and own, allocations=allocations)

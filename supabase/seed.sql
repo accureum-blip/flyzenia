@@ -178,3 +178,86 @@ update public.b2b_partner_settings
 insert into public.b2b_credit_accounts (partner_id, tenant_id, currency, credit_limit, payment_terms_days, updated_by)
 values ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'GBP', 5000, 30,
         '10000000-0000-0000-0000-000000000010');
+
+-- -----------------------------------------------------------------------------
+-- Phase 5: corporate travel (dev values)
+-- Northwind Industries: active corporate, pays on account (credit), one travel policy,
+-- approval for out-of-policy trips by the line manager and for anything over 2,000 GBP by any approver.
+-- -----------------------------------------------------------------------------
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000012', 'travelmgr@northwind.local', 'Tara Manager');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000013', 'approver@northwind.local',  'Alex Approver');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000014', 'traveller@northwind.local', 'Tom Traveller');
+
+insert into public.b2b_partners (id, partner_code, partner_type, legal_name, trading_name, status, currency, country,
+                                 created_via, approved_at, approved_by)
+values ('30000000-0000-0000-0000-000000000003', 'CO10000', 'corporate', 'Northwind Industries Ltd', 'Northwind',
+        'active', 'GBP', 'GB', 'invitation', now(), '10000000-0000-0000-0000-000000000006');
+insert into public.b2b_partner_profiles (partner_id, contact_name, contact_email, registration_number,
+                                         agreement_reference, agreement_signed_at, risk_rating)
+values ('30000000-0000-0000-0000-000000000003', 'Tara Manager', 'travelmgr@northwind.local', '11223344',
+        'AGR-2026-CO1', current_date, 'low');
+insert into public.b2b_partner_settings (partner_id, payment_methods)
+values ('30000000-0000-0000-0000-000000000003', array['credit']);
+insert into public.b2b_organisations (partner_id, name) values ('30000000-0000-0000-0000-000000000003', 'Northwind');
+insert into public.b2b_credit_accounts (partner_id, tenant_id, currency, credit_limit, payment_terms_days, updated_by)
+values ('30000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', 'GBP', 20000, 30,
+        '10000000-0000-0000-0000-000000000010');
+
+update public.user_profiles set actor_type = 'partner_user', partner_id = '30000000-0000-0000-0000-000000000003'
+ where id in ('10000000-0000-0000-0000-000000000012', '10000000-0000-0000-0000-000000000013',
+              '10000000-0000-0000-0000-000000000014');
+insert into public.b2b_partner_users (partner_id, user_id, job_title, status, activated_at) values
+  ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000012', 'Travel Manager', 'active', now()),
+  ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000013', 'Head of Engineering', 'active', now()),
+  ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000014', 'Field Engineer', 'active', now());
+insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id)
+select x.user_id, r.id, 'partner', '30000000-0000-0000-0000-000000000003'
+from (values
+  ('10000000-0000-0000-0000-000000000012'::uuid, 'corporate_travel_manager'),
+  ('10000000-0000-0000-0000-000000000013'::uuid, 'corporate_approver'),
+  ('10000000-0000-0000-0000-000000000013'::uuid, 'corporate_traveller'),
+  ('10000000-0000-0000-0000-000000000014'::uuid, 'corporate_traveller')
+) as x(user_id, role_code)
+join public.roles r on r.code = x.role_code and r.tenant_id is null;
+
+insert into public.corporate_cost_centres (id, partner_id, code, name) values
+  ('60000000-0000-0000-0000-0000000000c1', '30000000-0000-0000-0000-000000000003', 'ENG-100', 'Engineering'),
+  ('60000000-0000-0000-0000-0000000000c2', '30000000-0000-0000-0000-000000000003', 'SAL-200', 'Sales'),
+  ('60000000-0000-0000-0000-0000000000c3', '30000000-0000-0000-0000-000000000003', 'ADM-900', 'Administration');
+insert into public.corporate_travel_policies (id, partner_id, name, is_default, max_cabin, long_haul_minutes,
+                                              long_haul_max_cabin, max_fare_amount, min_advance_days, created_by)
+values ('60000000-0000-0000-0000-0000000000a1', '30000000-0000-0000-0000-000000000003', 'Standard', true,
+        'economy', 480, 'premium_economy', 1500, 7, '10000000-0000-0000-0000-000000000012');
+insert into public.corporate_departments (id, partner_id, name, cost_centre_id, approver_user_id) values
+  ('60000000-0000-0000-0000-0000000000d1', '30000000-0000-0000-0000-000000000003', 'Engineering',
+   '60000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-000000000013'),
+  ('60000000-0000-0000-0000-0000000000d2', '30000000-0000-0000-0000-000000000003', 'Sales',
+   '60000000-0000-0000-0000-0000000000c2', '10000000-0000-0000-0000-000000000013'),
+  ('60000000-0000-0000-0000-0000000000d3', '30000000-0000-0000-0000-000000000003', 'Administration',
+   '60000000-0000-0000-0000-0000000000c3', null);
+insert into public.corporate_approval_rules (partner_id, name, trigger, amount_threshold, approver, priority, created_by) values
+  ('30000000-0000-0000-0000-000000000003', 'Big-ticket trips', 'amount_over', 2000, 'any_approver', 10,
+   '10000000-0000-0000-0000-000000000012'),
+  ('30000000-0000-0000-0000-000000000003', 'Out of policy', 'out_of_policy', null, 'line_manager', 50,
+   '10000000-0000-0000-0000-000000000012');
+
+-- The company's customer profile holds the employees' traveller records (passport data is added in the app,
+-- where it is encrypted).
+insert into public.customers (id, tenant_id, owner_partner_id, full_name, email, customer_type)
+values ('60000000-0000-0000-0000-0000000000e0', '00000000-0000-0000-0000-000000000001',
+        '30000000-0000-0000-0000-000000000003', 'Northwind Industries Ltd', 'travelmgr@northwind.local', 'company');
+insert into public.travellers (id, customer_id, title, given_name, family_name, date_of_birth, gender, nationality) values
+  ('60000000-0000-0000-0000-0000000000f2', '60000000-0000-0000-0000-0000000000e0', 'ms', 'Tara', 'Manager', '1979-03-12', 'female', 'GB'),
+  ('60000000-0000-0000-0000-0000000000f3', '60000000-0000-0000-0000-0000000000e0', 'mx', 'Alex', 'Approver', '1975-07-30', 'unspecified', 'GB'),
+  ('60000000-0000-0000-0000-0000000000f4', '60000000-0000-0000-0000-0000000000e0', 'mr', 'Tom', 'Traveller', '1990-11-05', 'male', 'GB');
+insert into public.corporate_employees (id, partner_id, user_id, traveller_id, email, employee_number, job_title,
+                                        department_id, manager_employee_id, created_by) values
+  ('60000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000012',
+   '60000000-0000-0000-0000-0000000000f2', 'travelmgr@northwind.local', 'E-1001', 'Travel Manager',
+   '60000000-0000-0000-0000-0000000000d3', null, '10000000-0000-0000-0000-000000000012'),
+  ('60000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000013',
+   '60000000-0000-0000-0000-0000000000f3', 'approver@northwind.local', 'E-1002', 'Head of Engineering',
+   '60000000-0000-0000-0000-0000000000d1', null, '10000000-0000-0000-0000-000000000012'),
+  ('60000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000014',
+   '60000000-0000-0000-0000-0000000000f4', 'traveller@northwind.local', 'E-2001', 'Field Engineer',
+   '60000000-0000-0000-0000-0000000000d1', '60000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000012');

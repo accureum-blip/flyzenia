@@ -1327,6 +1327,331 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/corporate/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My traveller profile and what I can do here */
+        get: operations["me_v1_corporate_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cost centres, policies, departments, approval rules and company users */
+        get: operations["get_setup_v1_corporate_setup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/cost-centres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a cost centre */
+        post: operations["add_cost_centre_v1_corporate_cost_centres_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/cost-centres/{cost_centre_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename or close a cost centre */
+        patch: operations["edit_cost_centre_v1_corporate_cost_centres__cost_centre_id__patch"];
+        trace?: never;
+    };
+    "/v1/corporate/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a travel policy */
+        post: operations["add_policy_v1_corporate_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a travel policy */
+        put: operations["edit_policy_v1_corporate_policies__policy_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a department */
+        post: operations["add_department_v1_corporate_departments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/departments/{department_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a department */
+        put: operations["edit_department_v1_corporate_departments__department_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/approval-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an approval rule */
+        post: operations["add_rule_v1_corporate_approval_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/approval-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace or archive an approval rule */
+        put: operations["edit_rule_v1_corporate_approval_rules__rule_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's travellers */
+        get: operations["list_employees_v1_corporate_employees_get"];
+        put?: never;
+        /** Add an employee */
+        post: operations["add_employee_v1_corporate_employees_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/employees/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An employee */
+        get: operations["get_employee_v1_corporate_employees__employee_id__get"];
+        /** Replace an employee's details (an empty passport number keeps the stored one) */
+        put: operations["edit_employee_v1_corporate_employees__employee_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/policy-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check an offer against the traveller's policy and approval rules (no booking is made) */
+        post: operations["policy_check_v1_corporate_policy_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a trip for an employee: held for approval when a rule applies, else paid on account */
+        post: operations["create_trip_v1_corporate_trips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approval requests I can decide, and my own (mine=true: all my trips, approval needed or not) */
+        get: operations["list_approvals_v1_corporate_approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/approvals/{approval_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An approval request */
+        get: operations["get_approval_v1_corporate_approvals__approval_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/approvals/{approval_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (the trip is then paid on account and booked) or reject */
+        post: operations["decide_v1_corporate_approvals__approval_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/approvals/{approval_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw my request; the held booking is cancelled */
+        post: operations["withdraw_v1_corporate_approvals__approval_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Booked spend by cost centre and project */
+        get: operations["spend_v1_corporate_spend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1346,6 +1671,18 @@ export interface components {
             /** Country */
             country?: string | null;
         };
+        /** AllocationIn */
+        AllocationIn: {
+            /**
+             * Cost Centre Id
+             * Format: uuid
+             */
+            cost_centre_id: string;
+            /** Percent */
+            percent: number | string;
+            /** Project Code */
+            project_code?: string | null;
+        };
         /** ApplicationReceipt */
         ApplicationReceipt: {
             /**
@@ -1354,6 +1691,174 @@ export interface components {
              * @constant
              */
             status: "received";
+        };
+        /** ApprovalDecision */
+        ApprovalDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Note
+             * @description Required to reject
+             */
+            note?: string | null;
+        };
+        /** ApprovalRuleIn */
+        ApprovalRuleIn: {
+            /** Name */
+            name: string;
+            /**
+             * Department Id
+             * @description null: every department
+             */
+            department_id?: string | null;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "always" | "out_of_policy" | "amount_over";
+            /** Amount Threshold */
+            amount_threshold?: number | string | null;
+            /**
+             * Approver
+             * @enum {string}
+             */
+            approver: "line_manager" | "department_approver" | "user" | "any_approver";
+            /** Approver User Id */
+            approver_user_id?: string | null;
+            /**
+             * Priority
+             * @description Lower is checked first
+             * @default 100
+             */
+            priority: number;
+        };
+        /** ApprovalRuleOut */
+        ApprovalRuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /** Trigger */
+            trigger: string;
+            /** Amount Threshold */
+            amount_threshold: string | null;
+            /** Approver */
+            approver: string;
+            /** Approver User Id */
+            approver_user_id: string | null;
+            /** Approver Name */
+            approver_name: string | null;
+            /** Priority */
+            priority: number;
+        };
+        /** ApprovalRuleUpdate */
+        ApprovalRuleUpdate: {
+            /** Name */
+            name: string;
+            /**
+             * Department Id
+             * @description null: every department
+             */
+            department_id?: string | null;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "always" | "out_of_policy" | "amount_over";
+            /** Amount Threshold */
+            amount_threshold?: number | string | null;
+            /**
+             * Approver
+             * @enum {string}
+             */
+            approver: "line_manager" | "department_approver" | "user" | "any_approver";
+            /** Approver User Id */
+            approver_user_id?: string | null;
+            /**
+             * Priority
+             * @description Lower is checked first
+             * @default 100
+             */
+            priority: number;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "archived";
+        };
+        /** ApprovalSummary */
+        ApprovalSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Reference */
+            booking_reference: string;
+            /** Booking Status */
+            booking_status: string;
+            /** Status */
+            status: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Department Name */
+            department_name: string | null;
+            /** Route */
+            route: string;
+            /** Departure At */
+            departure_at: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /** In Policy */
+            in_policy: boolean;
+            /** Violations */
+            violations: components["schemas"]["ViolationOut"][];
+            /** Traveller Reason */
+            traveller_reason: string | null;
+            /** Requested By Name */
+            requested_by_name: string | null;
+            /** Approver Name */
+            approver_name: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Can Decide */
+            can_decide: boolean;
         };
         /** AuditLogEntry */
         AuditLogEntry: {
@@ -1505,6 +2010,7 @@ export interface components {
             partner_pricing?: components["schemas"]["PartnerPricingOut"] | null;
             /** Payment Options */
             payment_options?: components["schemas"]["PaymentOption"][];
+            corporate?: components["schemas"]["CorporateTripOut"] | null;
         };
         /** BookingSummary */
         BookingSummary: {
@@ -1609,12 +2115,151 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /**
+         * CompanyUser
+         * @description A company user who can be named as an approver.
+         */
+        CompanyUser: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Can Approve */
+            can_approve: boolean;
+        };
         /** ContactIn */
         ContactIn: {
             /** Email */
             email: string;
             /** Phone */
             phone?: string | null;
+        };
+        /** CorporateBookingCreate */
+        CorporateBookingCreate: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Expected Total */
+            expected_total: number | string;
+            /**
+             * Employee Id
+             * @description Default: the caller's own employee record
+             */
+            employee_id?: string | null;
+            /**
+             * Reason
+             * @description Business reason; required when out of policy
+             */
+            reason?: string | null;
+            /**
+             * Allocations
+             * @description Split across cost centres (must total 100); default: the employee's
+             */
+            allocations?: components["schemas"]["AllocationIn"][] | null;
+            /** @description Default: the employee's email */
+            contact?: components["schemas"]["ContactIn"] | null;
+        };
+        /**
+         * CorporateTripOut
+         * @description Corporate bookings: who travels, the policy check, the approval and the cost split.
+         */
+        CorporateTripOut: {
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Department Name */
+            department_name: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /**
+             * Approval Status
+             * @description not_required, pending, approved, rejected, expired, cancelled
+             */
+            approval_status: string | null;
+            /** In Policy */
+            in_policy: boolean | null;
+            /** Violations */
+            violations: {
+                [key: string]: string;
+            }[];
+            /** Traveller Reason */
+            traveller_reason: string | null;
+            /**
+             * Approver Name
+             * @description null while pending: any company approver may decide
+             */
+            approver_name: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /** Allocations */
+            allocations: components["schemas"]["CostAllocationOut"][];
+        };
+        /** CostAllocationOut */
+        CostAllocationOut: {
+            /**
+             * Cost Centre Id
+             * Format: uuid
+             */
+            cost_centre_id: string;
+            /** Cost Centre Code */
+            cost_centre_code: string;
+            /** Cost Centre Name */
+            cost_centre_name: string;
+            /** Project Code */
+            project_code: string | null;
+            /** Percent */
+            percent: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /** CostCentreIn */
+        CostCentreIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** CostCentreOut */
+        CostCentreOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+        };
+        /** CostCentreUpdate */
+        CostCentreUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Status */
+            status?: ("active" | "closed") | null;
         };
         /** CreditOut */
         CreditOut: {
@@ -1776,6 +2421,72 @@ export interface components {
             /** Scope Label */
             scope_label: string;
         };
+        /** DepartmentIn */
+        DepartmentIn: {
+            /** Name */
+            name: string;
+            /** Cost Centre Id */
+            cost_centre_id?: string | null;
+            /**
+             * Policy Id
+             * @description null: the company's default policy
+             */
+            policy_id?: string | null;
+            /**
+             * Approver User Id
+             * @description Approves for this department (a company user)
+             */
+            approver_user_id?: string | null;
+        };
+        /** DepartmentOut */
+        DepartmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Cost Centre Id */
+            cost_centre_id: string | null;
+            /** Cost Centre Code */
+            cost_centre_code: string | null;
+            /** Policy Id */
+            policy_id: string | null;
+            /** Policy Name */
+            policy_name: string | null;
+            /** Approver User Id */
+            approver_user_id: string | null;
+            /** Approver Name */
+            approver_name: string | null;
+            /** Employee Count */
+            employee_count: number;
+        };
+        /** DepartmentUpdate */
+        DepartmentUpdate: {
+            /** Name */
+            name: string;
+            /** Cost Centre Id */
+            cost_centre_id?: string | null;
+            /**
+             * Policy Id
+             * @description null: the company's default policy
+             */
+            policy_id?: string | null;
+            /**
+             * Approver User Id
+             * @description Approves for this department (a company user)
+             */
+            approver_user_id?: string | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "closed";
+        };
         /** Document */
         Document: {
             /**
@@ -1880,6 +2591,182 @@ export interface components {
             reversed: string;
             /** Items */
             items: components["schemas"]["EarningOut"][];
+        };
+        /** EmployeeIn */
+        EmployeeIn: {
+            /** Email */
+            email: string;
+            /** Title */
+            title?: ("mr" | "ms" | "mrs" | "mx" | "dr" | "miss" | "mstr") | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Gender
+             * @default unspecified
+             * @enum {string}
+             */
+            gender: "female" | "male" | "unspecified";
+            /** Nationality */
+            nationality?: string | null;
+            /**
+             * Document Number
+             * @description Passport number; stored encrypted
+             */
+            document_number?: string | null;
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /** Employee Number */
+            employee_number?: string | null;
+            /** Job Title */
+            job_title?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Cost Centre Id
+             * @description Overrides the department's cost centre
+             */
+            cost_centre_id?: string | null;
+            /**
+             * Policy Id
+             * @description Overrides the department's policy
+             */
+            policy_id?: string | null;
+            /** Manager Employee Id */
+            manager_employee_id?: string | null;
+            /**
+             * Link User
+             * @description Link to the company user with this email, if there is one
+             * @default true
+             */
+            link_user: boolean;
+        };
+        /** EmployeeOut */
+        EmployeeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Title */
+            title: string | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Gender */
+            gender: string;
+            /** Nationality */
+            nationality: string | null;
+            /** Document Number Masked */
+            document_number_masked: string | null;
+            /** Document Expiry */
+            document_expiry: string | null;
+            /** Employee Number */
+            employee_number: string | null;
+            /** Job Title */
+            job_title: string | null;
+            /** Status */
+            status: string;
+            /** User Id */
+            user_id: string | null;
+            /** Department Id */
+            department_id: string | null;
+            /** Department Name */
+            department_name: string | null;
+            /** Cost Centre Id */
+            cost_centre_id: string | null;
+            /**
+             * Cost Centre Code
+             * @description Effective: the employee's own or the department's
+             */
+            cost_centre_code: string | null;
+            /** Policy Id */
+            policy_id: string | null;
+            /**
+             * Policy Name
+             * @description Effective: own, department's or the company default
+             */
+            policy_name: string | null;
+            /**
+             * Own Cost Centre Id
+             * @description The employee's own override, if any
+             */
+            own_cost_centre_id: string | null;
+            /**
+             * Own Policy Id
+             * @description The employee's own override, if any
+             */
+            own_policy_id: string | null;
+            /** Manager Employee Id */
+            manager_employee_id: string | null;
+            /** Manager Name */
+            manager_name: string | null;
+        };
+        /** EmployeeUpdate */
+        EmployeeUpdate: {
+            /** Email */
+            email: string;
+            /** Title */
+            title?: ("mr" | "ms" | "mrs" | "mx" | "dr" | "miss" | "mstr") | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Gender
+             * @default unspecified
+             * @enum {string}
+             */
+            gender: "female" | "male" | "unspecified";
+            /** Nationality */
+            nationality?: string | null;
+            /**
+             * Document Number
+             * @description Leave empty to keep the stored passport number
+             */
+            document_number?: string | null;
+            /** Document Expiry */
+            document_expiry?: string | null;
+            /** Employee Number */
+            employee_number?: string | null;
+            /** Job Title */
+            job_title?: string | null;
+            /** Department Id */
+            department_id?: string | null;
+            /**
+             * Cost Centre Id
+             * @description Overrides the department's cost centre
+             */
+            cost_centre_id?: string | null;
+            /**
+             * Policy Id
+             * @description Overrides the department's policy
+             */
+            policy_id?: string | null;
+            /** Manager Employee Id */
+            manager_employee_id?: string | null;
+            /**
+             * Link User
+             * @description Link to the company user with this email, if there is one
+             * @default true
+             */
+            link_user: boolean;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "inactive";
         };
         /** FareTermsOut */
         FareTermsOut: {
@@ -2176,6 +3063,22 @@ export interface components {
             /** Permissions */
             permissions: components["schemas"]["PermissionGrant"][];
             partner?: components["schemas"]["MePartner"] | null;
+        };
+        /** MeOut */
+        MeOut: {
+            /** Company Name */
+            company_name: string;
+            /** Currency */
+            currency: string;
+            employee: components["schemas"]["EmployeeOut"] | null;
+            /** Can Book For Others */
+            can_book_for_others: boolean;
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Pending Approvals */
+            pending_approvals: number;
         };
         /** MePartner */
         MePartner: {
@@ -2911,6 +3814,169 @@ export interface components {
             /** Scope Id */
             scope_id: string | null;
         };
+        /** PolicyCheckIn */
+        PolicyCheckIn: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Employee Id
+             * @description Default: the caller's own employee record
+             */
+            employee_id?: string | null;
+        };
+        /** PolicyCheckOut */
+        PolicyCheckOut: {
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Policy Name */
+            policy_name: string | null;
+            /** In Policy */
+            in_policy: boolean;
+            /** Violations */
+            violations: components["schemas"]["ViolationOut"][];
+            /** Approval Required */
+            approval_required: boolean;
+            /** Approval Rule */
+            approval_rule: string | null;
+            /**
+             * Approver Name
+             * @description null with approval_required: any company approver
+             */
+            approver_name: string | null;
+            /**
+             * Payment
+             * @description How the trip will be paid: credit, wallet or card
+             */
+            payment: string;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+        };
+        /** PolicyIn */
+        PolicyIn: {
+            /** Name */
+            name: string;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Max Cabin
+             * @default economy
+             * @enum {string}
+             */
+            max_cabin: "economy" | "premium_economy" | "business" | "first";
+            /**
+             * Long Haul Minutes
+             * @description Journeys at least this long may use long_haul_max_cabin
+             */
+            long_haul_minutes?: number | null;
+            /** Long Haul Max Cabin */
+            long_haul_max_cabin?: ("economy" | "premium_economy" | "business" | "first") | null;
+            /**
+             * Max Fare Amount
+             * @description Per traveller, in the company's currency
+             */
+            max_fare_amount?: number | string | null;
+            /** Min Advance Days */
+            min_advance_days?: number | null;
+            /**
+             * Refundable Only
+             * @default false
+             */
+            refundable_only: boolean;
+            /** Blocked Carriers */
+            blocked_carriers?: string[];
+            /** Notes */
+            notes?: string | null;
+        };
+        /** PolicyOut */
+        PolicyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Max Cabin */
+            max_cabin: string;
+            /** Long Haul Minutes */
+            long_haul_minutes: number | null;
+            /** Long Haul Max Cabin */
+            long_haul_max_cabin: string | null;
+            /** Max Fare Amount */
+            max_fare_amount: string | null;
+            /** Min Advance Days */
+            min_advance_days: number | null;
+            /** Refundable Only */
+            refundable_only: boolean;
+            /** Blocked Carriers */
+            blocked_carriers: string[];
+            /** Notes */
+            notes: string | null;
+        };
+        /** PolicyUpdate */
+        PolicyUpdate: {
+            /** Name */
+            name: string;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Max Cabin
+             * @default economy
+             * @enum {string}
+             */
+            max_cabin: "economy" | "premium_economy" | "business" | "first";
+            /**
+             * Long Haul Minutes
+             * @description Journeys at least this long may use long_haul_max_cabin
+             */
+            long_haul_minutes?: number | null;
+            /** Long Haul Max Cabin */
+            long_haul_max_cabin?: ("economy" | "premium_economy" | "business" | "first") | null;
+            /**
+             * Max Fare Amount
+             * @description Per traveller, in the company's currency
+             */
+            max_fare_amount?: number | string | null;
+            /** Min Advance Days */
+            min_advance_days?: number | null;
+            /**
+             * Refundable Only
+             * @default false
+             */
+            refundable_only: boolean;
+            /** Blocked Carriers */
+            blocked_carriers?: string[];
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Status
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "archived";
+        };
         /**
          * PriceOut
          * @description Customer-facing price. Supplier cost and markup are never exposed.
@@ -3546,6 +4612,69 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** SetupOut */
+        SetupOut: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Company Name */
+            company_name: string;
+            /** Currency */
+            currency: string;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Cost Centres */
+            cost_centres: components["schemas"]["CostCentreOut"][];
+            /** Policies */
+            policies: components["schemas"]["PolicyOut"][];
+            /** Departments */
+            departments: components["schemas"]["DepartmentOut"][];
+            /** Approval Rules */
+            approval_rules: components["schemas"]["ApprovalRuleOut"][];
+            /** Users */
+            users: components["schemas"]["CompanyUser"][];
+        };
+        /** SpendLine */
+        SpendLine: {
+            /**
+             * Cost Centre Id
+             * Format: uuid
+             */
+            cost_centre_id: string;
+            /** Cost Centre Code */
+            cost_centre_code: string;
+            /** Cost Centre Name */
+            cost_centre_name: string;
+            /** Project Code */
+            project_code: string | null;
+            /** Trips */
+            trips: number;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /** SpendReport */
+        SpendReport: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            /** Total */
+            total: string;
+            /** Lines */
+            lines: components["schemas"]["SpendLine"][];
+        };
         /** StaffPartnerProfile */
         StaffPartnerProfile: {
             /** Contact Name */
@@ -3688,6 +4817,13 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ViolationOut */
+        ViolationOut: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
         };
         /** WalletAdjustment */
         WalletAdjustment: {
@@ -4206,7 +5342,7 @@ export interface operations {
     list_bookings_v1_admin_bookings_get: {
         parameters: {
             query?: {
-                status?: ("pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
+                status?: ("pending_approval" | "approval_rejected" | "pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
                 reference?: string | null;
                 channel?: ("b2c" | "b2b" | "white_label" | "api") | null;
                 /** @description Keyset pagination on created_at */
@@ -5777,7 +6913,7 @@ export interface operations {
     list_bookings_v1_partner_bookings_get: {
         parameters: {
             query?: {
-                status?: ("pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
+                status?: ("pending_approval" | "approval_rejected" | "pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
                 reference?: string | null;
                 mine?: boolean;
                 customer_id?: string | null;
@@ -6607,6 +7743,678 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_v1_corporate_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    get_setup_v1_corporate_setup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+        };
+    };
+    add_cost_centre_v1_corporate_cost_centres_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCentreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_cost_centre_v1_corporate_cost_centres__cost_centre_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cost_centre_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCentreUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_policy_v1_corporate_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_policy_v1_corporate_policies__policy_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_department_v1_corporate_departments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_department_v1_corporate_departments__department_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rule_v1_corporate_approval_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_rule_v1_corporate_approval_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_employees_v1_corporate_employees_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_employee_v1_corporate_employees_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_employee_v1_corporate_employees__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_employee_v1_corporate_employees__employee_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_check_v1_corporate_policy_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_trip_v1_corporate_trips_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporateBookingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_approvals_v1_corporate_approvals_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "rejected" | "expired" | "cancelled") | null;
+                mine?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_approval_v1_corporate_approvals__approval_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_v1_corporate_approvals__approval_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_v1_corporate_approvals__approval_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spend_v1_corporate_spend_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendReport"];
                 };
             };
             /** @description Validation Error */

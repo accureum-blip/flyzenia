@@ -312,6 +312,61 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 ### Phase 5 — Corporate travel (blueprint P4) (3–4 weeks)
 - Migration 011. Employees, departments/cost centres, policies, approval rules & flows, cost allocation, company credit/invoice billing.
 
+> **✅ Built.**
+> - **Migration 011** (`20261214000001_corporate_statuses`, `20261214000002_corporate`).
+>   - **Booking statuses.** New `pending_approval`, which can move to pending_payment, payment_authorised,
+>     approval_rejected, expired or cancelled. New `approval_rejected`.
+>   - **Tables:**
+>     - `corporate_cost_centres`;
+>     - `corporate_travel_policies`, with one active default;
+>     - `corporate_departments` (cost centre, policy, approver);
+>     - `corporate_employees`: linked user, encrypted traveller record, department, overrides, line manager;
+>     - `corporate_approval_rules`;
+>     - `corporate_booking_approvals`: one per trip, with in_policy, violations, reason, approver, decision and
+>       expiry;
+>     - `corporate_cost_allocations`: immutable, and a deferred check requires them to total 100 %.
+>   - **Access.** RLS on all of them. `app.can_read_booking` also covers the travelling employee and approvers.
+> - **Policy engine** (`corporate/policy.py`, pure functions):
+>   - Checks: highest cabin with a long-haul exception, fare per traveller, advance days, refundable only and
+>     blocked airlines. The result is `in_policy`, or the list of violations.
+>   - Rule choice: lowest priority number wins; on a tie, the department's own rule wins.
+>   - Approver: the line manager, falling back to the department approver; the department approver; a named user;
+>     or any approver. Nobody approves their own trip.
+> - **Trips.**
+>   - `POST /v1/corporate/policy-check` checks the priced offer without calling the supplier.
+>   - `POST /v1/corporate/trips` re-validates the price and books one traveller, using the employee's stored
+>     details. Then either:
+>     - **approval needed:** the booking is held at `pending_approval` until the supplier offer expires, and
+>       approvers are emailed; or
+>     - **no approval needed:** it is paid on account immediately, on credit then the wallet. If funds are short,
+>       the booking is left at `pending_payment`.
+>   - Approving pays on account and books. Rejecting moves the booking to `approval_rejected`.
+>   - Withdrawing cancels the booking. Cancelling a held booking also closes its approval.
+>   - `corporate.expire_approvals` (beat, every 60 s) expires requests whose offer has run out.
+> - **API** (`/v1/corporate`): me, setup, cost centres, policies, departments, approval rules, employees,
+>   policy-check, trips, approvals (inbox, `mine=true` for your own trips, decision, withdraw), and spend by cost
+>   centre and project. `BookingOut.corporate` adds the approval and the cost split.
+> - **Console.**
+>   - A **Corporate** nav group, for corporate accounts only: Travel home, Book a trip, Approvals, Employees,
+>     Policies & set-up, Spend by cost centre.
+>   - The trip page shows the policy result, the approval (approve, reject or withdraw) and the cost split.
+>   - The agent desk and agency markup are now shown to agencies and wholesalers only.
+> - **Tests.**
+>   - pgTAP `006_corporate`.
+>   - `tests/unit/test_corporate_policy.py`.
+>   - `test_phase5_corporate.py`, against the live stack.
+>
+> Known gaps / follow-ups:
+> - **Approvals** are single-step: no multi-level chains, delegation or escalation reminders.
+> - **Offer expiry.** An approval cannot outlive the airline's offer (30 minutes with the mock supplier). There is no
+>   re-pricing on approval after expiry: the request expires and the traveller books again.
+> - **One traveller per trip.** No group trips and no hotels or cars yet.
+> - **Billing.** Trips are paid from company credit or the wallet. Invoices and statements come in Phase 7.
+> - **Staff view.** Platform staff have no console view of a company's corporate set-up; they use the API or the
+>   database.
+> - **Spend report.** Counts confirmed and ticketed trips by booking date, in the company currency. Refunds after
+>   cancellation are not netted off.
+
 ### Phase 6 — Wholesaler/reseller (blueprint P5) (2–3 weeks)
 - Migration 012. Reseller terms, downstream references, optional sub-reseller hierarchy, downstream attribution and restricted statements.
 

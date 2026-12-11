@@ -16,7 +16,8 @@ from app.modules.sales.context import resolve_sales_context
 router = APIRouter(prefix="/v1/bookings", tags=["bookings"])
 admin_router = APIRouter(prefix="/v1/admin/bookings", tags=["admin"])
 IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=255)]
-BookingStatus = Literal["pending_payment", "payment_failed", "payment_authorised", "supplier_booking",
+BookingStatus = Literal["pending_approval", "approval_rejected",
+                        "pending_payment", "payment_failed", "payment_authorised", "supplier_booking",
                         "supplier_failed", "confirmed", "ticketed", "cancel_requested", "cancelled", "expired"]
 
 

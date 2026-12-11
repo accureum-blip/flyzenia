@@ -8,11 +8,15 @@ export interface NavItem {
   anyOf: string[];
   /** "partner": only for members of a partner account; "internal": never for them. */
   audience?: "partner" | "internal";
+  /** Only for members of these kinds of partner account. */
+  partnerTypes?: string[];
 }
 
 export interface NavContext {
   /** The user belongs to a partner account (agency, corporate, wholesaler). */
   isPartnerMember: boolean;
+  /** agency, corporate or wholesaler; null for platform staff and consumers. */
+  partnerType?: string | null;
 }
 
 export interface NavGroup {
@@ -20,16 +24,19 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+const AGENCY = ["agency", "wholesaler"];
+const CORPORATE = ["corporate"];
+
 export const consoleNavigation: NavGroup[] = [
   { label: "Overview", items: [{ label: "Dashboard", href: "/", anyOf: [] }] },
   {
     label: "Agent desk",
     items: [
-      { label: "Desk", href: "/desk", anyOf: [], audience: "partner" },
-      { label: "Search & book", href: "/desk/search", anyOf: ["search.execute"], audience: "partner" },
-      { label: "Quotes", href: "/desk/quotes", anyOf: ["bookings.create", "bookings.read"], audience: "partner" },
-      { label: "Bookings", href: "/desk/bookings", anyOf: ["bookings.create", "bookings.read"], audience: "partner" },
-      { label: "Customers", href: "/desk/customers", anyOf: ["customers.read"], audience: "partner" },
+      { label: "Desk", href: "/desk", anyOf: [], audience: "partner", partnerTypes: AGENCY },
+      { label: "Search & book", href: "/desk/search", anyOf: ["search.execute"], audience: "partner", partnerTypes: AGENCY },
+      { label: "Quotes", href: "/desk/quotes", anyOf: ["bookings.create", "bookings.read"], audience: "partner", partnerTypes: AGENCY },
+      { label: "Bookings", href: "/desk/bookings", anyOf: ["bookings.create", "bookings.read"], audience: "partner", partnerTypes: AGENCY },
+      { label: "Customers", href: "/desk/customers", anyOf: ["customers.read"], audience: "partner", partnerTypes: AGENCY },
     ],
   },
   {
@@ -39,7 +46,7 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Branches & teams", href: "/organisation", anyOf: ["organisation.manage"], audience: "partner" },
       { label: "Colleagues", href: "/company/users", anyOf: ["users.read"], audience: "partner" },
       { label: "Wallet & credit", href: "/company/funds", anyOf: ["wallet.read", "credit.read"], audience: "partner" },
-      { label: "Agency markup", href: "/company/markups", anyOf: ["pricing.read"], audience: "partner" },
+      { label: "Agency markup", href: "/company/markups", anyOf: ["pricing.read"], audience: "partner", partnerTypes: AGENCY },
     ],
   },
   {
@@ -67,7 +74,12 @@ export const consoleNavigation: NavGroup[] = [
   {
     label: "Corporate",
     items: [
-      { label: "Policies & approvals", href: "/corporate", anyOf: ["corporate.policies_manage", "corporate.approve"] },
+      { label: "Travel home", href: "/corporate", anyOf: [], partnerTypes: CORPORATE },
+      { label: "Book a trip", href: "/corporate/book", anyOf: ["search.execute"], partnerTypes: CORPORATE },
+      { label: "Approvals", href: "/corporate/approvals", anyOf: ["corporate.approve"], partnerTypes: CORPORATE },
+      { label: "Employees", href: "/corporate/employees", anyOf: ["corporate.policies_manage", "corporate.approve", "bookings.create"], partnerTypes: CORPORATE },
+      { label: "Policies & set-up", href: "/corporate/setup", anyOf: ["corporate.policies_manage"], partnerTypes: CORPORATE },
+      { label: "Spend by cost centre", href: "/corporate/spend", anyOf: ["corporate.policies_manage", "reports.read", "invoices.read"], partnerTypes: CORPORATE },
     ],
   },
   {
@@ -94,7 +106,8 @@ export const consoleNavigation: NavGroup[] = [
 export function visibleNavigation(permissions: Iterable<string>, context: NavContext): NavGroup[] {
   const held = new Set(permissions);
   const forAudience = (i: NavItem) =>
-    i.audience === undefined || (i.audience === "partner") === context.isPartnerMember;
+    (i.audience === undefined || (i.audience === "partner") === context.isPartnerMember) &&
+    (i.partnerTypes === undefined || i.partnerTypes.includes(context.partnerType ?? ""));
   return consoleNavigation
     .map((g) => ({
       ...g,

@@ -171,6 +171,37 @@ class PartnerPricingOut(CurrencyAmounts, BaseModel):
     commission_status: str | None = Field(description="earned, paid or reversed once ticketed")
 
 
+class CostAllocationOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("amount",)
+    cost_centre_id: UUID
+    cost_centre_code: str
+    cost_centre_name: str
+    project_code: str | None
+    percent: Decimal
+    currency: str
+    amount: Decimal
+
+
+class CorporateTripOut(BaseModel):
+    """Corporate bookings: who travels, the policy check, the approval and the cost split."""
+
+    employee_id: UUID
+    employee_name: str
+    department_name: str | None
+    approval_id: UUID | None
+    approval_status: str | None = Field(description="not_required, pending, approved, rejected, expired, cancelled")
+    in_policy: bool | None
+    violations: list[dict[str, str]]
+    traveller_reason: str | None
+    approver_name: str | None = Field(description="null while pending: any company approver may decide")
+    decided_by_name: str | None
+    decided_at: datetime | None
+    decision_note: str | None
+    can_decide: bool
+    can_withdraw: bool
+    allocations: list[CostAllocationOut]
+
+
 class BookingOut(CurrencyAmounts, BaseModel):
     money_fields: ClassVar[tuple[str, ...]] = ("total_amount", "customer_refund_amount")
     id: UUID
@@ -211,3 +242,4 @@ class BookingOut(CurrencyAmounts, BaseModel):
     quote_id: UUID | None = None
     partner_pricing: PartnerPricingOut | None = None
     payment_options: list[PaymentOption] = Field(default_factory=list)
+    corporate: CorporateTripOut | None = None

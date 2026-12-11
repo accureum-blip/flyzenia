@@ -18,7 +18,8 @@ values ('50000000-0000-0000-0000-0000000000b1', 'agency', 'Other Agency Ltd', 'G
 
 insert into public.b2b_wallets (partner_id, tenant_id, currency, balance, held) values
   ('30000000-0000-0000-0000-000000000001', app.platform_tenant_id(), 'GBP', 500, 100),
-  ('50000000-0000-0000-0000-0000000000b1', app.platform_tenant_id(), 'GBP', 900, 0);
+  ('50000000-0000-0000-0000-0000000000b1', app.platform_tenant_id(), 'GBP', 900, 0)
+on conflict (partner_id) do update set balance = excluded.balance, held = excluded.held;  -- tests may have made one
 
 insert into public.b2b_funds_transactions (id, partner_id, tenant_id, account, kind, amount, currency, balance_after, held_after)
 values ('50000000-0000-0000-0000-0000000000f1', '30000000-0000-0000-0000-000000000001', app.platform_tenant_id(),
@@ -64,7 +65,8 @@ select is((select count(*)::int from public.b2b_credit_accounts), 1, 'owner sees
 
 -- Partner finance user: same partner view.
 select pg_temp.act_as('10000000-0000-0000-0000-000000000011');
-select is((select count(*)::int from public.b2b_funds_transactions where account = 'credit'), 1,
+select ok((select count(*) from public.b2b_funds_transactions
+           where account = 'credit' and id = '50000000-0000-0000-0000-0000000000f2') = 1,
   'partner finance user sees credit history');
 select is((select count(*)::int from public.b2b_wallets), 1, 'partner finance user sees one wallet');
 

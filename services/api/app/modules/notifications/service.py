@@ -52,6 +52,14 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                           "Hi {name},\n\nHere is your itinerary from {agency}.\n"
                           "Booking {reference}, airline reference {airline_reference}:\n\n{itinerary}\n\n"
                           "Have a good trip!"),
+    "approval_requested": ("Approval needed: {traveller}'s trip {reference}",
+                           "Hello,\n\n{traveller} needs approval for trip {reference}:\n  {route}\n"
+                           "Total: {total} {currency}\n\nPolicy check:\n{issues}\n\nBusiness reason: {reason}\n\n"
+                           "Approve or decline under Corporate → Approvals before {expires}, when the airline's "
+                           "price expires."),
+    "approval_decided": ("Trip {reference} {decision}",
+                         "Hello,\n\nThe trip {reference} for {traveller} ({route}) was {decision}.\n"
+                         "Note: {note}\n\n{next}"),
     "partner_closed": ("{partner} has been closed",
                        "Hi {name},\n\nYour partner account {partner_code} is closed.\n\nReason: {reason}"),
 }
