@@ -60,6 +60,10 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "approval_decided": ("Trip {reference} {decision}",
                          "Hello,\n\nThe trip {reference} for {traveller} ({route}) was {decision}.\n"
                          "Note: {note}\n\n{next}"),
+    "invoice_issued": ("Invoice {invoice_number}: {total} {currency} due {due_date}",
+                       "Hello,\n\nInvoice {invoice_number} for your credit account activity from {period} is "
+                       "ready in the console under Invoices & statements.\n\nTotal: {total} {currency}\n"
+                       "Due: {due_date}\n\nThank you for your business."),
     "partner_closed": ("{partner} has been closed",
                        "Hi {name},\n\nYour partner account {partner_code} is closed.\n\nReason: {reason}"),
 }

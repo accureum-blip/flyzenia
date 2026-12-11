@@ -8,6 +8,7 @@ Run locally:
 from typing import Any
 
 from celery import Celery, signals
+from celery.schedules import crontab
 
 from app.core.config import get_settings
 from app.core.context import RequestInfo, get_request_info, set_request_info
@@ -33,6 +34,8 @@ celery_app.conf.update(
         "recover-stuck-bookings": {"task": "bookings.recover", "schedule": 120.0},
         "sweep-notifications": {"task": "notifications.sweep", "schedule": 120.0},
         "reconcile-ledger": {"task": "finance.reconcile", "schedule": 3600.0},
+        # 1st of the month, 02:00 UTC: invoice last month's credit activity.
+        "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
     },
 )
 

@@ -1755,10 +1755,281 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoices for every partner */
+        get: operations["list_invoices_v1_admin_finance_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/invoices/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bill credit activity up to a date (the monthly run does this on the 1st) */
+        post: operations["run_billing_v1_admin_finance_invoices_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An invoice with its lines */
+        get: operations["get_invoice_v1_admin_finance_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/ageing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outstanding invoices by age, per partner */
+        get: operations["ageing_v1_admin_finance_ageing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/partners/{partner_id}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A partner's statement of account */
+        get: operations["partner_statement_admin_v1_admin_finance_partners__partner_id__statement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refunds to customers and partners */
+        get: operations["list_refunds_v1_admin_finance_refunds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chargebacks */
+        get: operations["list_disputes_v1_admin_finance_disputes_get"];
+        put?: never;
+        /** Record a chargeback the payment provider notified */
+        post: operations["open_dispute_v1_admin_finance_disputes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/disputes/{dispute_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a chargeback: won (money kept) or lost (posted as a loss) */
+        post: operations["resolve_dispute_v1_admin_finance_disputes__dispute_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales by channel, partner, supplier or date */
+        get: operations["sales_report_v1_admin_finance_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/reports/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier performance and cost */
+        get: operations["supplier_report_v1_admin_finance_reports_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My company's invoices */
+        get: operations["my_invoices_v1_partner_invoices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An invoice with its lines */
+        get: operations["my_invoice_v1_partner_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My statement of account and ageing */
+        get: operations["my_statement_v1_partner_statement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My sales by agent, branch, customer or date (within my reporting scope) */
+        get: operations["my_sales_v1_partner_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountStatement */
+        AccountStatement: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Name */
+            partner_name: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Opening Balance
+             * @description Invoiced less paid before the period
+             */
+            opening_balance: string;
+            /** Entries */
+            entries: components["schemas"]["StatementEntry"][];
+            /** Closing Balance */
+            closing_balance: string;
+            ageing: components["schemas"]["AgeingRow"];
+        };
         /** Address */
         Address: {
             /** Line1 */
@@ -1773,6 +2044,57 @@ export interface components {
             postal_code?: string | null;
             /** Country */
             country?: string | null;
+        };
+        /** AgeingRow */
+        AgeingRow: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Partner Name */
+            partner_name: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Current
+             * @description Invoiced, not yet due
+             */
+            current: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 90 */
+            days_61_90: string;
+            /** Days Over 90 */
+            days_over_90: string;
+            /**
+             * Outstanding
+             * @description All unpaid invoice amounts
+             */
+            outstanding: string;
+            /**
+             * Unapplied
+             * @description Payments and credit notes not yet matched to an invoice
+             */
+            unapplied: string;
+            /**
+             * Unbilled
+             * @description Credit activity not yet invoiced
+             */
+            unbilled: string;
+            /**
+             * Credit Used
+             * @description outstanding - unapplied + unbilled
+             */
+            credit_used: string;
+            /** Credit Limit */
+            credit_limit: string;
+            /** Oldest Overdue Days */
+            oldest_overdue_days: number;
         };
         /** AllocationIn */
         AllocationIn: {
@@ -1994,6 +2316,30 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+        };
+        /** BillingRunIn */
+        BillingRunIn: {
+            /**
+             * Period To
+             * Format: date
+             * @description Bill credit activity up to and including this day
+             */
+            period_to: string;
+            /**
+             * Partner Id
+             * @description Only this partner; default every partner with credit
+             */
+            partner_id?: string | null;
+        };
+        /** BillingRunOut */
+        BillingRunOut: {
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Invoices */
+            invoices: components["schemas"]["InvoiceSummary"][];
         };
         /** Body_upload_document_v1_partner_documents_post */
         Body_upload_document_v1_partner_documents_post: {
@@ -2599,6 +2945,79 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "closed";
+        };
+        /** DisputeIn */
+        DisputeIn: {
+            /** Booking Reference */
+            booking_reference: string;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Reason Code
+             * @description The card scheme's reason code
+             */
+            reason_code: string;
+            /** Provider Reference */
+            provider_reference?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** DisputeOut */
+        DisputeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Payment Id
+             * Format: uuid
+             */
+            payment_id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Reference */
+            booking_reference: string;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /** Reason Code */
+            reason_code: string;
+            /** Provider Reference */
+            provider_reference: string | null;
+            /** Status */
+            status: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened By Name */
+            opened_by_name: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By Name */
+            resolved_by_name: string | null;
+            /** Resolution Note */
+            resolution_note: string | null;
+        };
+        /** DisputeResolve */
+        DisputeResolve: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "won" | "lost";
+            /** Note */
+            note?: string | null;
         };
         /** Document */
         Document: {
@@ -3254,6 +3673,167 @@ export interface components {
              */
             scope_id?: string | null;
         };
+        /** InvoiceDetail */
+        InvoiceDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invoice Number */
+            invoice_number: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Partner Name */
+            partner_name: string;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Currency */
+            currency: string;
+            /** Charges */
+            charges: string;
+            /** Credits */
+            credits: string;
+            /** Total */
+            total: string;
+            /** Line Count */
+            line_count: number;
+            /**
+             * Paid
+             * @description Settlements applied, oldest invoice first
+             */
+            paid: string;
+            /** Outstanding */
+            outstanding: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paid" | "partially_paid" | "open" | "overdue" | "credit_note";
+            /** Days Overdue */
+            days_overdue: number;
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineOut"][];
+            /** Bill To */
+            bill_to: string;
+            /** Bill To Address */
+            bill_to_address: {
+                [key: string]: string | null;
+            };
+            /** Payment Terms Days */
+            payment_terms_days: number;
+        };
+        /** InvoiceLineOut */
+        InvoiceLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Booking Id */
+            booking_id: string | null;
+            /** Booking Reference */
+            booking_reference: string | null;
+            /** Kind */
+            kind: string;
+            /** Description */
+            description: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /** InvoiceSummary */
+        InvoiceSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invoice Number */
+            invoice_number: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Partner Name */
+            partner_name: string;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Currency */
+            currency: string;
+            /** Charges */
+            charges: string;
+            /** Credits */
+            credits: string;
+            /** Total */
+            total: string;
+            /** Line Count */
+            line_count: number;
+            /**
+             * Paid
+             * @description Settlements applied, oldest invoice first
+             */
+            paid: string;
+            /** Outstanding */
+            outstanding: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paid" | "partially_paid" | "open" | "overdue" | "credit_note";
+            /** Days Overdue */
+            days_overdue: number;
+        };
         /** ItemOut */
         ItemOut: {
             /** Sequence */
@@ -3839,6 +4419,35 @@ export interface components {
             registration_number?: string | null;
             /** Iata Number */
             iata_number?: string | null;
+        };
+        /** PartnerSalesRow */
+        PartnerSalesRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Currency */
+            currency: string;
+            /** Bookings */
+            bookings: number;
+            /** Passengers */
+            passengers: number;
+            /**
+             * Sales
+             * @description What your customers paid
+             */
+            sales: string;
+            /**
+             * Net
+             * @description What you paid the platform
+             */
+            net: string;
+            /** Agency Markup */
+            agency_markup: string;
+            /** Commission */
+            commission: string;
+            /** Refunded */
+            refunded: string;
         };
         /** PartnerSettings */
         PartnerSettings: {
@@ -4674,6 +5283,42 @@ export interface components {
             /** Triggered By Name */
             triggered_by_name: string | null;
         };
+        /** RefundOut */
+        RefundOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Reference */
+            booking_reference: string;
+            /** Channel */
+            channel: string;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Method */
+            method: string;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /** Reason */
+            reason: string | null;
+            /** Gateway Reference */
+            gateway_reference: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** Relationship */
         Relationship: {
             /**
@@ -4933,6 +5578,45 @@ export interface components {
             /** Created By Name */
             created_by_name: string | null;
         };
+        /** SalesRow */
+        SalesRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Currency */
+            currency: string;
+            /** Bookings */
+            bookings: number;
+            /** Passengers */
+            passengers: number;
+            /**
+             * Sales
+             * @description What customers paid (booking totals)
+             */
+            sales: string;
+            /** Supplier Cost */
+            supplier_cost: string;
+            /** Discount */
+            discount: string;
+            /** Markup */
+            markup: string;
+            /** Fees */
+            fees: string;
+            /** Reseller Markup */
+            reseller_markup: string;
+            /** Agency Markup */
+            agency_markup: string;
+            /** Commission */
+            commission: string;
+            /** Refunded */
+            refunded: string;
+            /**
+             * Platform Margin
+             * @description markup + fees - discount - commission
+             */
+            platform_margin: string;
+        };
         /** SavedTravellerRef */
         SavedTravellerRef: {
             /**
@@ -5064,6 +5748,33 @@ export interface components {
             /** Notes */
             notes: string | null;
         };
+        /** StatementEntry */
+        StatementEntry: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "payment";
+            /** Reference */
+            reference: string;
+            /** Description */
+            description: string;
+            /** Invoice Id */
+            invoice_id: string | null;
+            /** Currency */
+            currency: string;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
+            /** Balance */
+            balance: string;
+        };
         /** StatementLine */
         StatementLine: {
             /**
@@ -5120,6 +5831,38 @@ export interface components {
             paid: string;
             /** Lines */
             lines: components["schemas"]["StatementLine"][];
+        };
+        /** SupplierRow */
+        SupplierRow: {
+            /** Provider Code */
+            provider_code: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Bookings
+             * @description Created in the period
+             */
+            bookings: number;
+            /** Ticketed */
+            ticketed: number;
+            /** Supplier Failed */
+            supplier_failed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Expired */
+            expired: number;
+            /**
+             * Success Rate
+             * @description Ticketed / (ticketed + supplier failed), percent
+             */
+            success_rate: string | null;
+            /**
+             * Supplier Cost
+             * @description Of bookings ticketed, in the selling currency
+             */
+            supplier_cost: string;
+            /** Refunded */
+            refunded: string;
         };
         /** Team */
         Team: {
@@ -8843,6 +9586,7 @@ export interface operations {
             query?: {
                 from?: string | null;
                 to?: string | null;
+                format?: "json" | "csv";
             };
             header?: never;
             path?: never;
@@ -9034,6 +9778,7 @@ export interface operations {
                 reference?: string | null;
                 limit?: number;
                 offset?: number;
+                format?: "json" | "csv";
             };
             header?: never;
             path?: never;
@@ -9080,6 +9825,508 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_invoices_v1_admin_finance_invoices_get: {
+        parameters: {
+            query?: {
+                partner_id?: string | null;
+                status?: ("paid" | "partially_paid" | "open" | "overdue" | "credit_note") | null;
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_billing_v1_admin_finance_invoices_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_invoice_v1_admin_finance_invoices__invoice_id__get: {
+        parameters: {
+            query?: {
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ageing_v1_admin_finance_ageing_get: {
+        parameters: {
+            query?: {
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeingRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_statement_admin_v1_admin_finance_partners__partner_id__statement_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_refunds_v1_admin_finance_refunds_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "succeeded" | "failed") | null;
+                method?: ("card" | "wallet" | "credit") | null;
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_disputes_v1_admin_finance_disputes_get: {
+        parameters: {
+            query?: {
+                status?: ("open" | "won" | "lost") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_dispute_v1_admin_finance_disputes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_dispute_v1_admin_finance_disputes__dispute_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_report_v1_admin_finance_reports_sales_get: {
+        parameters: {
+            query?: {
+                group_by?: "channel" | "partner" | "provider" | "day" | "month";
+                channel?: ("b2c" | "b2b" | "white_label" | "api") | null;
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_report_v1_admin_finance_reports_suppliers_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invoices_v1_partner_invoices_get: {
+        parameters: {
+            query?: {
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invoice_v1_partner_invoices__invoice_id__get: {
+        parameters: {
+            query?: {
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_statement_v1_partner_statement_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_sales_v1_partner_reports_sales_get: {
+        parameters: {
+            query?: {
+                group_by?: "agent" | "branch" | "customer" | "day" | "month";
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerSalesRow"][];
                 };
             };
             /** @description Validation Error */

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
 
 from app.core.auth import CurrentPrincipal
+from app.core.csvout import Format, csv_response
 from app.core.db import Uow
 from app.core.errors import NotFound, Unprocessable
 from app.core.idempotency import run_idempotent
@@ -33,6 +34,7 @@ from app.modules.corporate.schemas import (
     PolicyIn,
     PolicyUpdate,
     SetupOut,
+    SpendLine,
     SpendReport,
 )
 
@@ -206,11 +208,12 @@ async def withdraw(approval_id: UUID, principal: CurrentPrincipal, uow: Uow) -> 
 # ------------------------------------------------------------------- spend --
 @router.get("/spend", response_model=SpendReport, summary="Booked spend by cost centre and project")
 async def spend(principal: CurrentPrincipal, uow: Uow, date_from: date | None = Query(None, alias="from"),
-                date_to: date | None = Query(None, alias="to")) -> SpendReport:
+                date_to: date | None = Query(None, alias="to"), format: Format = "json"):
     agent = await require_corporate(uow)
     today = datetime.now(UTC).date()
     date_to = date_to or today
     date_from = date_from or date_to.replace(day=1)
     if date_from > date_to or date_to - date_from > timedelta(days=366):
         raise Unprocessable("Choose a range of up to one year", extra={"code": "bad_range"})
-    return await trips.spend(uow, agent, date_from, date_to)
+    report = await trips.spend(uow, agent, date_from, date_to)
+    return csv_response(report.lines, f"spend-{date_from}-{date_to}.csv", SpendLine) if format == "csv" else report

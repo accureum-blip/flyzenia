@@ -15,6 +15,8 @@ from app.modules.agency.router import router as agency_router
 from app.modules.bookings.router import admin_router as admin_bookings_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.corporate.router import router as corporate_router
+from app.modules.finance.router import admin_router as finance_admin_router
+from app.modules.finance.router import partner_router as finance_partner_router
 from app.modules.funds.router import admin_router as funds_admin_router
 from app.modules.funds.router import partner_router as funds_partner_router
 from app.modules.health.router import router as health_router
@@ -68,7 +70,8 @@ def create_app() -> FastAPI:
     for router in (health_router, identity_router, tenants_router, search_router, bookings_router,
                    admin_router, admin_bookings_router, providers_router, partner_public_router, partners_admin_router,
                    partner_portal_router, agency_router, funds_partner_router, funds_admin_router,
-                   pricing_admin_router, pricing_partner_router, corporate_router, reseller_router):
+                   pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
+                   finance_admin_router, finance_partner_router):
         app.include_router(router)
     return app
 

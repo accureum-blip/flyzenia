@@ -178,6 +178,26 @@ The seed has a three-level network, all in GBP:
 Staff must turn on **hierarchy** in a partner's settings before it can have partners below it. Staff can also link
 existing partners on the partner page. Links follow the same rules: same currency, and at most three levels.
 
+### Finance & reporting (Phase 7)
+
+- **Invoices.** Partners trading on credit are invoiced on the 1st of each month (Celery beat, 02:00 UTC) for the
+  previous month's credit activity: bookings charged to the account, less refunds to it. Each movement is billed
+  once, and invoices cannot be changed afterwards. Finance can also run billing up to any past date from
+  **Invoices & ageing**. The partner is emailed when an invoice is issued.
+- **Matching and ageing.** Settlements are applied to the oldest invoice first. Ageing buckets are not yet due,
+  1–30, 31–60, 61–90 and 90+ days. Not-yet-invoiced activity is shown too, so outstanding − unapplied +
+  not invoiced always equals credit used.
+- **Statements.** A statement of account shows the opening balance, invoices and payments with a running balance,
+  and the closing balance. Staff open it from the ageing table; partners see it under **Invoices & statement**.
+- **Refunds & chargebacks** (staff). This lists refunds. Finance records a chargeback against a booking's card
+  payment. Closing it as **lost** posts Dr `chargeback_losses` / Cr `psp_clearing`.
+- **Reports.**
+  - Staff: sales by channel, partner, supplier, day or month (with platform margin), and supplier performance.
+  - Partners: sales by agent, branch, customer, day or month, limited to their reporting scope.
+- **CSV.** Every list takes `?format=csv`, including corporate spend and downstream sales. In the console, use the
+  **Download CSV** links (`/export/v1/...`). Cells that could run as spreadsheet formulas are neutralised.
+- Try it: `finance@flyzenia.local` (staff), `finance@skyline.local` / `owner@skyline.local` (partner).
+
 ### Development supplier and payments
 
 Flights come from a deterministic **mock supplier** (any 3-letter codes; fictional carriers) and payments

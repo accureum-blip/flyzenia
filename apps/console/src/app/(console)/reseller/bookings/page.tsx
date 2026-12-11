@@ -1,6 +1,7 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { inputClass } from "@/components/action-form";
+import { CsvLink } from "@/components/finance-ui";
 import { money, StatusBadge, STATUSES, when } from "@/lib/format";
 import { Loading, one, type Query } from "../../desk/ui";
 import { Refused } from "../ui";
@@ -35,7 +36,9 @@ async function Sales({ searchParams }: { searchParams: Promise<Query> }) {
     <div className="flex flex-col gap-4 text-sm">
       <p className="max-w-3xl text-gray-600">
         Bookings made by partners below you. You see what they paid and your markup in it, but not their travellers,
-        customers or their own margin.
+        customers or their own margin.{" "}
+        <CsvLink path="/v1/reseller/bookings" query={{ partner_id: one(q, "partner"), status: one(q, "status"), from: one(q, "from"),
+          to: one(q, "to"), reference: one(q, "reference"), limit: "5000" }} />
       </p>
       <form className="flex flex-wrap items-end gap-2">
         <select name="partner" defaultValue={one(q, "partner") ?? ""} aria-label="Partner" className={inputClass}>

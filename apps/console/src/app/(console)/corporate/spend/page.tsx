@@ -1,6 +1,7 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { inputClass } from "@/components/action-form";
+import { CsvLink } from "@/components/finance-ui";
 import { money } from "@/lib/format";
 import { Loading, one, type Query } from "../../desk/ui";
 import { NotCorporate } from "../ui";
@@ -30,7 +31,10 @@ async function Spend({ searchParams }: { searchParams: Promise<Query> }) {
           <input name="to" type="date" defaultValue={data.date_to} className={inputClass} /></label>
         <button className="rounded border px-3 py-1.5">Show</button>
       </form>
-      <p className="text-gray-500">Trips booked in this period that are confirmed or ticketed, split as allocated when booked.</p>
+      <p className="text-gray-500">
+        Trips booked in this period that are confirmed or ticketed, split as allocated when booked.{" "}
+        <CsvLink path="/v1/corporate/spend" query={{ from: data.date_from, to: data.date_to }} />
+      </p>
       {data.lines.length === 0 ? <p className="text-gray-500">No spend in this period.</p> : (
         <table className="max-w-3xl">
           <thead>

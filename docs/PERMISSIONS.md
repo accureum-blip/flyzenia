@@ -64,6 +64,22 @@ the API and RLS policies both call it.
   - Terms: both sides of a contract can read it (RLS). Only the parent changes it. A partner two levels up sees
     that the partner exists, but not its terms.
   - A suspended or inactive upstream partner blocks sales by every partner below it (`upstream_inactive`).
+- **Finance & reporting** (migrations 013/014, Phase 7):
+  - Staff, at platform scope:
+    - `invoices.read`: every invoice, ageing and partner statements;
+    - `invoices.manage`: run billing;
+    - `payments.read`: refunds and chargebacks;
+    - `refunds.issue`: record and close chargebacks;
+    - `reports.read`: sales and supplier reports.
+  - Partners:
+    - `invoices.read` held anywhere in the partner: the company's invoices, lines and statement. Invoice RLS
+      allows platform scope or the partner's own scope.
+    - `reports.read`: partner sales. The whole company if held at partner scope; otherwise only the branches or
+      teams where it is held.
+  - The `reporting` schema (`reporting.booking_facts`) is not granted to signed-in users. The API reads it as the
+    owner after checking permissions.
+  - CSV exports go through the same endpoints and checks. The console's `/export` route only proxies an
+    allow-list of list endpoints.
  while a partner is `under_review`, its active owner/admin may edit the company profile
   and upload documents, even though their roles are not in force yet.
 

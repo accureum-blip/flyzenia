@@ -70,3 +70,42 @@ export async function runReconciliation(): Promise<FormState> {
   return data.status === "ok" ? { ok: `All ${data.checks} checks agree with the ledger` }
     : { error: `${data.mismatches.length} mismatch(es) found` };
 }
+
+/** Finance: invoice credit activity up to a date (the monthly run does this on the 1st). */
+export async function runBilling(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const partnerId = text(form, "partner_id");
+  const { data, error } = await api.POST("/v1/admin/finance/invoices/run", {
+    body: { period_to: String(form.get("period_to")), partner_id: partnerId ?? null },
+  });
+  refresh();
+  if (error || !data) return problem(error);
+  return { ok: data.invoices.length ? `Issued ${data.invoices.map((i) => i.invoice_number).join(", ")}` : "Nothing new to invoice" };
+}
+
+/** Finance: record a chargeback the payment provider notified. */
+export async function openDispute(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/admin/finance/disputes", {
+    body: {
+      booking_reference: required(form, "booking_reference") ?? "",
+      amount: String(form.get("amount")),
+      reason_code: required(form, "reason_code") ?? "",
+      provider_reference: text(form, "provider_reference") ?? null,
+      note: text(form, "note") ?? null,
+    },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Chargeback recorded" };
+}
+
+export async function resolveDispute(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const outcome = String(form.get("outcome")) as "won" | "lost";
+  const { error } = await api.POST("/v1/admin/finance/disputes/{dispute_id}/resolve", {
+    params: { path: { dispute_id: String(form.get("dispute_id")) } },
+    body: { outcome, note: text(form, "note") ?? null },
+  });
+  refresh();
+  return error ? problem(error) : { ok: outcome === "won" ? "Marked won" : "Marked lost and posted to the ledger" };
+}

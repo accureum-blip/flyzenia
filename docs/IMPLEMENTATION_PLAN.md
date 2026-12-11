@@ -298,8 +298,7 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   stack.
 >
 > Known gaps / follow-ups:
-> - **Credit.** No invoicing, statements or overdue enforcement yet. `payment_terms_days` is recorded only;
->   invoicing is Phase 7.
+> - **Credit.** Overdue enforcement is not built. Invoicing and statements came in Phase 7.
 > - **Top-ups.** Card only; bank transfers are recorded by finance as adjustments. Top-ups use the platform gateway
 >   with no 3-D Secure step.
 > - **Currency.** Funds work in the partner's currency only. A booking in another currency cannot be paid from
@@ -361,7 +360,7 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > - **Offer expiry.** An approval cannot outlive the airline's offer (30 minutes with the mock supplier). There is no
 >   re-pricing on approval after expiry: the request expires and the traveller books again.
 > - **One traveller per trip.** No group trips and no hotels or cars yet.
-> - **Billing.** Trips are paid from company credit or the wallet. Invoices and statements come in Phase 7.
+> - **Billing.** Trips are paid from company credit or the wallet, and credit is invoiced monthly (Phase 7).
 > - **Staff view.** Platform staff have no console view of a company's corporate set-up; they use the API or the
 >   database.
 > - **Spend report.** Counts confirmed and ticketed trips by booking date, in the company currency. Refunds after
@@ -417,6 +416,51 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 
 ### Phase 7 — Finance & reporting (blueprint P6) (3 weeks)
 - Migrations 014, 017. Invoices, statements, invoice ageing, refunds/chargebacks views, partner/corporate/supplier reports, CSV export.
+
+> **✅ Built.**
+> - **Migrations** `20261216000001_invoicing` and `20261216000002_reporting`.
+>   - **Invoices** (numbered `INV-nnnnnn`) and **invoice lines**:
+>     - both immutable;
+>     - each credit capture or refund is billed once (unique `funds_transaction_id`);
+>     - a deferred constraint trigger checks that the lines add up to the invoice total and count.
+>   - **Payment disputes** (chargebacks): one open dispute per payment.
+>   - **RLS** on all three tables.
+>   - **`reporting.booking_facts`** view: one row per booking with attribution, route, snapshot amounts and
+>     refunds. It is not exposed to signed-in users.
+> - **Invoicing** (`app/modules/finance/invoicing.py`):
+>   - **Billing.** A billing run per credit account, with line descriptions (route, departure, lead passenger,
+>     cost-centre split, the agent's reference). The `finance.monthly_invoices` job runs on the 1st via Celery
+>     beat, and the partner is emailed.
+>   - **Matching.** Settlements are matched to invoices oldest first (computed, not stored), giving each invoice's
+>     status and days overdue.
+>   - **Ageing and statements.** Ageing uses the invariant outstanding − unapplied + unbilled = credit used.
+>     Statements show opening and closing balances.
+> - **Chargebacks.** Open one against a captured card payment, up to captured − refunded − other disputes. A lost
+>   dispute posts to the new ledger account `chargeback_losses`; reconciliation stays balanced.
+> - **Reports.**
+>   - Staff sales, grouped by channel, partner, supplier, day or month, with platform margin.
+>   - Supplier performance and cost.
+>   - Partner sales, scoped by where `reports.read` is held.
+> - **CSV.** `app/core/csvout.py` neutralises formulas and writes headers even when there are no rows.
+>   `?format=csv` works on every finance list, corporate spend and reseller bookings.
+> - **API.** `/v1/admin/finance/*` and `/v1/partner/{invoices,statement,reports/sales}`.
+> - **Console.**
+>   - Staff: **Invoices & ageing** (run billing, filters, invoice detail, partner statement), **Refunds &
+>     chargebacks**, **Reports**.
+>   - Partners: **Invoices & statement**, **Sales reports**.
+>   - CSV links everywhere, through an allow-listed `/export` proxy route.
+> - **Tests.**
+>   - pgTAP `008_finance`.
+>   - `tests/unit/test_finance.py`.
+>   - `test_phase7_finance.py`, against the live stack.
+>
+> Known gaps / follow-ups:
+> - **Invoices.** No voiding or manual credit notes (corrections roll into the next invoice), no PDF, no tax/VAT.
+> - **Overdue.** Not enforced: credit is not frozen automatically and there are no dunning reminders.
+> - **Chargebacks.** Disputes are entered by hand (no PSP webhook). A lost chargeback is not recovered from a
+>   partner.
+> - **Reports.** Staff reports are platform-wide, with no tenant-scoped view for white-label admins yet. Each
+>   report covers at most one year. There are no saved or scheduled reports.
 
 ### Phase 8 — White-label (3 weeks)
 - Migration 013. Tenant onboarding, custom domains (DNS verification + TLS at the edge), theming, brand pricing/currencies/products, brand-scoped users/bookings and routing, subscription billing.

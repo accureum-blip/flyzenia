@@ -34,6 +34,8 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "partner_receivable": ("debit", "Partner credit used, awaiting settlement"),
     "partner_credit_held": ("debit", "Partner credit held for bookings (memo)"),
     "partner_earnings_payable": ("credit", "Commission and agency markup owed to the partner"),
+    # Phase 7: chargebacks
+    "chargeback_losses": ("debit", "Card chargebacks lost to the payment provider"),
 }
 PARTNER_ACCOUNTS = frozenset({"partner_wallet", "partner_wallet_held", "partner_receivable", "partner_credit_held",
                               "partner_earnings_payable"})

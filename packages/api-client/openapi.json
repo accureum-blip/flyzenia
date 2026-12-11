@@ -5621,6 +5621,20 @@
               ],
               "title": "To"
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
           }
         ],
         "responses": {
@@ -5970,7 +5984,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 500,
+              "maximum": 5000,
               "minimum": 1,
               "default": 100,
               "title": "Limit"
@@ -5985,6 +5999,20 @@
               "minimum": 0,
               "default": 0,
               "title": "Offset"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
             }
           }
         ],
@@ -6082,10 +6110,1237 @@
           }
         }
       }
+    },
+    "/v1/admin/finance/invoices": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Invoices for every partner",
+        "operationId": "list_invoices_v1_admin_finance_invoices_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "paid",
+                    "partially_paid",
+                    "open",
+                    "overdue",
+                    "credit_note"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvoiceSummary"
+                  },
+                  "title": "Response List Invoices V1 Admin Finance Invoices Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/invoices/run": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Bill credit activity up to a date (the monthly run does this on the 1st)",
+        "operationId": "run_billing_v1_admin_finance_invoices_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "An invoice with its lines",
+        "operationId": "get_invoice_v1_admin_finance_invoices__invoice_id__get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/ageing": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Outstanding invoices by age, per partner",
+        "operationId": "ageing_v1_admin_finance_ageing_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgeingRow"
+                  },
+                  "title": "Response Ageing V1 Admin Finance Ageing Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/partners/{partner_id}/statement": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "A partner's statement of account",
+        "operationId": "partner_statement_admin_v1_admin_finance_partners__partner_id__statement_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/refunds": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Refunds to customers and partners",
+        "operationId": "list_refunds_v1_admin_finance_refunds_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "succeeded",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "card",
+                    "wallet",
+                    "credit"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RefundOut"
+                  },
+                  "title": "Response List Refunds V1 Admin Finance Refunds Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/disputes": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Chargebacks",
+        "operationId": "list_disputes_v1_admin_finance_disputes_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "won",
+                    "lost"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisputeOut"
+                  },
+                  "title": "Response List Disputes V1 Admin Finance Disputes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Record a chargeback the payment provider notified",
+        "operationId": "open_dispute_v1_admin_finance_disputes_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/disputes/{dispute_id}/resolve": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Close a chargeback: won (money kept) or lost (posted as a loss)",
+        "operationId": "resolve_dispute_v1_admin_finance_disputes__dispute_id__resolve_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeResolve"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/reports/sales": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Sales by channel, partner, supplier or date",
+        "operationId": "sales_report_v1_admin_finance_reports_sales_get",
+        "parameters": [
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "channel",
+                "partner",
+                "provider",
+                "day",
+                "month"
+              ],
+              "type": "string",
+              "default": "channel",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "b2c",
+                    "b2b",
+                    "white_label",
+                    "api"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SalesRow"
+                  },
+                  "title": "Response Sales Report V1 Admin Finance Reports Sales Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/reports/suppliers": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Supplier performance and cost",
+        "operationId": "supplier_report_v1_admin_finance_reports_suppliers_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierRow"
+                  },
+                  "title": "Response Supplier Report V1 Admin Finance Reports Suppliers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/invoices": {
+      "get": {
+        "tags": [
+          "partner-finance"
+        ],
+        "summary": "My company's invoices",
+        "operationId": "my_invoices_v1_partner_invoices_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvoiceSummary"
+                  },
+                  "title": "Response My Invoices V1 Partner Invoices Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "partner-finance"
+        ],
+        "summary": "An invoice with its lines",
+        "operationId": "my_invoice_v1_partner_invoices__invoice_id__get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/statement": {
+      "get": {
+        "tags": [
+          "partner-finance"
+        ],
+        "summary": "My statement of account and ageing",
+        "operationId": "my_statement_v1_partner_statement_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountStatement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/reports/sales": {
+      "get": {
+        "tags": [
+          "partner-finance"
+        ],
+        "summary": "My sales by agent, branch, customer or date (within my reporting scope)",
+        "operationId": "my_sales_v1_partner_reports_sales_get",
+        "parameters": [
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "agent",
+                "branch",
+                "customer",
+                "day",
+                "month"
+              ],
+              "type": "string",
+              "default": "agent",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerSalesRow"
+                  },
+                  "title": "Response My Sales V1 Partner Reports Sales Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountStatement": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance",
+            "description": "Invoiced less paid before the period"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/StatementEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "closing_balance": {
+            "type": "string",
+            "title": "Closing Balance"
+          },
+          "ageing": {
+            "$ref": "#/components/schemas/AgeingRow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_name",
+          "date_from",
+          "date_to",
+          "currency",
+          "opening_balance",
+          "entries",
+          "closing_balance",
+          "ageing"
+        ],
+        "title": "AccountStatement"
+      },
       "Address": {
         "properties": {
           "line1": {
@@ -6163,6 +7418,95 @@
         },
         "type": "object",
         "title": "Address"
+      },
+      "AgeingRow": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "current": {
+            "type": "string",
+            "title": "Current",
+            "description": "Invoiced, not yet due"
+          },
+          "days_1_30": {
+            "type": "string",
+            "title": "Days 1 30"
+          },
+          "days_31_60": {
+            "type": "string",
+            "title": "Days 31 60"
+          },
+          "days_61_90": {
+            "type": "string",
+            "title": "Days 61 90"
+          },
+          "days_over_90": {
+            "type": "string",
+            "title": "Days Over 90"
+          },
+          "outstanding": {
+            "type": "string",
+            "title": "Outstanding",
+            "description": "All unpaid invoice amounts"
+          },
+          "unapplied": {
+            "type": "string",
+            "title": "Unapplied",
+            "description": "Payments and credit notes not yet matched to an invoice"
+          },
+          "unbilled": {
+            "type": "string",
+            "title": "Unbilled",
+            "description": "Credit activity not yet invoiced"
+          },
+          "credit_used": {
+            "type": "string",
+            "title": "Credit Used",
+            "description": "outstanding - unapplied + unbilled"
+          },
+          "credit_limit": {
+            "type": "string",
+            "title": "Credit Limit"
+          },
+          "oldest_overdue_days": {
+            "type": "integer",
+            "title": "Oldest Overdue Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_code",
+          "partner_name",
+          "currency",
+          "current",
+          "days_1_30",
+          "days_31_60",
+          "days_61_90",
+          "days_over_90",
+          "outstanding",
+          "unapplied",
+          "unbilled",
+          "credit_used",
+          "credit_limit",
+          "oldest_overdue_days"
+        ],
+        "title": "AgeingRow"
       },
       "AllocationIn": {
         "properties": {
@@ -6828,6 +8172,56 @@
           "metadata"
         ],
         "title": "AuditLogEntry"
+      },
+      "BillingRunIn": {
+        "properties": {
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To",
+            "description": "Bill credit activity up to and including this day"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id",
+            "description": "Only this partner; default every partner with credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_to"
+        ],
+        "title": "BillingRunIn"
+      },
+      "BillingRunOut": {
+        "properties": {
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSummary"
+            },
+            "type": "array",
+            "title": "Invoices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_to",
+          "invoices"
+        ],
+        "title": "BillingRunOut"
       },
       "Body_upload_document_v1_partner_documents_post": {
         "properties": {
@@ -8717,6 +10111,237 @@
         ],
         "title": "DepartmentUpdate"
       },
+      "DisputeIn": {
+        "properties": {
+          "booking_reference": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 4,
+            "title": "Booking Reference"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Reason Code",
+            "description": "The card scheme's reason code"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_reference",
+          "amount",
+          "reason_code"
+        ],
+        "title": "DisputeIn"
+      },
+      "DisputeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "payment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payment Id"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_reference": {
+            "type": "string",
+            "title": "Booking Reference"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "provider_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "opened_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened By Name"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By Name"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "payment_id",
+          "booking_id",
+          "booking_reference",
+          "partner_name",
+          "currency",
+          "amount",
+          "reason_code",
+          "provider_reference",
+          "status",
+          "note",
+          "opened_at",
+          "opened_by_name",
+          "resolved_at",
+          "resolved_by_name",
+          "resolution_note"
+        ],
+        "title": "DisputeOut"
+      },
+      "DisputeResolve": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "won",
+              "lost"
+            ],
+            "title": "Outcome"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "DisputeResolve"
+      },
       "Document": {
         "properties": {
           "id": {
@@ -10538,6 +12163,328 @@
         ],
         "title": "InvitationCreate"
       },
+      "InvoiceDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Period From"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Issue Date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "charges": {
+            "type": "string",
+            "title": "Charges"
+          },
+          "credits": {
+            "type": "string",
+            "title": "Credits"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "description": "Settlements applied, oldest invoice first"
+          },
+          "outstanding": {
+            "type": "string",
+            "title": "Outstanding"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "partially_paid",
+              "open",
+              "overdue",
+              "credit_note"
+            ],
+            "title": "Status"
+          },
+          "days_overdue": {
+            "type": "integer",
+            "title": "Days Overdue"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "bill_to": {
+            "type": "string",
+            "title": "Bill To"
+          },
+          "bill_to_address": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Bill To Address"
+          },
+          "payment_terms_days": {
+            "type": "integer",
+            "title": "Payment Terms Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "invoice_number",
+          "partner_id",
+          "partner_code",
+          "partner_name",
+          "period_from",
+          "period_to",
+          "issue_date",
+          "due_date",
+          "currency",
+          "charges",
+          "credits",
+          "total",
+          "line_count",
+          "paid",
+          "outstanding",
+          "status",
+          "days_overdue",
+          "lines",
+          "bill_to",
+          "bill_to_address",
+          "payment_terms_days"
+        ],
+        "title": "InvoiceDetail"
+      },
+      "InvoiceLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "booking_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Reference"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_id",
+          "booking_reference",
+          "kind",
+          "description",
+          "occurred_at",
+          "currency",
+          "amount"
+        ],
+        "title": "InvoiceLineOut"
+      },
+      "InvoiceSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Period From"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Issue Date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "charges": {
+            "type": "string",
+            "title": "Charges"
+          },
+          "credits": {
+            "type": "string",
+            "title": "Credits"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "description": "Settlements applied, oldest invoice first"
+          },
+          "outstanding": {
+            "type": "string",
+            "title": "Outstanding"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "partially_paid",
+              "open",
+              "overdue",
+              "credit_note"
+            ],
+            "title": "Status"
+          },
+          "days_overdue": {
+            "type": "integer",
+            "title": "Days Overdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "invoice_number",
+          "partner_id",
+          "partner_code",
+          "partner_name",
+          "period_from",
+          "period_to",
+          "issue_date",
+          "due_date",
+          "currency",
+          "charges",
+          "credits",
+          "total",
+          "line_count",
+          "paid",
+          "outstanding",
+          "status",
+          "days_overdue"
+        ],
+        "title": "InvoiceSummary"
+      },
       "ItemOut": {
         "properties": {
           "sequence": {
@@ -12305,6 +14252,66 @@
         "type": "object",
         "title": "PartnerProfileUpdate",
         "description": "What a partner may edit about itself."
+      },
+      "PartnerSalesRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "passengers": {
+            "type": "integer",
+            "title": "Passengers"
+          },
+          "sales": {
+            "type": "string",
+            "title": "Sales",
+            "description": "What your customers paid"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net",
+            "description": "What you paid the platform"
+          },
+          "agency_markup": {
+            "type": "string",
+            "title": "Agency Markup"
+          },
+          "commission": {
+            "type": "string",
+            "title": "Commission"
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "currency",
+          "bookings",
+          "passengers",
+          "sales",
+          "net",
+          "agency_markup",
+          "commission",
+          "refunded"
+        ],
+        "title": "PartnerSalesRow"
       },
       "PartnerSettings": {
         "properties": {
@@ -14689,6 +16696,98 @@
         ],
         "title": "ReconciliationRunOut"
       },
+      "RefundOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_reference": {
+            "type": "string",
+            "title": "Booking Reference"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "gateway_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway Reference"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_id",
+          "booking_reference",
+          "channel",
+          "partner_name",
+          "method",
+          "status",
+          "currency",
+          "amount",
+          "reason",
+          "gateway_reference",
+          "created_at"
+        ],
+        "title": "RefundOut"
+      },
       "Relationship": {
         "properties": {
           "id": {
@@ -15357,6 +17456,91 @@
         ],
         "title": "RuleOut"
       },
+      "SalesRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "passengers": {
+            "type": "integer",
+            "title": "Passengers"
+          },
+          "sales": {
+            "type": "string",
+            "title": "Sales",
+            "description": "What customers paid (booking totals)"
+          },
+          "supplier_cost": {
+            "type": "string",
+            "title": "Supplier Cost"
+          },
+          "discount": {
+            "type": "string",
+            "title": "Discount"
+          },
+          "markup": {
+            "type": "string",
+            "title": "Markup"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "reseller_markup": {
+            "type": "string",
+            "title": "Reseller Markup"
+          },
+          "agency_markup": {
+            "type": "string",
+            "title": "Agency Markup"
+          },
+          "commission": {
+            "type": "string",
+            "title": "Commission"
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          },
+          "platform_margin": {
+            "type": "string",
+            "title": "Platform Margin",
+            "description": "markup + fees - discount - commission"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "currency",
+          "bookings",
+          "passengers",
+          "sales",
+          "supplier_cost",
+          "discount",
+          "markup",
+          "fees",
+          "reseller_markup",
+          "agency_markup",
+          "commission",
+          "refunded",
+          "platform_margin"
+        ],
+        "title": "SalesRow"
+      },
       "SavedTravellerRef": {
         "properties": {
           "traveller_id": {
@@ -15750,6 +17934,72 @@
         ],
         "title": "StaffPartnerProfile"
       },
+      "StatementEntry": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "payment"
+            ],
+            "title": "Kind"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "debit": {
+            "type": "string",
+            "title": "Debit"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "kind",
+          "reference",
+          "description",
+          "invoice_id",
+          "currency",
+          "debit",
+          "credit",
+          "balance"
+        ],
+        "title": "StatementEntry"
+      },
       "StatementLine": {
         "properties": {
           "partner_id": {
@@ -15863,6 +18113,74 @@
           "lines"
         ],
         "title": "StatementOut"
+      },
+      "SupplierRow": {
+        "properties": {
+          "provider_code": {
+            "type": "string",
+            "title": "Provider Code"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings",
+            "description": "Created in the period"
+          },
+          "ticketed": {
+            "type": "integer",
+            "title": "Ticketed"
+          },
+          "supplier_failed": {
+            "type": "integer",
+            "title": "Supplier Failed"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate",
+            "description": "Ticketed / (ticketed + supplier failed), percent"
+          },
+          "supplier_cost": {
+            "type": "string",
+            "title": "Supplier Cost",
+            "description": "Of bookings ticketed, in the selling currency"
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider_code",
+          "currency",
+          "bookings",
+          "ticketed",
+          "supplier_failed",
+          "cancelled",
+          "expired",
+          "success_rate",
+          "supplier_cost",
+          "refunded"
+        ],
+        "title": "SupplierRow"
       },
       "Team": {
         "properties": {

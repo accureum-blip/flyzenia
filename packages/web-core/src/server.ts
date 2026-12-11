@@ -56,6 +56,22 @@ export async function serverApi(options: ServerApiOptions = {}) {
   });
 }
 
+/**
+ * Raw GET against the API as the signed-in user, for file downloads (CSV exports) that the typed client would parse.
+ * `path` must start with /v1/; the caller decides which paths it exposes.
+ */
+export async function apiDownload(path: string, query: URLSearchParams): Promise<Response> {
+  if (!path.startsWith("/v1/") || path.includes("..")) throw new Error("apiDownload: invalid path");
+  const token = await getAccessToken();
+  const correlationId = (await headers()).get("x-correlation-id") ?? crypto.randomUUID();
+  const url = new URL(path, env.apiUrl);
+  url.search = query.toString();
+  return fetch(url, {
+    cache: "no-store",
+    headers: { "x-correlation-id": correlationId, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+}
+
 /** Host name of the current request (white-label storefronts resolve their tenant from it). */
 export async function requestHost(): Promise<string> {
   const h = await headers();

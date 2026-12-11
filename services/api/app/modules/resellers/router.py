@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 
 from app.core.auth import CurrentPrincipal
+from app.core.csvout import Format, csv_response
 from app.core.db import Uow
 from app.core.errors import Unprocessable
 from app.modules.resellers import service
@@ -60,9 +61,11 @@ async def terms_history(partner_id: UUID, principal: CurrentPrincipal, uow: Uow)
 async def bookings(principal: CurrentPrincipal, uow: Uow, partner_id: UUID | None = None,
                    status: BookingStatus | None = None, date_from: date | None = Query(None, alias="from"),
                    date_to: date | None = Query(None, alias="to"), reference: str | None = Query(None, max_length=60),
-                   limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)) -> list[DownstreamBooking]:
-    return await service.bookings(uow, partner_id=partner_id, status=status, date_from=date_from, date_to=date_to,
-                                  reference=reference, limit=limit, offset=offset)
+                   limit: int = Query(100, ge=1, le=5000), offset: int = Query(0, ge=0), format: Format = "json"):
+    rows = await service.bookings(uow, partner_id=partner_id, status=status, date_from=date_from, date_to=date_to,
+                                  reference=reference, limit=limit if format == "csv" else min(limit, 500),
+                                  offset=offset)
+    return csv_response(rows, "downstream-bookings.csv", DownstreamBooking) if format == "csv" else rows
 
 
 @router.get("/statement", response_model=StatementOut,
