@@ -1652,6 +1652,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reseller/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partners above and below mine, with current terms */
+        get: operations["network_v1_reseller_network_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reseller/downstream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refer a new partner to sell below mine (staff verify and activate it) */
+        post: operations["refer_v1_reseller_downstream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reseller/downstream/{partner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** My account reference for a partner directly below mine */
+        patch: operations["update_downstream_v1_reseller_downstream__partner_id__patch"];
+        trace?: never;
+    };
+    "/v1/reseller/downstream/{partner_id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Terms history for a partner directly below mine */
+        get: operations["terms_history_v1_reseller_downstream__partner_id__terms_get"];
+        /** New terms for a partner directly below mine (applies to new searches) */
+        put: operations["set_terms_v1_reseller_downstream__partner_id__terms_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reseller/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales by partners below mine (no traveller, customer or seller margin) */
+        get: operations["bookings_v1_reseller_bookings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reseller/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Markup earned on downstream sales ticketed in a period, by selling partner */
+        get: operations["statement_v1_reseller_statement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2007,6 +2110,11 @@ export interface components {
             booked_by_name?: string | null;
             /** Quote Id */
             quote_id?: string | null;
+            /**
+             * Downstream Reference
+             * @description The selling partner's own file reference
+             */
+            downstream_reference?: string | null;
             partner_pricing?: components["schemas"]["PartnerPricingOut"] | null;
             /** Payment Options */
             payment_options?: components["schemas"]["PaymentOption"][];
@@ -2114,6 +2222,11 @@ export interface components {
             applied_rules: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Reseller Markup Amount
+             * @default 0
+             */
+            reseller_markup_amount: string;
         };
         /**
          * CompanyUser
@@ -2537,6 +2650,155 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /**
+         * DownstreamBooking
+         * @description A downstream sale, without traveller, customer or the seller's own margin.
+         */
+        DownstreamBooking: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ticketed At */
+            ticketed_at: string | null;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Partner Name */
+            partner_name: string;
+            /** Depth */
+            depth: number;
+            /** Downstream Reference */
+            downstream_reference: string | null;
+            /** Route */
+            route: string;
+            /** Departure At */
+            departure_at: string | null;
+            /** Passengers */
+            passengers: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Net Amount
+             * @description What the selling partner paid for it
+             */
+            net_amount: string;
+            /**
+             * My Markup Amount
+             * @description Your markup in it
+             */
+            my_markup_amount: string;
+            /**
+             * My Markup Status
+             * @description earned or paid once ticketed
+             */
+            my_markup_status: string | null;
+        };
+        /**
+         * DownstreamCreate
+         * @description Refer a new partner to sell below you. Staff still verify and activate it.
+         */
+        DownstreamCreate: {
+            /**
+             * Relationship Type
+             * @enum {string}
+             */
+            relationship_type: "sub_agent" | "sub_reseller";
+            /** Legal Name */
+            legal_name: string;
+            /** Trading Name */
+            trading_name?: string | null;
+            /** Country */
+            country: string;
+            /** Contact Name */
+            contact_name: string;
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Iata Number */
+            iata_number?: string | null;
+            address?: components["schemas"]["Address"];
+            /** Account Reference */
+            account_reference?: string | null;
+            terms?: components["schemas"]["ResellerTermsIn"];
+            /**
+             * Message
+             * @description Note for the platform's review team
+             */
+            message?: string | null;
+        };
+        /** DownstreamPartner */
+        DownstreamPartner: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Name */
+            name: string;
+            /** Partner Type */
+            partner_type: string;
+            /** Status */
+            status: string;
+            /**
+             * Relationship Id
+             * Format: uuid
+             */
+            relationship_id: string;
+            /** Relationship Type */
+            relationship_type: string;
+            /**
+             * Depth
+             * @description 1: directly below you; 2: below one of your partners
+             */
+            depth: number;
+            /**
+             * Parent Partner Id
+             * Format: uuid
+             */
+            parent_partner_id: string;
+            /** Parent Name */
+            parent_name: string;
+            /**
+             * Account Reference
+             * @description Your reference for a partner directly below you
+             */
+            account_reference: string | null;
+            /** @description Your current terms; only for partners directly below you */
+            terms: components["schemas"]["ResellerTermsOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DownstreamUpdate */
+        DownstreamUpdate: {
+            /** Account Reference */
+            account_reference?: string | null;
+        };
         /** EarningOut */
         EarningOut: {
             /**
@@ -2555,7 +2817,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "commission" | "agency_markup";
+            kind: "commission" | "agency_markup" | "reseller_markup";
             /** Currency */
             currency: string;
             /** Amount */
@@ -2585,6 +2847,11 @@ export interface components {
             commission_earned: string;
             /** Markup Earned */
             markup_earned: string;
+            /**
+             * Reseller Markup Earned
+             * @description Your markup on sales by partners below you
+             */
+            reseller_markup_earned: string;
             /** Paid Out */
             paid_out: string;
             /** Reversed */
@@ -3216,6 +3483,34 @@ export interface components {
             /** Can Manage Users */
             can_manage_users: boolean;
         };
+        /** NetworkOut */
+        NetworkOut: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Hierarchy Enabled
+             * @description Staff have allowed this partner to have partners below it
+             */
+            hierarchy_enabled: boolean;
+            /**
+             * Can Refer
+             * @description You may add another level below you
+             */
+            can_refer: boolean;
+            /** Upstream */
+            upstream: components["schemas"]["UpstreamPartner"][];
+            /** Downstream */
+            downstream: components["schemas"]["DownstreamPartner"][];
+        };
         /** OfferOut */
         OfferOut: {
             /**
@@ -3314,6 +3609,11 @@ export interface components {
              * @default false
              */
             save_travellers: boolean;
+            /**
+             * Downstream Reference
+             * @description Your own file reference; upstream partners see it on their statements
+             */
+            downstream_reference?: string | null;
         };
         /** PartnerBookingSummary */
         PartnerBookingSummary: {
@@ -4407,6 +4707,20 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Account Reference
+             * @description The parent's reference for the child
+             */
+            account_reference?: string | null;
+            /**
+             * Terms Markup Percent
+             * @description Current reseller terms set by the parent
+             */
+            terms_markup_percent?: string | null;
+            /** Terms Markup Fixed */
+            terms_markup_fixed?: string | null;
+            /** Terms Per Passenger */
+            terms_per_passenger?: boolean | null;
         };
         /** RelationshipCreate */
         RelationshipCreate: {
@@ -4420,6 +4734,55 @@ export interface components {
              * @enum {string}
              */
             relationship_type: "sub_agent" | "sub_reseller" | "corporate_client";
+        };
+        /** ResellerTermsIn */
+        ResellerTermsIn: {
+            /**
+             * Markup Percent
+             * @description Percent of your own cost for each sale below you
+             * @default 0
+             */
+            markup_percent: number | string;
+            /**
+             * Markup Fixed
+             * @description Fixed amount in your currency, per passenger or per booking
+             * @default 0
+             */
+            markup_fixed: number | string;
+            /**
+             * Per Passenger
+             * @default true
+             */
+            per_passenger: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /** ResellerTermsOut */
+        ResellerTermsOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Markup Percent */
+            markup_percent: string;
+            /** Markup Fixed */
+            markup_fixed: string;
+            /** Per Passenger */
+            per_passenger: boolean;
+            /** Currency */
+            currency: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
         };
         /** RoleAssignment */
         RoleAssignment: {
@@ -4701,6 +5064,63 @@ export interface components {
             /** Notes */
             notes: string | null;
         };
+        /** StatementLine */
+        StatementLine: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Partner Name */
+            partner_name: string;
+            /** Depth */
+            depth: number;
+            /** Bookings */
+            bookings: number;
+            /** Passengers */
+            passengers: number;
+            /** Net Sales */
+            net_sales: string;
+            /** My Markup */
+            my_markup: string;
+            /** Currency */
+            currency: string;
+        };
+        /** StatementOut */
+        StatementOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Currency */
+            currency: string;
+            /** Bookings */
+            bookings: number;
+            /** Net Sales */
+            net_sales: string;
+            /** My Markup */
+            my_markup: string;
+            /**
+             * Earned Unpaid
+             * @description Markup in this period not yet paid to your wallet
+             */
+            earned_unpaid: string;
+            /**
+             * Paid
+             * @description Markup in this period already paid to your wallet
+             */
+            paid: string;
+            /** Lines */
+            lines: components["schemas"]["StatementLine"][];
+        };
         /** Team */
         Team: {
             /**
@@ -4804,6 +5224,28 @@ export interface components {
             document_expiry: string | null;
             /** Document Country */
             document_country: string | null;
+        };
+        /**
+         * UpstreamPartner
+         * @description A partner above you: you buy through it, so its markup is included in your net.
+         */
+        UpstreamPartner: {
+            /** Partner Code */
+            partner_code: string;
+            /** Name */
+            name: string;
+            /**
+             * Depth
+             * @description 1: your direct parent
+             */
+            depth: number;
+            /**
+             * Relationship Type
+             * @description Your relationship to your direct parent
+             */
+            relationship_type: string | null;
+            /** @description Your direct parent's current terms for you */
+            terms: components["schemas"]["ResellerTermsOut"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -8415,6 +8857,229 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpendReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    network_v1_reseller_network_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+        };
+    };
+    refer_v1_reseller_downstream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownstreamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_downstream_v1_reseller_downstream__partner_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownstreamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    terms_history_v1_reseller_downstream__partner_id__terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerTermsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_terms_v1_reseller_downstream__partner_id__terms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerTermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bookings_v1_reseller_bookings_get: {
+        parameters: {
+            query?: {
+                partner_id?: string | null;
+                status?: ("pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
+                from?: string | null;
+                to?: string | null;
+                reference?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownstreamBooking"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    statement_v1_reseller_statement_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementOut"];
                 };
             };
             /** @description Validation Error */

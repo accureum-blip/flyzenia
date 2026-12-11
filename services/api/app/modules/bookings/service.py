@@ -48,6 +48,7 @@ class Attribution:
     team_id: UUID | None = None
     quote_id: UUID | None = None
     corporate_employee_id: UUID | None = None
+    downstream_reference: str | None = None   # the selling partner's own file reference (Phase 6)
 
 
 def check_price(offer: CachedOffer, expected_total: Decimal) -> None:
@@ -103,11 +104,12 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
             insert into public.bookings
               (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, parent_partner_id,
                organisation_id, branch_id, team_id, quote_id, corporate_employee_id, provider_id, provider_code,
-               supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at, status)
+               supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at, status,
+               reseller_path, downstream_reference)
             values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :parent,
                     :org, :branch, :team, :quote, :employee, :provider,
                     :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires,
-                    cast(:status as public.booking_status))
+                    cast(:status as public.booking_status), cast(:path as uuid[]), :dref)
             returning id
             """,
             {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id, "user": uow.principal.user_id,
@@ -116,7 +118,8 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
              "employee": who.corporate_employee_id, "status": status, "provider": offer.provider_id,
              "provider_code": offer.supplier.provider_code, "offer_ref": offer.supplier.offer_ref,
              "currency": price.currency, "total": price.total_amount, "email": contact.email,
-             "phone": contact.phone, "expires": expires_at},
+             "phone": contact.phone, "expires": expires_at,
+             "path": [str(x) for x in ctx.reseller_path], "dref": who.downstream_reference},
         )).scalar_one()
 
         for seq, j in enumerate(offer.supplier.journeys, start=1):
@@ -154,15 +157,18 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
             """insert into public.booking_commercial_snapshots
                  (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
                   selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
-                  discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs)
+                  discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs,
+                  reseller_markup_amount, reseller_markups)
                values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
-                       :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb))""",
+                       :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb),
+                       :reseller, cast(:reseller_lines as jsonb))""",
             {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
              "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
              "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
              "fees": price.fees_amount, "total": price.total_amount,
              "disc": price.discount_amount, "agency": price.agency_markup_amount, "profile": ctx.pricing_profile_id,
-             "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs)},
+             "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs),
+             "reseller": price.reseller_markup_amount, "reseller_lines": json.dumps(price.reseller_markups)},
         )
 
     await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,

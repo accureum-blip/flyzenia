@@ -50,6 +50,14 @@ export const consoleNavigation: NavGroup[] = [
     ],
   },
   {
+    label: "Reseller network",
+    items: [
+      { label: "Network & terms", href: "/reseller", anyOf: ["resellers.manage"], partnerTypes: AGENCY },
+      { label: "Downstream sales", href: "/reseller/bookings", anyOf: ["resellers.manage", "reports.read"], partnerTypes: AGENCY },
+      { label: "Reseller statement", href: "/reseller/statement", anyOf: ["resellers.manage", "reports.read"], partnerTypes: AGENCY },
+    ],
+  },
+  {
     label: "Booking Operations",
     items: [
       { label: "All bookings", href: "/bookings", anyOf: ["bookings.read"], audience: "internal" },
@@ -60,7 +68,6 @@ export const consoleNavigation: NavGroup[] = [
     label: "B2B Management",
     items: [
       { label: "Partner accounts", href: "/partners", anyOf: ["partners.read"], audience: "internal" },
-      { label: "Resellers", href: "/resellers", anyOf: ["resellers.manage"] },
     ],
   },
   {

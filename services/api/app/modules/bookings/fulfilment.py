@@ -26,6 +26,7 @@ import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -63,7 +64,7 @@ async def booking_lock(booking_id: str) -> AsyncIterator[bool]:
 async def _load(uow: UnitOfWork, booking_id: str) -> Any:
     return (await uow.execute(
         """select b.*, b.status::text as status_text, s.base_amount, s.markup_amount, s.fees_amount, s.fx_rate,
-                  s.discount_amount, s.agency_markup_amount, s.commission_amount
+                  s.discount_amount, s.agency_markup_amount, s.commission_amount, s.reseller_markups
            from public.bookings b
            join public.booking_commercial_snapshots s on s.booking_id = b.id
            where b.id = :id for update of b""", {"id": booking_id})).first()
@@ -201,10 +202,13 @@ async def _fulfil_step(booking_id: str) -> str:
                  credit("fee_revenue", b.fees_amount)]
         if by_card and b.partner_id is not None:
             lines.append(credit("partner_earnings_payable", b.agency_markup_amount, b.partner_id))
+        # Upstream partners' markups are owed to them whichever way the booking was paid.
+        uplines = [(UUID(r["partner_id"]), Decimal(r["amount"])) for r in b.reseller_markups]
+        lines += [credit("partner_earnings_payable", amount, upstream) for upstream, amount in uplines]
         await post(uow, tenant_id=b.tenant_id, kind="booking_fulfilment", external_ref=f"fulfil:{b.id}",
                    description=f"Booking {b.reference} ticketed", currency=b.currency, booking_id=b.id, lines=lines)
         await earnings.on_ticketed(uow, b, commission=b.commission_amount, agency_markup=b.agency_markup_amount,
-                                   payment_method=method)
+                                   payment_method=method, reseller_markups=uplines)
         names = {p.id: f"{p.given_name} {p.family_name}" for p in passengers}
         tickets = "\n".join(f"  {names.get(p.id)}: {n}" for p, n in
                             zip(passengers, ticketed.ticket_numbers, strict=False))

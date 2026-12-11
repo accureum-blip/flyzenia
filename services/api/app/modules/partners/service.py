@@ -340,6 +340,8 @@ async def add_relationship(uow: UnitOfWork, parent_id: UUID, data: RelationshipC
             {"parent": parent_id, "child": data.child_partner_id})).first()
         if cycle:
             raise Conflict("That relationship would create a loop in the partner hierarchy")
+        from app.modules.resellers.service import check_attach  # resellers imports this module
+        await check_attach(uow, parent, child)
         rel_id = (await uow.execute(
             """insert into public.b2b_partner_relationships (parent_partner_id, child_partner_id, relationship_type,
                                                              created_by)

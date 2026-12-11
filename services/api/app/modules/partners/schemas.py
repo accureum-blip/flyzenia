@@ -267,6 +267,10 @@ class Relationship(BaseModel):
     relationship_type: RelationshipType
     status: str
     created_at: datetime
+    account_reference: str | None = Field(None, description="The parent's reference for the child")
+    terms_markup_percent: Decimal | None = Field(None, description="Current reseller terms set by the parent")
+    terms_markup_fixed: Decimal | None = None
+    terms_per_passenger: bool | None = None
 
 
 class OnboardingStep(BaseModel):

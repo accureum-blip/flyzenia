@@ -9,7 +9,10 @@ Order (blueprint §5):
   discount      negotiated_discount, percent of base (+ fixed)        [partner sales only]
   markup        platform markup, percent of (base - discount)
   fees          platform service fees
-  net           base - discount + markup + fees  (what a partner owes)
+  platform net  base - discount + markup + fees
+  reseller      each upstream partner's markup, root first, percent of the running net (+ fixed)
+                                                                      [downstream partner sales only]
+  net           platform net + reseller markups  (what the selling partner owes)
   agency markup the partner's own markup, percent of net (+ fixed)     [partner sales only]
   total         net + agency markup                (what the customer pays)
   commission    paid to the partner, percent of (base - discount)     [partner sales only]
@@ -24,7 +27,7 @@ from uuid import UUID
 
 from app.core.money import ZERO, round_money
 
-ENGINE_VERSION = "pricing-v2"
+ENGINE_VERSION = "pricing-v3"
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,19 @@ PARTNER_ONLY_KINDS = ("negotiated_discount", "commission", "agency_markup")
 
 
 @dataclass(frozen=True)
+class ResellerTerm:
+    """An upstream partner's markup on what it sells to the partner below it."""
+
+    partner_id: UUID               # the upstream partner that earns it
+    relationship_id: UUID
+    terms_id: UUID
+    percent: Decimal
+    fixed_amount: Decimal
+    currency: str
+    per_passenger: bool
+
+
+@dataclass(frozen=True)
 class PricingInput:
     supplier_amount: Decimal
     supplier_taxes: Decimal
@@ -65,6 +81,7 @@ class PricingInput:
     fare_brand: str = ""
     partner_id: UUID | None = None
     pricing_profile_id: UUID | None = None
+    resellers: tuple[ResellerTerm, ...] = ()   # upstream chain, root first
 
 
 @dataclass(frozen=True)
@@ -82,6 +99,8 @@ class PriceBreakdown:
     commission_amount: Decimal = ZERO
     discount_amount: Decimal = ZERO
     agency_markup_amount: Decimal = ZERO
+    reseller_markup_amount: Decimal = ZERO
+    reseller_markups: list[dict[str, Any]] = field(default_factory=list)   # [{partner_id, amount, ...}]
     applied_rules: list[dict[str, Any]] = field(default_factory=list)
     inputs: dict[str, Any] = field(default_factory=dict)
 
@@ -93,6 +112,7 @@ class PriceBreakdown:
             "markup_amount": str(self.markup_amount), "fees_amount": str(self.fees_amount),
             "commission_amount": str(self.commission_amount), "total_amount": str(self.total_amount),
             "discount_amount": str(self.discount_amount), "agency_markup_amount": str(self.agency_markup_amount),
+            "reseller_markup_amount": str(self.reseller_markup_amount), "reseller_markups": self.reseller_markups,
             "applied_rules": self.applied_rules, "inputs": self.inputs,
         }
 
@@ -100,14 +120,19 @@ class PriceBreakdown:
     def from_json(cls, d: Mapping[str, Any]) -> "PriceBreakdown":
         dec = {k: Decimal(d[k]) for k in ("supplier_amount", "supplier_taxes", "fx_rate", "base_amount",
                                            "markup_amount", "fees_amount", "commission_amount", "total_amount")}
-        dec |= {k: Decimal(d.get(k, "0")) for k in ("discount_amount", "agency_markup_amount")}
+        dec |= {k: Decimal(d.get(k, "0")) for k in ("discount_amount", "agency_markup_amount",
+                                                     "reseller_markup_amount")}
         return cls(supplier_currency=d["supplier_currency"], fx_source=d["fx_source"], currency=d["currency"],
-                   applied_rules=list(d["applied_rules"]), inputs=dict(d["inputs"]), **dec)
+                   applied_rules=list(d["applied_rules"]), inputs=dict(d["inputs"]),
+                   reseller_markups=list(d.get("reseller_markups", [])), **dec)
 
     @property
     def net_amount(self) -> Decimal:
         """What a partner owes for the booking (the customer total less the partner's own markup)."""
         return self.total_amount - self.agency_markup_amount
+
+    def reseller_markup_for(self, partner_id: UUID) -> Decimal:
+        return sum((Decimal(r["amount"]) for r in self.reseller_markups if r["partner_id"] == str(partner_id)), ZERO)
 
 
 FxTable = Mapping[tuple[str, str], tuple[Decimal, str]]
@@ -173,6 +198,20 @@ def price(inp: PricingInput, rules: list[PricingRule], fx: FxTable) -> PriceBrea
     if fare + markup < 0:
         raise ValueError("negative selling fare")
     net = fare + markup + fees
+    reseller_total, reseller_lines = ZERO, list[dict[str, Any]]()
+    for term in inp.resellers:
+        rate, _ = fx_rate(fx, term.currency, inp.selling_currency)
+        multiplier = inp.passengers if term.per_passenger else 1
+        amount = round_money(net * term.percent / Decimal(100) + term.fixed_amount * rate * multiplier,
+                             inp.selling_currency)
+        if amount <= ZERO:
+            continue
+        net += amount
+        reseller_total += amount
+        reseller_lines.append({"partner_id": str(term.partner_id), "relationship_id": str(term.relationship_id),
+                               "terms_id": str(term.terms_id), "percent": str(term.percent),
+                               "fixed_amount": str(term.fixed_amount), "currency": term.currency,
+                               "per_passenger": term.per_passenger, "amount": str(amount)})
     agency, agency_rule = _component(select_rule(rules, "agency_markup", inp), net, inp, fx)
     agency = max(agency, ZERO)
     commission, commission_rule = _component(select_rule(rules, "commission", inp), fare, inp, fx)
@@ -183,11 +222,12 @@ def price(inp: PricingInput, rules: list[PricingRule], fx: FxTable) -> PriceBrea
         supplier_currency=inp.supplier_currency, fx_rate=rate, fx_source=source, currency=inp.selling_currency,
         base_amount=base, discount_amount=discount, markup_amount=markup, fees_amount=fees,
         agency_markup_amount=agency, commission_amount=commission, total_amount=net + agency,
-        applied_rules=applied,
+        reseller_markup_amount=reseller_total, reseller_markups=reseller_lines, applied_rules=applied,
         inputs={"engine": ENGINE_VERSION, "channel": inp.channel, "tenant_id": str(inp.tenant_id),
                 "passengers": inp.passengers, "origin": inp.origin, "destination": inp.destination,
                 "provider": inp.provider_code, "cabin": inp.cabin, "carrier": inp.carrier,
                 "fare_brand": inp.fare_brand,
                 "partner_id": str(inp.partner_id) if inp.partner_id else None,
-                "pricing_profile_id": str(inp.pricing_profile_id) if inp.pricing_profile_id else None},
+                "pricing_profile_id": str(inp.pricing_profile_id) if inp.pricing_profile_id else None,
+                "reseller_path": [str(t.partner_id) for t in inp.resellers]},
     )

@@ -137,6 +137,7 @@ class CommercialOut(BaseModel):
     agency_markup_amount: Decimal
     commission_amount: Decimal
     applied_rules: list[dict[str, Any]]
+    reseller_markup_amount: Decimal = Decimal(0)
 
 
 class BookingSummary(CurrencyAmounts, BaseModel):
@@ -240,6 +241,7 @@ class BookingOut(CurrencyAmounts, BaseModel):
     team_name: str | None = None
     booked_by_name: str | None = None
     quote_id: UUID | None = None
+    downstream_reference: str | None = Field(None, description="The selling partner's own file reference")
     partner_pricing: PartnerPricingOut | None = None
     payment_options: list[PaymentOption] = Field(default_factory=list)
     corporate: CorporateTripOut | None = None

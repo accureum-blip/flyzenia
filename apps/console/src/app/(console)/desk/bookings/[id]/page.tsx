@@ -36,6 +36,7 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         <Row label="Booked by">{b.booked_by_name ?? "—"}{b.team_name ? ` · ${b.team_name}` : ""}{b.branch_name ? ` · ${b.branch_name}` : ""}</Row>
         <Row label="Contact">{b.contact_email} {b.contact_phone}</Row>
         <Row label="Airline ref">{b.supplier_reference ?? "—"}</Row>
+        {b.downstream_reference && <Row label="Your reference">{b.downstream_reference}</Row>}
         <Row label="Created">{when(b.created_at)}</Row>
         {b.status === "pending_payment" && <Row label="Pay by">{when(b.offer_expires_at)} UTC</Row>}
         {b.quote_id && <Row label="From quote"><Link href={`/desk/quotes/${b.quote_id}`} className="text-sky-700 underline">View quote</Link></Row>}

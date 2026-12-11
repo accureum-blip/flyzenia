@@ -7,10 +7,14 @@
 * Agency markup on a card booking was collected by the platform from the
   customer, so it is owed to the partner (posted with the ticketing entry).
   On wallet/credit bookings the partner collects its markup itself.
+* Reseller markup: each upstream partner's markup on a downstream sale is owed to
+  it when the booking is ticketed (posted with the ticketing entry). Like the
+  agency markup it stays earned if the booking is later cancelled.
 * A payout moves what is owed into the partner's wallet:
       Dr partner_earnings_payable* / Cr partner_wallet*
 """
 
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -24,7 +28,7 @@ from app.modules.ledger.service import credit, debit
 
 
 async def on_ticketed(uow: UnitOfWork, b: Any, *, commission: Decimal, agency_markup: Decimal,
-                      payment_method: str) -> None:
+                      payment_method: str, reseller_markups: Sequence[tuple[UUID, Decimal]] = ()) -> None:
     """b: booking row (id, reference, tenant_id, partner_id, currency). Idempotent per booking."""
     if b.partner_id is None:
         return
@@ -33,7 +37,8 @@ async def on_ticketed(uow: UnitOfWork, b: Any, *, commission: Decimal, agency_ma
         if commission > ZERO:
             inserted = (await uow.execute(
                 """insert into public.b2b_earnings (partner_id, tenant_id, booking_id, kind, currency, amount)
-                   values (:p, :t, :b, 'commission', :c, :a) on conflict (booking_id, kind) do nothing returning id""",
+                   values (:p, :t, :b, 'commission', :c, :a)
+                   on conflict (booking_id, kind, partner_id) do nothing returning id""",
                 {"p": b.partner_id, "t": b.tenant_id, "b": b.id, "c": ref.currency, "a": commission})).first()
             if inserted:
                 await _post(uow, ref, "commission", f"commission:{b.id}", f"Commission on {b.reference}",
@@ -42,8 +47,16 @@ async def on_ticketed(uow: UnitOfWork, b: Any, *, commission: Decimal, agency_ma
         if agency_markup > ZERO and payment_method == "card":
             await uow.execute(
                 """insert into public.b2b_earnings (partner_id, tenant_id, booking_id, kind, currency, amount)
-                   values (:p, :t, :b, 'agency_markup', :c, :a) on conflict (booking_id, kind) do nothing""",
+                   values (:p, :t, :b, 'agency_markup', :c, :a)
+                   on conflict (booking_id, kind, partner_id) do nothing""",
                 {"p": b.partner_id, "t": b.tenant_id, "b": b.id, "c": ref.currency, "a": agency_markup})
+        for upstream, amount in reseller_markups:
+            if amount > ZERO:
+                await uow.execute(
+                    """insert into public.b2b_earnings (partner_id, tenant_id, booking_id, kind, currency, amount)
+                       values (:p, :t, :b, 'reseller_markup', :c, :a)
+                       on conflict (booking_id, kind, partner_id) do nothing""",
+                    {"p": upstream, "t": b.tenant_id, "b": b.id, "c": b.currency, "a": amount})
 
 
 async def on_cancelled(uow: UnitOfWork, b: Any) -> None:

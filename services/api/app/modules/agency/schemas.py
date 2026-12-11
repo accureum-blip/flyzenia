@@ -146,6 +146,8 @@ class PartnerBookingCreate(BaseModel):
     passengers: list[PassengerIn | SavedTravellerRef] = Field(min_length=1, max_length=9)
     contact: ContactIn | None = Field(None, description="Defaults to the customer's email and phone")
     save_travellers: bool = Field(False, description="Add newly entered passengers to the customer's profile")
+    downstream_reference: str | None = Field(
+        None, max_length=60, description="Your own file reference; upstream partners see it on their statements")
 
     @model_validator(mode="after")
     def _source(self) -> "PartnerBookingCreate":

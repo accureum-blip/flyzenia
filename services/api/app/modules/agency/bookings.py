@@ -112,7 +112,8 @@ async def create_partner_booking(uow: UnitOfWork, request: Request, body: Partne
     booking_id = await insert_booking(uow, ctx, offer, passengers, contact, customer_id, Attribution(
         partner_id=agent.partner_id, parent_partner_id=agent.parent_partner_id,
         organisation_id=agent.organisation_id, branch_id=agent.branch_id, team_id=agent.team_id,
-        quote_id=quote.id if quote is not None else None))
+        quote_id=quote.id if quote is not None else None,
+        downstream_reference=(body.downstream_reference or "").strip() or None))
     if quote is not None:
         await quotes.mark_booked(uow, quote.id, booking_id)
     return await queries.get_booking(uow, booking_id)

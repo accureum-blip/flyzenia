@@ -59,7 +59,7 @@ class EarningOut(CurrencyAmounts, BaseModel):
     id: UUID
     booking_id: UUID
     booking_reference: str
-    kind: Literal["commission", "agency_markup"]
+    kind: Literal["commission", "agency_markup", "reseller_markup"]
     currency: str
     amount: Decimal
     status: Literal["earned", "paid", "reversed"]
@@ -69,12 +69,13 @@ class EarningOut(CurrencyAmounts, BaseModel):
 
 
 class EarningsStatement(CurrencyAmounts, BaseModel):
-    money_fields: ClassVar[tuple[str, ...]] = ("payable", "commission_earned", "markup_earned", "paid_out",
-                                               "reversed")
+    money_fields: ClassVar[tuple[str, ...]] = ("payable", "commission_earned", "markup_earned",
+                                               "reseller_markup_earned", "paid_out", "reversed")
     currency: str
     payable: Decimal
     commission_earned: Decimal
     markup_earned: Decimal
+    reseller_markup_earned: Decimal = Field(description="Your markup on sales by partners below you")
     paid_out: Decimal
     reversed: Decimal
     items: list[EarningOut]

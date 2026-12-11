@@ -66,6 +66,12 @@ export const METHOD_LABEL: Record<string, string> = {
   credit: "Credit account",
 };
 
+const EARNING_KIND: Record<string, string> = {
+  commission: "Commission",
+  agency_markup: "Your markup (card sale)",
+  reseller_markup: "Reseller markup (downstream sale)",
+};
+
 const KIND_LABEL: Record<string, string> = {
   top_up: "Top-up",
   hold: "Hold",
@@ -118,6 +124,7 @@ export function EarningsStatement({ s, bookingHref }: { s: Schemas["EarningsStat
         <span>Owed now <strong>{money(s.payable, c)}</strong></span>
         <span>Commission earned {money(s.commission_earned, c)}</span>
         <span>Markup earned {money(s.markup_earned, c)}</span>
+        {Number(s.reseller_markup_earned) > 0 && <span>Reseller markup {money(s.reseller_markup_earned, c)}</span>}
         <span>Paid out {money(s.paid_out, c)}</span>
         <span>Reversed {money(s.reversed, c)}</span>
       </div>
@@ -133,9 +140,13 @@ export function EarningsStatement({ s, bookingHref }: { s: Schemas["EarningsStat
             {s.items.map((e) => (
               <tr key={e.id} className="border-t">
                 <td className="py-1.5 pr-4 font-mono">
-                  {bookingHref ? <Link href={bookingHref(e.booking_id)} className="text-sky-700 underline">{e.booking_reference}</Link> : e.booking_reference}
+                  {bookingHref && e.kind !== "reseller_markup"
+                    ? <Link href={bookingHref(e.booking_id)} className="text-sky-700 underline">{e.booking_reference}</Link>
+                    : e.kind === "reseller_markup"
+                      ? <Link href={`/reseller/bookings?reference=${e.booking_reference}`} className="text-sky-700 underline">{e.booking_reference}</Link>
+                      : e.booking_reference}
                 </td>
-                <td className="pr-4">{e.kind === "commission" ? "Commission" : "Your markup (card sale)"}</td>
+                <td className="pr-4">{EARNING_KIND[e.kind] ?? e.kind}</td>
                 <td className="pr-4 text-right">{money(e.amount, e.currency)}</td>
                 <td className="pr-4">{e.status}</td>
                 <td className="pr-4 text-gray-500">{when(e.earned_at)}</td>

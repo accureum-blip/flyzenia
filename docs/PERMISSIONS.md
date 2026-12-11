@@ -52,7 +52,19 @@ the API and RLS policies both call it.
   - Spend by cost centre: `corporate.policies_manage`, `reports.read` or `invoices.read`.
   - Booking visibility (`app.can_read_booking`) also covers the travelling employee, the designated approver and
     holders of `corporate.approve` in the company.
-- **Onboarding exception:** while a partner is `under_review`, its active owner/admin may edit the company profile
+- **Reseller networks** (migration 012, Phase 6; agencies and wholesalers):
+  - `resellers.manage`: change terms and account references for partners directly below yours. Your partner
+    must have hierarchy enabled by staff to refer new partners.
+  - `resellers.manage` or `reports.read`:
+    - the network page, and downstream sales of every partner below yours, at any depth;
+    - the reseller statement.
+  - Restricted view: an upstream partner never gets the downstream booking itself (`app.can_read_booking` is
+    unchanged). The API returns only reference, status, route, dates, passenger count, the seller's reference, the
+    seller's net and your own markup.
+  - Terms: both sides of a contract can read it (RLS). Only the parent changes it. A partner two levels up sees
+    that the partner exists, but not its terms.
+  - A suspended or inactive upstream partner blocks sales by every partner below it (`upstream_inactive`).
+ while a partner is `under_review`, its active owner/admin may edit the company profile
   and upload documents, even though their roles are not in force yet.
 
 ## Internal and white-label roles

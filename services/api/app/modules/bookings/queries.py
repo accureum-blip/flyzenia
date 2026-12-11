@@ -67,7 +67,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                   supplier_reference, offer_expires_at, created_at, confirmed_at, ticketed_at, cancelled_at,
                   cancellation_reason, failure_reason, supplier_refund_status::text as supplier_refund_status,
                   customer_refund_status::text as customer_refund_status, customer_refund_amount,
-                  customer_id, partner_id, quote_id, corporate_employee_id
+                  customer_id, partner_id, quote_id, corporate_employee_id, downstream_reference
            from public.bookings where id = :id""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
@@ -108,7 +108,8 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     ]
     snap = (await uow.execute(
         """select supplier_currency, supplier_amount, fx_rate, base_amount, markup_amount, fees_amount,
-                  total_amount, discount_amount, agency_markup_amount, commission_amount, applied_rules
+                  total_amount, discount_amount, agency_markup_amount, commission_amount, applied_rules,
+                  reseller_markup_amount
            from public.booking_commercial_snapshots where booking_id = :id""", {"id": booking_id})).first()
 
     # Names for attribution: read as the backend once the caller has been shown the booking.

@@ -52,7 +52,8 @@ class Pricer:
     @classmethod
     async def for_context(cls, uow: UnitOfWork, ctx: SalesContext, supplier_currencies: set[str]) -> "Pricer":
         rules = await load_rules(uow, ctx)
-        fx = await load_fx(uow, supplier_currencies | {r.currency for r in rules}, ctx.currency)
+        fx = await load_fx(uow, supplier_currencies | {r.currency for r in rules} | {t.currency for t in ctx.resellers},
+                           ctx.currency)
         return cls(ctx, rules, fx)
 
     def price_offer(self, offer: SupplierOffer) -> PriceBreakdown:
@@ -65,6 +66,7 @@ class Pricer:
                 origin=first.origin, destination=first.destination, provider_code=offer.provider_code,
                 cabin=first.segments[0].cabin, carrier=offer.validating_carrier, fare_brand=offer.fare.brand,
                 partner_id=self.ctx.partner_id, pricing_profile_id=self.ctx.pricing_profile_id,
+                resellers=self.ctx.resellers,
             ),
             self.rules, self.fx,
         )

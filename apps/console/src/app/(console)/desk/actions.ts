@@ -53,6 +53,7 @@ export async function book(_: FormState, form: FormData): Promise<FormState> {
       passengers: passengersFrom(form),
       contact: email ? { email, phone: text(form, "contact_phone") ?? null } : null,
       save_travellers: form.get("save_travellers") === "on",
+      downstream_reference: text(form, "downstream_reference") ?? null,
     },
   });
   if (error || !data) {

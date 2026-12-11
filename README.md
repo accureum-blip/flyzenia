@@ -55,6 +55,9 @@ Seeded users (password `Password123!`, local only):
 | travelmgr@northwind.local | Tara, corporate travel manager at Northwind Industries (corporate, pays on credit) |
 | approver@northwind.local | Alex, Northwind approver and Engineering department approver; also travels |
 | traveller@northwind.local | Tom, Northwind traveller in Engineering; reports to Alex |
+| owner@atlas.local | Owner of Atlas Wholesale (root wholesaler of a reseller network) |
+| owner@harbour.local | Owner of Harbour Travel, a sub-reseller under Atlas |
+| agent@meridian.local | Travel agent at Meridian Travel, a sub-agent under Harbour (pays on credit) |
 
 There is also an open application from "Bluebird Engineering plc" (corporate) waiting for review.
 
@@ -147,6 +150,33 @@ To try it:
    - **Policies & set-up:** policies, approval rules, departments and cost centres.
    - **Spend by cost centre.**
    - Booking for any employee.
+
+### Reseller network (Phase 6)
+
+The seed has a three-level network, all in GBP:
+
+| Level | Partner | Sells through | Markup it pays upstream |
+|---|---|---|---|
+| 0 | Atlas Wholesale (wholesaler) | — | — |
+| 1 | Harbour Travel (sub-reseller) | Atlas | Atlas: 2 % |
+| 2 | Meridian Travel (sub-agent) | Harbour | Harbour: 1 % + 5 GBP per passenger, on top of Atlas's 2 % |
+
+- **Pricing.** When Meridian prices a flight, each upstream markup is added to its net, root first, before
+  Meridian's own markup. Meridian sees only its net.
+- **Earnings.** When the booking is ticketed, Atlas and Harbour each earn their markup. It is paid into their
+  wallets with their other earnings and kept if the booking is later cancelled.
+- **Network & terms** (`owner@atlas.local`, `owner@harbour.local`):
+  - see the partners above and below you;
+  - change the terms for a partner directly below you (versioned; new searches only);
+  - set your own account reference for them;
+  - refer a new sub-agent or sub-reseller. Staff then verify and activate it as usual.
+- **Downstream sales:** bookings by partners below you. You see the seller's net and your markup, but not
+  travellers, customers or the seller's own margin. Agents can add **Your reference** when booking, and it shows
+  here.
+- **Reseller statement:** markup earned in a period, by selling partner.
+
+Staff must turn on **hierarchy** in a partner's settings before it can have partners below it. Staff can also link
+existing partners on the partner page. Links follow the same rules: same currency, and at most three levels.
 
 ### Development supplier and payments
 

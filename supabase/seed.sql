@@ -261,3 +261,73 @@ insert into public.corporate_employees (id, partner_id, user_id, traveller_id, e
   ('60000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000014',
    '60000000-0000-0000-0000-0000000000f4', 'traveller@northwind.local', 'E-2001', 'Field Engineer',
    '60000000-0000-0000-0000-0000000000d1', '60000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000012');
+
+-- -----------------------------------------------------------------------------
+-- Phase 6: wholesaler / reseller network (dev values)
+-- Atlas Wholesale (root) -> Harbour Travel Network (sub-reseller, +2 %) -> Meridian Travel (sub-agent,
+-- +1 % and 5 GBP per passenger). Meridian's net includes both markups; Atlas and Harbour earn theirs
+-- when Meridian's bookings are ticketed.
+-- -----------------------------------------------------------------------------
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000015', 'owner@atlas.local',    'Ava Atlas');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000016', 'owner@harbour.local',  'Hal Harbour');
+select pg_temp.seed_user('10000000-0000-0000-0000-000000000017', 'agent@meridian.local', 'Mia Meridian');
+
+insert into public.b2b_partners (id, partner_code, partner_type, legal_name, trading_name, status, currency, country,
+                                 created_via, approved_at, approved_by) values
+  ('30000000-0000-0000-0000-000000000004', 'WS20001', 'wholesaler', 'Atlas Wholesale Ltd', 'Atlas Wholesale',
+   'active', 'GBP', 'GB', 'invitation', now(), '10000000-0000-0000-0000-000000000006'),
+  ('30000000-0000-0000-0000-000000000005', 'WS20002', 'wholesaler', 'Harbour Travel Network Ltd', 'Harbour Travel',
+   'active', 'GBP', 'GB', 'reseller', now(), '10000000-0000-0000-0000-000000000006'),
+  ('30000000-0000-0000-0000-000000000006', 'AG20003', 'agency', 'Meridian Travel Ltd', 'Meridian Travel',
+   'active', 'GBP', 'GB', 'reseller', now(), '10000000-0000-0000-0000-000000000006');
+insert into public.b2b_partner_profiles (partner_id, contact_name, contact_email, registration_number,
+                                         agreement_reference, agreement_signed_at, risk_rating) values
+  ('30000000-0000-0000-0000-000000000004', 'Ava Atlas',    'owner@atlas.local',    '55660001', 'AGR-2026-WS1', current_date, 'low'),
+  ('30000000-0000-0000-0000-000000000005', 'Hal Harbour',  'owner@harbour.local',  '55660002', 'AGR-2026-WS2', current_date, 'low'),
+  ('30000000-0000-0000-0000-000000000006', 'Mia Meridian', 'agent@meridian.local', '55660003', 'AGR-2026-AG3', current_date, 'medium');
+insert into public.b2b_partner_settings (partner_id, hierarchy_enabled, payment_methods) values
+  ('30000000-0000-0000-0000-000000000004', true,  array['customer_payment', 'wallet', 'credit']),
+  ('30000000-0000-0000-0000-000000000005', true,  array['customer_payment', 'credit']),
+  ('30000000-0000-0000-0000-000000000006', false, array['customer_payment', 'credit']);
+insert into public.b2b_organisations (partner_id, name) values
+  ('30000000-0000-0000-0000-000000000004', 'Atlas Wholesale'),
+  ('30000000-0000-0000-0000-000000000005', 'Harbour Travel'),
+  ('30000000-0000-0000-0000-000000000006', 'Meridian Travel');
+insert into public.b2b_credit_accounts (partner_id, tenant_id, currency, credit_limit, payment_terms_days, updated_by) values
+  ('30000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', 'GBP', 10000, 30, '10000000-0000-0000-0000-000000000010'),
+  ('30000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001', 'GBP', 5000, 30, '10000000-0000-0000-0000-000000000010'),
+  ('30000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000001', 'GBP', 5000, 14, '10000000-0000-0000-0000-000000000010');
+
+update public.user_profiles set actor_type = 'partner_user', partner_id = '30000000-0000-0000-0000-000000000004'
+ where id = '10000000-0000-0000-0000-000000000015';
+update public.user_profiles set actor_type = 'partner_user', partner_id = '30000000-0000-0000-0000-000000000005'
+ where id = '10000000-0000-0000-0000-000000000016';
+update public.user_profiles set actor_type = 'partner_user', partner_id = '30000000-0000-0000-0000-000000000006'
+ where id = '10000000-0000-0000-0000-000000000017';
+insert into public.b2b_partner_users (partner_id, user_id, job_title, status, activated_at) values
+  ('30000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000015', 'Managing Director', 'active', now()),
+  ('30000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000016', 'Owner', 'active', now()),
+  ('30000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000017', 'Travel Consultant', 'active', now());
+insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id)
+select x.user_id, r.id, 'partner', x.partner_id
+from (values
+  ('10000000-0000-0000-0000-000000000015'::uuid, 'partner_owner', '30000000-0000-0000-0000-000000000004'::uuid),
+  ('10000000-0000-0000-0000-000000000016'::uuid, 'partner_owner', '30000000-0000-0000-0000-000000000005'::uuid),
+  ('10000000-0000-0000-0000-000000000017'::uuid, 'travel_agent',  '30000000-0000-0000-0000-000000000006'::uuid)
+) as x(user_id, role_code, partner_id)
+join public.roles r on r.code = x.role_code and r.tenant_id is null;
+
+insert into public.b2b_partner_relationships (id, parent_partner_id, child_partner_id, relationship_type,
+                                              account_reference, created_by) values
+  ('70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004',
+   '30000000-0000-0000-0000-000000000005', 'sub_reseller', 'ATL-HTN-01', '10000000-0000-0000-0000-000000000015'),
+  ('70000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000005',
+   '30000000-0000-0000-0000-000000000006', 'sub_agent', 'HTN-0042', '10000000-0000-0000-0000-000000000016');
+insert into public.b2b_reseller_terms (relationship_id, parent_partner_id, child_partner_id, markup_percent,
+                                       markup_fixed, per_passenger, currency, note, created_by) values
+  ('70000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004',
+   '30000000-0000-0000-0000-000000000005', 2, 0, true, 'GBP', 'Network rate 2026',
+   '10000000-0000-0000-0000-000000000015'),
+  ('70000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000005',
+   '30000000-0000-0000-0000-000000000006', 1, 5, true, 'GBP', 'Standard sub-agent terms',
+   '10000000-0000-0000-0000-000000000016');

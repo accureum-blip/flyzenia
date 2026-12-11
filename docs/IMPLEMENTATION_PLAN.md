@@ -370,6 +370,51 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 ### Phase 6 — Wholesaler/reseller (blueprint P5) (2–3 weeks)
 - Migration 012. Reseller terms, downstream references, optional sub-reseller hierarchy, downstream attribution and restricted statements.
 
+> **✅ Built.**
+> - **Migration 012** (`20261215000001_resellers`).
+>   - **Terms.** New `b2b_reseller_terms`: markup percent (up to 50 %) plus a fixed amount, per passenger or per
+>     booking. Terms are versioned: each relationship has one open row, which can only be closed, never edited or
+>     deleted.
+>   - **Relationships** gain `account_reference`; partners can be `created_via = 'reseller'`.
+>   - **Bookings** gain `reseller_path` (upstream partners, root first, GIN-indexed) and `downstream_reference`.
+>   - **Snapshot** gains `reseller_markup_amount` and `reseller_markups`. Its total check includes them.
+>   - **Earnings** gain the kind `reseller_markup`, unique per booking, kind and partner. RLS on terms.
+> - **Pricing engine v3.** Between the platform net and the agency's own markup, each upstream partner's markup is
+>   added, root first, as a percent of the running net plus a fixed amount. The partner's net, which is what a
+>   wallet or credit payment charges, includes them. `pricing_inputs.reseller_path` records the chain.
+> - **Ticketing.** The ledger entry credits `partner_earnings_payable` for each upstream partner, however the
+>   booking was paid. Each partner gets a `reseller_markup` earning, paid out with commission. Like the agency
+>   markup, it is kept on cancellation. Reconciliation stays balanced.
+> - **Rules.**
+>   - At most three levels.
+>   - A partner sells in the same currency as its parent.
+>   - Sub-resellers sit only under wholesalers.
+>   - Staff enable hierarchy per partner.
+>   - An inactive upstream partner blocks downstream sales.
+>   - The same rules apply when staff link partners.
+> - **API** (`/v1/reseller`): network, refer a downstream partner, terms (set and history), account reference,
+>   restricted downstream bookings, and a statement. The staff partner detail shows reference and terms on each
+>   relationship. The partner earnings statement includes reseller markup.
+> - **Console.**
+>   - Agencies and wholesalers: **Reseller network** (Network & terms, Downstream sales, Reseller statement).
+>   - The booking form has **Your reference**.
+>   - Staff partner page: reference and terms.
+>   - The unused "Resellers" placeholder is removed.
+> - **Tests.**
+>   - pgTAP `007_resellers`.
+>   - `tests/unit/test_reseller_pricing.py`.
+>   - `test_phase6_resellers.py`, against the live stack.
+>
+> Known gaps / follow-ups:
+> - **Currency.** Every level sells in the same currency.
+> - **Margins.** Upstream markups are a single percent plus fixed amount per relationship. There are no
+>   route- or carrier-specific downstream rules and no commission sharing down the chain.
+> - **Settlement.** The platform stays merchant of record and pays upstream partners through earnings payouts.
+>   There is no upstream-to-downstream credit or invoicing.
+> - **Corporate clients.** The `corporate_client` relationship type exists, but corporate bookings do not yet carry
+>   an upstream agency's markup.
+> - **Staff terms.** Staff cannot edit terms on a partner's behalf; they can only view them.
+
 ### Phase 7 — Finance & reporting (blueprint P6) (3 weeks)
 - Migrations 014, 017. Invoices, statements, invoice ageing, refunds/chargebacks views, partner/corporate/supplier reports, CSV export.
 

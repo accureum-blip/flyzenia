@@ -71,6 +71,7 @@ async def statement(uow: UnitOfWork, partner_id: UUID, *, since: datetime | None
         totals = (await uow.execute(
             """select coalesce(sum(amount) filter (where kind = 'commission'), 0) as commission_earned,
                       coalesce(sum(amount) filter (where kind = 'agency_markup'), 0) as markup_earned,
+                      coalesce(sum(amount) filter (where kind = 'reseller_markup'), 0) as reseller_markup_earned,
                       coalesce(sum(amount) filter (where paid_at is not null), 0) as paid_out,
                       coalesce(sum(amount) filter (where status = 'reversed'), 0) as reversed
                from public.b2b_earnings

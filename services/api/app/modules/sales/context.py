@@ -9,6 +9,8 @@ from fastapi import Request
 from app.core.db import UnitOfWork
 from app.core.errors import NotFound, Unprocessable
 from app.modules.agency.access import require_agent
+from app.modules.pricing.engine import ResellerTerm
+from app.modules.resellers.chain import load_chain
 
 STOREFRONT_HOST_HEADER = "x-storefront-host"
 
@@ -25,6 +27,8 @@ class SalesContext:
     partner_type: str | None = None
     pricing_profile_id: UUID | None = None
     api_client_id: UUID | None = None  # Phase 9
+    resellers: tuple[ResellerTerm, ...] = ()   # upstream partners' terms, root first (Phase 6)
+    reseller_path: tuple[UUID, ...] = ()       # every upstream partner, root first
 
     def as_dict(self) -> dict[str, str | None]:
         return {
@@ -73,8 +77,9 @@ async def resolve_sales_context(uow: UnitOfWork, request: Request) -> SalesConte
 async def _partner_context(uow: UnitOfWork, tenant: Any) -> SalesContext:
     """Partner users sell on the B2B channel, in their partner's currency, while the partner is active."""
     agent = await require_agent(uow, "search.execute")
+    resellers, path = await load_chain(uow, agent.partner_id)
     return SalesContext(
         tenant_id=tenant.id, tenant_code=tenant.code, tenant_kind=tenant.kind, currency=agent.currency,
         channel="b2b", user_id=agent.user_id, partner_id=agent.partner_id, partner_type=agent.partner_type,
-        pricing_profile_id=agent.pricing_profile_id,
+        pricing_profile_id=agent.pricing_profile_id, resellers=resellers, reseller_path=path,
     )

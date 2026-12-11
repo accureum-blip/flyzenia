@@ -5646,6 +5646,442 @@
           }
         }
       }
+    },
+    "/v1/reseller/network": {
+      "get": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "Partners above and below mine, with current terms",
+        "operationId": "network_v1_reseller_network_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reseller/downstream": {
+      "post": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "Refer a new partner to sell below mine (staff verify and activate it)",
+        "operationId": "refer_v1_reseller_downstream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownstreamCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reseller/downstream/{partner_id}": {
+      "patch": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "My account reference for a partner directly below mine",
+        "operationId": "update_downstream_v1_reseller_downstream__partner_id__patch",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownstreamUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reseller/downstream/{partner_id}/terms": {
+      "put": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "New terms for a partner directly below mine (applies to new searches)",
+        "operationId": "set_terms_v1_reseller_downstream__partner_id__terms_put",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResellerTermsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "Terms history for a partner directly below mine",
+        "operationId": "terms_history_v1_reseller_downstream__partner_id__terms_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResellerTermsOut"
+                  },
+                  "title": "Response Terms History V1 Reseller Downstream  Partner Id  Terms Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reseller/bookings": {
+      "get": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "Sales by partners below mine (no traveller, customer or seller margin)",
+        "operationId": "bookings_v1_reseller_bookings_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending_payment",
+                    "payment_failed",
+                    "payment_authorised",
+                    "supplier_booking",
+                    "supplier_failed",
+                    "confirmed",
+                    "ticketed",
+                    "cancel_requested",
+                    "cancelled",
+                    "expired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reference"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DownstreamBooking"
+                  },
+                  "title": "Response Bookings V1 Reseller Bookings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reseller/statement": {
+      "get": {
+        "tags": [
+          "reseller"
+        ],
+        "summary": "Markup earned on downstream sales ticketed in a period, by selling partner",
+        "operationId": "statement_v1_reseller_statement_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6730,6 +7166,18 @@
             ],
             "title": "Quote Id"
           },
+          "downstream_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downstream Reference",
+            "description": "The selling partner's own file reference"
+          },
           "partner_pricing": {
             "anyOf": [
               {
@@ -7092,6 +7540,11 @@
             },
             "type": "array",
             "title": "Applied Rules"
+          },
+          "reseller_markup_amount": {
+            "type": "string",
+            "title": "Reseller Markup Amount",
+            "default": "0"
           }
         },
         "type": "object",
@@ -8394,6 +8847,370 @@
         ],
         "title": "DownloadLink"
       },
+      "DownstreamBooking": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ticketed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticketed At"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "downstream_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downstream Reference"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "departure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure At"
+          },
+          "passengers": {
+            "type": "integer",
+            "title": "Passengers"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount",
+            "description": "What the selling partner paid for it"
+          },
+          "my_markup_amount": {
+            "type": "string",
+            "title": "My Markup Amount",
+            "description": "Your markup in it"
+          },
+          "my_markup_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Markup Status",
+            "description": "earned or paid once ticketed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "created_at",
+          "ticketed_at",
+          "partner_id",
+          "partner_code",
+          "partner_name",
+          "depth",
+          "downstream_reference",
+          "route",
+          "departure_at",
+          "passengers",
+          "currency",
+          "net_amount",
+          "my_markup_amount",
+          "my_markup_status"
+        ],
+        "title": "DownstreamBooking",
+        "description": "A downstream sale, without traveller, customer or the seller's own margin."
+      },
+      "DownstreamCreate": {
+        "properties": {
+          "relationship_type": {
+            "type": "string",
+            "enum": [
+              "sub_agent",
+              "sub_reseller"
+            ],
+            "title": "Relationship Type"
+          },
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Legal Name"
+          },
+          "trading_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trading Name"
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country"
+          },
+          "contact_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Contact Name"
+          },
+          "contact_email": {
+            "type": "string",
+            "format": "email",
+            "title": "Contact Email"
+          },
+          "contact_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Phone"
+          },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
+          },
+          "iata_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iata Number"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "account_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Reference"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ResellerTermsIn"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "Note for the platform's review team"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relationship_type",
+          "legal_name",
+          "country",
+          "contact_name",
+          "contact_email"
+        ],
+        "title": "DownstreamCreate",
+        "description": "Refer a new partner to sell below you. Staff still verify and activate it."
+      },
+      "DownstreamPartner": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "partner_type": {
+            "type": "string",
+            "title": "Partner Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Relationship Id"
+          },
+          "relationship_type": {
+            "type": "string",
+            "title": "Relationship Type"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth",
+            "description": "1: directly below you; 2: below one of your partners"
+          },
+          "parent_partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parent Partner Id"
+          },
+          "parent_name": {
+            "type": "string",
+            "title": "Parent Name"
+          },
+          "account_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Reference",
+            "description": "Your reference for a partner directly below you"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResellerTermsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your current terms; only for partners directly below you"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_code",
+          "name",
+          "partner_type",
+          "status",
+          "relationship_id",
+          "relationship_type",
+          "depth",
+          "parent_partner_id",
+          "parent_name",
+          "account_reference",
+          "terms",
+          "created_at"
+        ],
+        "title": "DownstreamPartner"
+      },
+      "DownstreamUpdate": {
+        "properties": {
+          "account_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Reference"
+          }
+        },
+        "type": "object",
+        "title": "DownstreamUpdate"
+      },
       "EarningOut": {
         "properties": {
           "id": {
@@ -8414,7 +9231,8 @@
             "type": "string",
             "enum": [
               "commission",
-              "agency_markup"
+              "agency_markup",
+              "reseller_markup"
             ],
             "title": "Kind"
           },
@@ -8498,6 +9316,11 @@
             "type": "string",
             "title": "Markup Earned"
           },
+          "reseller_markup_earned": {
+            "type": "string",
+            "title": "Reseller Markup Earned",
+            "description": "Your markup on sales by partners below you"
+          },
           "paid_out": {
             "type": "string",
             "title": "Paid Out"
@@ -8520,6 +9343,7 @@
           "payable",
           "commission_earned",
           "markup_earned",
+          "reseller_markup_earned",
           "paid_out",
           "reversed",
           "items"
@@ -10369,6 +11193,63 @@
         "title": "MyPartner",
         "description": "The caller's own partner, as the partner sees it (no internal notes or risk rating)."
       },
+      "NetworkOut": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "hierarchy_enabled": {
+            "type": "boolean",
+            "title": "Hierarchy Enabled",
+            "description": "Staff have allowed this partner to have partners below it"
+          },
+          "can_refer": {
+            "type": "boolean",
+            "title": "Can Refer",
+            "description": "You may add another level below you"
+          },
+          "upstream": {
+            "items": {
+              "$ref": "#/components/schemas/UpstreamPartner"
+            },
+            "type": "array",
+            "title": "Upstream"
+          },
+          "downstream": {
+            "items": {
+              "$ref": "#/components/schemas/DownstreamPartner"
+            },
+            "type": "array",
+            "title": "Downstream"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "name",
+          "currency",
+          "can_manage",
+          "hierarchy_enabled",
+          "can_refer",
+          "upstream",
+          "downstream"
+        ],
+        "title": "NetworkOut"
+      },
       "OfferOut": {
         "properties": {
           "id": {
@@ -10650,6 +11531,19 @@
             "title": "Save Travellers",
             "description": "Add newly entered passengers to the customer's profile",
             "default": false
+          },
+          "downstream_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downstream Reference",
+            "description": "Your own file reference; upstream partners see it on their statements"
           }
         },
         "type": "object",
@@ -13837,6 +14731,52 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "account_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Reference",
+            "description": "The parent's reference for the child"
+          },
+          "terms_markup_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Markup Percent",
+            "description": "Current reseller terms set by the parent"
+          },
+          "terms_markup_fixed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Markup Fixed"
+          },
+          "terms_per_passenger": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Per Passenger"
           }
         },
         "type": "object",
@@ -13875,6 +14815,136 @@
           "relationship_type"
         ],
         "title": "RelationshipCreate"
+      },
+      "ResellerTermsIn": {
+        "properties": {
+          "markup_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Markup Percent",
+            "description": "Percent of your own cost for each sale below you",
+            "default": "0"
+          },
+          "markup_fixed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Markup Fixed",
+            "description": "Fixed amount in your currency, per passenger or per booking",
+            "default": "0"
+          },
+          "per_passenger": {
+            "type": "boolean",
+            "title": "Per Passenger",
+            "default": true
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "ResellerTermsIn"
+      },
+      "ResellerTermsOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "markup_percent": {
+            "type": "string",
+            "title": "Markup Percent"
+          },
+          "markup_fixed": {
+            "type": "string",
+            "title": "Markup Fixed"
+          },
+          "per_passenger": {
+            "type": "boolean",
+            "title": "Per Passenger"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "markup_percent",
+          "markup_fixed",
+          "per_passenger",
+          "currency",
+          "note",
+          "effective_from",
+          "effective_to",
+          "created_by_name"
+        ],
+        "title": "ResellerTermsOut"
       },
       "RoleAssignment": {
         "properties": {
@@ -14680,6 +15750,120 @@
         ],
         "title": "StaffPartnerProfile"
       },
+      "StatementLine": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "passengers": {
+            "type": "integer",
+            "title": "Passengers"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "my_markup": {
+            "type": "string",
+            "title": "My Markup"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_code",
+          "partner_name",
+          "depth",
+          "bookings",
+          "passengers",
+          "net_sales",
+          "my_markup",
+          "currency"
+        ],
+        "title": "StatementLine"
+      },
+      "StatementOut": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "net_sales": {
+            "type": "string",
+            "title": "Net Sales"
+          },
+          "my_markup": {
+            "type": "string",
+            "title": "My Markup"
+          },
+          "earned_unpaid": {
+            "type": "string",
+            "title": "Earned Unpaid",
+            "description": "Markup in this period not yet paid to your wallet"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "description": "Markup in this period already paid to your wallet"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StatementLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "currency",
+          "bookings",
+          "net_sales",
+          "my_markup",
+          "earned_unpaid",
+          "paid",
+          "lines"
+        ],
+        "title": "StatementOut"
+      },
       "Team": {
         "properties": {
           "id": {
@@ -15067,6 +16251,56 @@
           "document_country"
         ],
         "title": "TravellerOut"
+      },
+      "UpstreamPartner": {
+        "properties": {
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth",
+            "description": "1: your direct parent"
+          },
+          "relationship_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship Type",
+            "description": "Your relationship to your direct parent"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResellerTermsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your direct parent's current terms for you"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_code",
+          "name",
+          "depth",
+          "relationship_type",
+          "terms"
+        ],
+        "title": "UpstreamPartner",
+        "description": "A partner above you: you buy through it, so its markup is included in your net."
       },
       "ValidationError": {
         "properties": {

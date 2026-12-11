@@ -293,7 +293,9 @@ function Relationships({ p }: { p: Partner }) {
           {p.relationships.map((r) => (
             <li key={r.id} className="flex items-center gap-3">
               {r.parent_partner_id === p.id
-                ? <span>Parent of <Link className="text-sky-700 underline" href={`/partners/${r.child_partner_id}`}>{r.child_name}</Link> ({r.relationship_type.replace("_", " ")})</span>
+                ? <span>Parent of <Link className="text-sky-700 underline" href={`/partners/${r.child_partner_id}`}>{r.child_name}</Link> ({r.relationship_type.replace("_", " ")})
+                    {r.account_reference ? ` · ref ${r.account_reference}` : ""}
+                    {r.terms_markup_percent != null ? ` · terms ${Number(r.terms_markup_percent)} %${Number(r.terms_markup_fixed) > 0 ? ` + ${Number(r.terms_markup_fixed).toFixed(2)}${r.terms_per_passenger ? " per passenger" : " per booking"}` : ""}` : " · no terms"}</span>
                 : <span>Child of <Link className="text-sky-700 underline" href={`/partners/${r.parent_partner_id}`}>{r.parent_name}</Link> ({r.relationship_type.replace("_", " ")})</span>}
               {r.parent_partner_id === p.id && (
                 <ActionForm action={removeRelationship}>

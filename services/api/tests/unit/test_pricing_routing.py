@@ -58,7 +58,7 @@ def test_price_components_and_exact_total():
     assert p.fees_amount == Decimal("14.00")             # 7 EUR x 2 passengers
     assert p.total_amount == p.base_amount + p.markup_amount + p.fees_amount
     assert [r["kind"] for r in p.applied_rules] == ["markup", "service_fee"]
-    assert p.inputs["engine"] == "pricing-v2"
+    assert p.inputs["engine"] == "pricing-v3"
 
 
 def test_missing_fx_rate_is_an_error():

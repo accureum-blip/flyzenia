@@ -70,6 +70,11 @@ export function BookForm({ offerId, quoteId, customerId, customerEmail, total, c
       <input type="hidden" name="passenger_count" value={slots.length} />
       {slots.map((type, i) => <Passenger key={i} i={i} type={type} travellers={travellers} />)}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="save_travellers" defaultChecked /> Save new passengers to the customer&apos;s profile</label>
+      <label className="flex items-center gap-2 text-sm">
+        <span className="text-gray-600">Your reference (optional)</span>
+        <input name="downstream_reference" maxLength={60} aria-label="Your reference" className={`${inputClass} w-48`} />
+        <span className="text-xs text-gray-500">your own file number; partners you sell through see it</span>
+      </label>
       <fieldset className="grid grid-cols-2 gap-2 rounded border p-3 text-sm">
         <legend className="px-1 font-medium">Booking contact</legend>
         <input name="contact_email" type="email" placeholder={customerEmail ?? "Email (required: customer has none)"} required={!customerEmail} aria-label="Contact email" className={inputClass} />
