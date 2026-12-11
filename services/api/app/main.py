@@ -20,6 +20,7 @@ from app.modules.apidist.router import partner_router as api_partner_router
 from app.modules.bookings.router import admin_router as admin_bookings_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.corporate.router import router as corporate_router
+from app.modules.customers.router import router as customers_admin_router
 from app.modules.finance.router import admin_router as finance_admin_router
 from app.modules.finance.router import partner_router as finance_partner_router
 from app.modules.funds.router import admin_router as funds_admin_router
@@ -84,7 +85,7 @@ def create_app() -> FastAPI:
                    pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
                    finance_admin_router, finance_partner_router, brand_router, tenants_admin_router,
                    api_admin_router, api_client_router, api_partner_router, distribution_router,
-                   marketing_admin_router, marketing_public_router):
+                   marketing_admin_router, marketing_public_router, customers_admin_router):
         app.include_router(router)
     api_docs.install(app)
     return app

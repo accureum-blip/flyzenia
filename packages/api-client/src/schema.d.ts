@@ -3216,6 +3216,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customers the caller may see, with booking activity */
+        get: operations["list_customers_v1_admin_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer profile with saved travellers, bookings and spend */
+        get: operations["get_customer_v1_admin_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a customer, or suspend / close it */
+        patch: operations["update_customer_v1_admin_customers__customer_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4924,6 +4959,37 @@ export interface components {
              */
             payment_terms_days: number;
         };
+        /** CustomerBookingRow */
+        CustomerBookingRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Sales Channel */
+            sales_channel: string;
+            /** Origin */
+            origin: string | null;
+            /** Destination */
+            destination: string | null;
+            /** Departure At */
+            departure_at: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Provider Name */
+            provider_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** CustomerDetail */
         CustomerDetail: {
             /**
@@ -4961,6 +5027,75 @@ export interface components {
             /** Quotes */
             quotes: components["schemas"]["QuoteSummary"][];
         };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Customer Type */
+            customer_type: string;
+            /** Status */
+            status: string;
+            /**
+             * Source
+             * @description self_service: signed up on a storefront; partner: created by an agency
+             * @enum {string}
+             */
+            source: "self_service" | "partner";
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Partner Id */
+            partner_id: string | null;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Has Login */
+            has_login: boolean;
+            /** Traveller Count */
+            traveller_count: number;
+            /** Booking Count */
+            booking_count: number;
+            /** Last Booking At */
+            last_booking_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Notes */
+            notes: string | null;
+            /** Login Email */
+            login_email: string | null;
+            /** Login Last Sign In At */
+            login_last_sign_in_at: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Spend */
+            spend: components["schemas"]["SpendOut"][];
+            /** Travellers */
+            travellers: components["schemas"]["TravellerRow"][];
+            /** Bookings */
+            bookings: components["schemas"]["CustomerBookingRow"][];
+            /** Can Manage */
+            can_manage: boolean;
+        };
         /** CustomerIn */
         CustomerIn: {
             /**
@@ -4977,6 +5112,13 @@ export interface components {
             phone?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** CustomerList */
+        CustomerList: {
+            /** Items */
+            items: components["schemas"]["CustomerRow"][];
+            /** Total */
+            total: number;
         };
         /** CustomerOut */
         CustomerOut: {
@@ -5008,6 +5150,69 @@ export interface components {
             traveller_count: number;
             /** Booking Count */
             booking_count: number;
+        };
+        /** CustomerPatch */
+        CustomerPatch: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Customer Type */
+            customer_type?: ("individual" | "company") | null;
+            /** Status */
+            status?: ("active" | "suspended" | "closed") | null;
+        };
+        /** CustomerRow */
+        CustomerRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Customer Type */
+            customer_type: string;
+            /** Status */
+            status: string;
+            /**
+             * Source
+             * @description self_service: signed up on a storefront; partner: created by an agency
+             * @enum {string}
+             */
+            source: "self_service" | "partner";
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Partner Id */
+            partner_id: string | null;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Has Login */
+            has_login: boolean;
+            /** Traveller Count */
+            traveller_count: number;
+            /** Booking Count */
+            booking_count: number;
+            /** Last Booking At */
+            last_booking_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CustomerUpdate */
         CustomerUpdate: {
@@ -8457,6 +8662,15 @@ export interface components {
             /** Amount */
             amount: string;
         };
+        /** SpendOut */
+        SpendOut: {
+            /** Currency */
+            currency: string;
+            /** Ticketed Amount */
+            ticketed_amount: string;
+            /** Bookings */
+            bookings: number;
+        };
         /** SpendReport */
         SpendReport: {
             /**
@@ -8909,6 +9123,32 @@ export interface components {
             document_expiry: string | null;
             /** Document Country */
             document_country: string | null;
+        };
+        /** TravellerRow */
+        TravellerRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string | null;
+            /** Given Name */
+            given_name: string;
+            /** Family Name */
+            family_name: string;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Gender */
+            gender: string;
+            /** Nationality */
+            nationality: string | null;
+            /** Document Type */
+            document_type: string | null;
+            /** Document Number Masked */
+            document_number_masked: string | null;
+            /** Document Expiry */
+            document_expiry: string | null;
         };
         /**
          * UpstreamPartner
@@ -16125,6 +16365,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClickOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customers_v1_admin_customers_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                tenant_id?: string | null;
+                source?: ("self_service" | "partner") | null;
+                status?: ("active" | "suspended" | "closed" | "pending") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_v1_admin_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_v1_admin_customers__customer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
                 };
             };
             /** @description Validation Error */
