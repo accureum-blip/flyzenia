@@ -518,6 +518,60 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 ### Phase 9 — API distribution (3 weeks)
 - Migration 014. API client registration, hashed keys + scopes, plans, Redis rate limits, usage metering → billing, webhooks with signed payloads and retries, public OpenAPI docs.
 
+> **✅ Built.**
+> - **Migration** `20261218000001_api_distribution`.
+>   - Plans and clients: `api_plans`, `api_clients` (issued to a partner, with an IP allowlist and a house
+>     customer), `api_subscriptions` (terms copied; one current plan per client).
+>   - `api_keys`: SHA-256 hash plus prefix, checked scopes, expiry, revocation, last used.
+>   - Usage and bills: `api_usage_daily`, `api_bills` (`API-nnnnnn`, append-only).
+>   - Webhooks: `webhook_endpoints` (encrypted signing secret), `webhook_events` and `webhook_deliveries`. The
+>     trigger `app.queue_api_webhooks` turns API booking status changes into events and deliveries in the same
+>     transaction.
+>   - `api_clients.manage` granted to `b2b_manager`, `partner_owner` and `partner_admin`.
+>   - RLS on all of it. Key hashes and webhook secrets are not readable by signed-in users.
+> - **Auth** (`app/modules/apidist/auth.py`).
+>   - The `X-API-Key` key is compared by hash. Every request checks revocation, expiry, client and partner
+>     status, the IP allowlist and scopes.
+>   - API routes use a unit of work with no user, and never accept Supabase sessions. Audit rows record the API
+>     client as the actor.
+> - **Limits and metering.**
+>   - Per-client fixed-window rate limit in Redis, with `X-RateLimit-*` and `Retry-After` headers (added by the
+>     request middleware, also on errors).
+>   - Optional daily search cap, for look-to-book.
+>   - Usage counters in Redis, flushed to `api_usage_daily` (`apidist.flush_usage`, every 5 min).
+> - **Public API** (`/api/v1`): `me`, flight search and offer re-pricing, and bookings (create, list, get, pay,
+>   cancel).
+>   - Create, pay and cancel need an `Idempotency-Key`.
+>   - Bookings use the `api` channel for the partner: priced with API-channel rules and the partner's profile,
+>     within the partner's limits, and paid from wallet, credit or card.
+>   - The partner's agent desk and reports show them.
+> - **Webhooks.**
+>   - HMAC-SHA256 signed (`t=…,v1=…`), sent by `webhooks.deliver` (woken after status changes; also every 30 s).
+>   - Retried with backoff over about 2 days, then marked failed. Deliveries can be redelivered and test pings
+>     sent, and secrets rotated.
+>   - Outside local/test: https only, and the target must resolve to public addresses (checked before every
+>     delivery).
+> - **Billing.** `apidist.monthly_bills` runs on the 1st: the prorated plan fee, requests above the prorated
+>   allowance per 1,000, and a fee per ticketed booking. Ledger: Dr `api_receivable` / Cr `api_revenue`; a payment
+>   posts Dr `bank_clearing`. Reconciliation checks open bills against the receivable.
+> - **Docs.** `/api/docs` and `/api/v1/openapi.json`, always served. The console schema (and the generated TS
+>   client) leave out `/api` routes.
+> - **Console.**
+>   - Staff: **API clients** (register, plan, suspend), **API plans**, **API usage bills**.
+>   - Partners: **API access** (keys shown once, allowed addresses, webhooks with deliveries, usage, bills).
+> - **Tests.**
+>   - pgTAP `010_api_distribution`.
+>   - `tests/unit/test_apidist.py`.
+>   - `test_phase9_api_distribution.py`, against the live stack, with a local signed-webhook receiver.
+>
+> Known gaps / follow-ups:
+> - **Sandbox.** No separate test keys or sandbox environment; every key books against the configured suppliers.
+> - **Rate limits.** A fixed one-minute window, so short bursts at a window edge are possible. Usage counted since
+>   the last flush is lost if Redis loses data.
+> - **Unpaid bills.** Not enforced: no automatic suspension or dunning, and no PDF or tax.
+> - **Webhooks.** Not ordered across events, and endpoints that keep failing are not disabled automatically.
+> - **Clients.** Partners cannot request a new client or plan change themselves; staff do it.
+
 ### Phase 10 — Marketing integrations & optimisation (blueprint P7, ongoing)
 - Migration 016. Metasearch feeds/deeplinks with master + scoped toggles (never coupled to inventory providers), attribution events, provider performance-based routing.
 

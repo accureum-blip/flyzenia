@@ -1,7 +1,7 @@
 # Roles and permissions
 
 This matrix lists the system roles (blueprint §6). It was generated from the database seed in migrations 002 and
-008, with the changes from 009, 010 and the white-label migration (Phase 8), and the database is the source of truth: `app.has_permission()` decides every check at request time, and
+008, with the changes from 009, 010 and the white-label (Phase 8) and API distribution (Phase 9) migrations, and the database is the source of truth: `app.has_permission()` decides every check at request time, and
 the API and RLS policies both call it.
 
 ## How a permission applies
@@ -87,7 +87,7 @@ the API and RLS policies both call it.
 
 | Permission | `super_admin`<br>(platform) | `operations_admin`<br>(platform) | `b2b_manager`<br>(platform) | `finance_admin`<br>(platform) | `supplier_manager`<br>(platform) | `marketing_admin`<br>(platform) | `support_agent`<br>(platform) | `reporting_analyst`<br>(platform) | `compliance_audit`<br>(platform) | `tenant_admin`<br>(tenant) | `tenant_staff`<br>(tenant) |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `api_clients.manage` | ● |  |  |  |  |  |  |  |  |  |  |
+| `api_clients.manage` | ● |  | ● |  |  |  |  |  |  |  |  |
 | `audit.read` | ● |  |  |  |  |  |  |  | ● | ● |  |
 | `organisation.manage` | ● |  | ● |  |  |  |  |  |  |  |  |
 | `partners.approve` | ● |  | ● |  |  |  |  |  |  |  |  |
@@ -143,6 +143,16 @@ the API and RLS policies both call it.
 - Console audiences: **internal** pages are for platform staff only. The **brand** audience (the *My brand* group)
   appears for brand users, and for staff who open a brand with `?tenant=<id>`.
 
+**API clients (Phase 9).**
+- API keys are not users. They hold none of these permissions and cannot sign in to the console.
+- A key carries **scopes**: `search`, `bookings.read`, `bookings.write`, `bookings.cancel`. It acts only for its
+  own client's bookings, and only while the client and its partner are active.
+- `api_clients.manage` at **platform** scope (`super_admin`, `b2b_manager`) registers clients, sets plans and
+  suspends clients.
+- At **partner** scope (`partner_owner`, `partner_admin`), it lets the partner manage its own clients: keys,
+  allowed addresses and webhooks, plus usage and bills.
+- API usage bills use the platform's `invoices.read` and `invoices.manage`.
+
 ## Partner and corporate roles
 
 | Permission | `partner_owner`<br>(partner) | `partner_admin`<br>(partner) | `branch_manager`<br>(branch) | `team_manager`<br>(team) | `travel_agent`<br>(partner) | `corporate_travel_manager`<br>(partner) | `corporate_approver`<br>(partner) | `corporate_traveller`<br>(partner) | `reseller_admin`<br>(partner) | `reseller_agent`<br>(partner) | `partner_finance_user`<br>(partner) |
@@ -172,3 +182,4 @@ the API and RLS policies both call it.
 | `roles.assign` | ● | ● |  |  |  |  |  |  | ● |  |  |
 | `users.manage` | ● | ● |  |  |  | ● |  |  | ● |  |  |
 | `users.read` | ● | ● | ● | ● |  | ● |  |  | ● |  |  |
+| `api_clients.manage` | ● | ● |  |  |  |  |  |  |  |  |  |

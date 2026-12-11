@@ -9,6 +9,8 @@ const EXPORTABLE = new RegExp("^/v1/(" + [
   "corporate/spend",
   "reseller/bookings",
   "tenants/[0-9a-f-]{36}/(reports/sales|bills)",
+  "admin/api-bills",
+  "api-clients/[0-9a-f-]{36}/bills",
 ].join("|") + ")$");
 
 /** `/export/v1/...?...` streams `/v1/...?...&format=csv` from the API as a download. */

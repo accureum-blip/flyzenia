@@ -53,6 +53,8 @@ class UnitOfWork:
         self.principal = principal
         self._in_user_role = False
         self._after_commit: list[AfterCommit] = []
+        # Set by API-key authentication (Phase 9): requests from an API client have no user principal.
+        self.api_client_id: Any | None = None
 
     def after_commit(self, callback: AfterCommit) -> None:
         """Run `callback` once the transaction has committed (e.g. enqueue a job)."""

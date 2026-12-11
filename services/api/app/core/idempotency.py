@@ -47,12 +47,15 @@ async def run_idempotent(
     payload: Any,
     handler: Callable[[], Awaitable[tuple[int, Any]]],
 ) -> JSONResponse:
-    if uow.principal is None:
+    if uow.principal is not None:
+        owner = uow.principal.owner_key
+    elif uow.api_client_id is not None:
+        owner = f"api_client:{uow.api_client_id}"
+    else:
         raise Unauthenticated()
     key = request.headers.get(HEADER)
     if not key or not (8 <= len(key) <= 255):
         raise IdempotencyKeyMissing()
-    owner = uow.principal.owner_key
     digest = request_hash(payload)
 
     async with uow.system():

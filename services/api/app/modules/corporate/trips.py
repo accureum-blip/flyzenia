@@ -250,7 +250,8 @@ async def _pay_on_account(uow: UnitOfWork, agent: Agent, booking_id: UUID) -> Bo
         return await queries.get_booking(uow, booking_id)
     b = await lock_booking(uow, booking_id)
     try:
-        return await pay_from_funds(uow, b, method)
+        await pay_from_funds(uow, b, method)
+        return await queries.get_booking(uow, booking_id)
     except Conflict as exc:   # funds checks run before anything is written
         await audit.record(uow, action="corporate.account_payment_failed", resource_type="booking",
                            resource_id=booking_id, tenant_id=agent.tenant_id,

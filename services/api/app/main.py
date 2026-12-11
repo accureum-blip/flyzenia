@@ -12,6 +12,11 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.runtime import create_runtime
 from app.modules.admin.router import router as admin_router
 from app.modules.agency.router import router as agency_router
+from app.modules.apidist import docs as api_docs
+from app.modules.apidist.public import router as distribution_router
+from app.modules.apidist.router import admin_router as api_admin_router
+from app.modules.apidist.router import client_router as api_client_router
+from app.modules.apidist.router import partner_router as api_partner_router
 from app.modules.bookings.router import admin_router as admin_bookings_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.corporate.router import router as corporate_router
@@ -64,8 +69,9 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id", "X-Storefront-Host",
-                       "X-Currency"],
-        expose_headers=["X-Correlation-Id", "Idempotent-Replayed"],
+                       "X-Currency", "X-API-Key"],
+        expose_headers=["X-Correlation-Id", "Idempotent-Replayed", "X-RateLimit-Limit", "X-RateLimit-Remaining",
+                        "X-RateLimit-Reset", "Retry-After"],
     )
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
@@ -74,8 +80,10 @@ def create_app() -> FastAPI:
                    admin_router, admin_bookings_router, providers_router, partner_public_router, partners_admin_router,
                    partner_portal_router, agency_router, funds_partner_router, funds_admin_router,
                    pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
-                   finance_admin_router, finance_partner_router, brand_router, tenants_admin_router):
+                   finance_admin_router, finance_partner_router, brand_router, tenants_admin_router,
+                   api_admin_router, api_client_router, api_partner_router, distribution_router):
         app.include_router(router)
+    api_docs.install(app)
     return app
 
 

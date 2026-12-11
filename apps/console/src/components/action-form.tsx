@@ -14,6 +14,13 @@ export function ActionForm({ action, children, className }: { action: Action; ch
       {children}
       {state.error && <p role="alert" className="text-xs text-red-600">{state.error}</p>}
       {state.ok && <p role="status" className="text-xs text-green-700">{state.ok}</p>}
+      {state.secret && (
+        <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-xs">
+          <span className="font-medium text-amber-900">Copy it now: it is shown only once.</span>
+          <input readOnly value={state.secret} aria-label="Secret" onFocus={(e) => e.currentTarget.select()}
+                 className="w-full rounded border bg-white px-2 py-1 font-mono" />
+        </div>
+      )}
     </form>
   );
 }

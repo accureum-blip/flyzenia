@@ -1,5 +1,8 @@
 """Imports every module that registers background jobs (see app.core.jobs)."""
 
+import app.modules.apidist.billing
+import app.modules.apidist.usage
+import app.modules.apidist.webhooks
 import app.modules.bookings.fulfilment
 import app.modules.corporate.trips
 import app.modules.finance.invoicing

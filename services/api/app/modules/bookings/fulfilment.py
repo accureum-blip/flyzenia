@@ -79,8 +79,10 @@ async def _live_payment(uow: UnitOfWork, booking_id: UUID) -> Any:
 async def _transition(uow: UnitOfWork, booking_id: UUID, status: str, reason: str, **fields: Any) -> None:
     await uow.set_status_reason(reason)
     sets = ", ".join(["status = cast(:status as public.booking_status)"] + [f"{k} = :{k}" for k in fields])
-    await uow.execute(f"update public.bookings set {sets} where id = :id",
-                      {"id": booking_id, "status": status, **fields})
+    api_client = (await uow.execute(f"update public.bookings set {sets} where id = :id returning api_client_id",
+                                    {"id": booking_id, "status": status, **fields})).scalar()
+    if api_client is not None:   # the status change queued webhook deliveries (trigger)
+        enqueue(uow, "webhooks.deliver")
 
 
 async def _notify(uow: UnitOfWork, b: Any, template: str, **extra: Any) -> None:
@@ -345,10 +347,12 @@ async def _cancel(booking_id: str) -> str:
 async def expire_unpaid() -> int:
     async with runtime().db.unit_of_work(None) as uow:
         await uow.set_status_reason("payment window closed")
-        ids = (await uow.execute(
+        rows = (await uow.execute(
             "update public.bookings set status = 'expired' where status in ('pending_payment', 'payment_failed') "
-            "and offer_expires_at < now() returning id")).scalars().all()
-    return len(ids)
+            "and offer_expires_at < now() returning id, api_client_id")).all()
+        if any(r.api_client_id for r in rows):
+            enqueue(uow, "webhooks.deliver")
+    return len(rows)
 
 
 @job("bookings.recover")

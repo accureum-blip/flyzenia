@@ -68,6 +68,14 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                            "Hello {name},\n\nYour white-label subscription bill {bill_number} for {period} is ready "
                            "in the console under Billing.\n\nTotal: {total} {currency}\nDue: {due_date}\n\n"
                            "Thank you."),
+    "api_bill_issued": ("API bill {bill_number}: {total} {currency} due {due_date}",
+                        "Hello,\n\nThe API usage bill {bill_number} for {client} ({period}) is ready in the "
+                        "console under API access.\n\nRequests: {requests}\nTotal: {total} {currency}\n"
+                        "Due: {due_date}\n\nThank you."),
+    "api_key_created": ("New API key for {client}",
+                        "Hello,\n\nA new API key \"{key_name}\" ({prefix}…) was created for {client} by {by}.\n"
+                        "Scopes: {scopes}\n\nIf you did not expect this, revoke the key in the console under "
+                        "API access and contact us."),
     "invoice_issued": ("Invoice {invoice_number}: {total} {currency} due {due_date}",
                        "Hello,\n\nInvoice {invoice_number} for your credit account activity from {period} is "
                        "ready in the console under Invoices & statements.\n\nTotal: {total} {currency}\n"

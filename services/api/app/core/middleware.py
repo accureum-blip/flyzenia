@@ -41,6 +41,13 @@ class RequestContextMiddleware:
                 status_code = message["status"]
                 message.setdefault("headers", [])
                 message["headers"].append((CORRELATION_HEADER.encode(), correlation_id.encode()))
+                # Headers a handler asked for via request.state.response_headers (e.g. API rate limits),
+                # added here so they also reach error responses.
+                extra = (scope.get("state") or {}).get("response_headers") or {}
+                existing = {k.lower() for k, _ in message["headers"]}
+                for name, value in extra.items():
+                    if name.lower().encode() not in existing:
+                        message["headers"].append((name.encode(), str(value).encode()))
             await send(message)
 
         try:

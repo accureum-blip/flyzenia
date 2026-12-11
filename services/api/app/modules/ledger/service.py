@@ -39,14 +39,22 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     # Phase 8: white-label subscriptions (platform tenant's books)
     "tenant_receivable": ("debit", "Subscription fees billed to a white-label brand, awaiting payment"),
     "subscription_revenue": ("credit", "White-label subscription revenue"),
+    # Phase 9: API distribution (platform tenant's books)
+    "api_receivable": ("debit", "API usage billed to an API client, awaiting payment"),
+    "api_revenue": ("credit", "API subscription and usage revenue"),
 }
 PARTNER_ACCOUNTS = frozenset({"partner_wallet", "partner_wallet_held", "partner_receivable", "partner_credit_held",
                               "partner_earnings_payable"})
 TENANT_ACCOUNTS = frozenset({"tenant_receivable"})
+API_CLIENT_ACCOUNTS = frozenset({"api_receivable"})
 
 
 def _owner_type(code: str) -> str:
-    return "partner" if code in PARTNER_ACCOUNTS else "tenant" if code in TENANT_ACCOUNTS else "platform"
+    if code in PARTNER_ACCOUNTS:
+        return "partner"
+    if code in TENANT_ACCOUNTS:
+        return "tenant"
+    return "api_client" if code in API_CLIENT_ACCOUNTS else "platform"
 
 
 @dataclass(frozen=True)

@@ -227,6 +227,38 @@ existing partners on the partner page. Links follow the same rules: same currenc
     Dr `tenant_receivable` / Cr `subscription_revenue`.
   - The brand's own markup goes to the brand's books, not the platform's.
 
+### API distribution (Phase 9)
+
+- **Register.** Staff register an API client for an agency or wholesaler under **API clients**
+  (`b2b@flyzenia.local`) and choose a plan. Plans are listed under **API plans**; *API Basic* and *API Pro* are
+  seeded.
+- **Self-service.** The partner's owner or admin manages its clients under **API access** (`owner@skyline.local`):
+  - keys with scopes and an optional expiry (the full key is shown once);
+  - allowed IP addresses;
+  - webhook endpoints;
+  - deliveries, with redelivery;
+  - daily usage and bills.
+- **The API.** It is served under `/api/v1`, and keys go in the `X-API-Key` header. Docs are at
+  <http://127.0.0.1:8000/api/docs>, and the OpenAPI document is at `/api/v1/openapi.json`. The flow is: search →
+  (re-price) → book with `expected_total` → pay (`wallet`, `credit` or `card`) → tickets.
+  - Bookings use the `api` channel and are made for the partner.
+  - Pricing is API-channel rules plus the partner's pricing profile.
+  - Suppliers must be enabled for the `api` channel under **Flight providers**.
+  - Try it with the seeded development key:
+    `curl -H 'X-API-Key: fz_live_skyline1_DevOnlyKeyDoNotUseInProduction00000001' http://127.0.0.1:8000/api/v1/me`.
+- **Limits.** Each client has a per-minute rate limit, shared by all its keys. Responses carry the
+  `X-RateLimit-*` headers, and an over-limit request gets `429` with `Retry-After`. A plan can also cap searches per
+  day.
+- **Webhooks.** Booking status changes are sent as JSON, signed with
+  `Flyzenia-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")`.
+  - Failed deliveries are retried with backoff for about 2 days (8 attempts).
+  - Outside local/test, endpoints must use https on public addresses.
+- **Billing.**
+  - Usage is counted in Redis and saved to `api_usage_daily` every 5 minutes.
+  - On the 1st, each client is billed for the plan fee, requests above the allowance and a fee per ticketed
+    booking (`API-nnnnnn`). Bills are prorated across plan changes.
+  - Finance records payments under **API usage bills**. Ledger: Dr `api_receivable` / Cr `api_revenue`.
+
 ### Development supplier and payments
 
 Flights come from a deterministic **mock supplier** (any 3-letter codes; fictional carriers) and payments

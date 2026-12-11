@@ -6,6 +6,8 @@ export interface FormState {
   ok?: string;
   /** Set when the airline price changed: the form shows it and asks again. */
   newTotal?: string;
+  /** A credential shown once (API key, webhook signing secret). */
+  secret?: string;
 }
 
 export function problem(e: unknown): FormState {

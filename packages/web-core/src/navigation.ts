@@ -51,6 +51,7 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Invoices & statement", href: "/company/invoices", anyOf: ["invoices.read"], audience: "partner" },
       { label: "Sales reports", href: "/company/reports", anyOf: ["reports.read"], audience: "partner" },
       { label: "Agency markup", href: "/company/markups", anyOf: ["pricing.read"], audience: "partner", partnerTypes: AGENCY },
+      { label: "API access", href: "/company/api", anyOf: ["api_clients.manage"], audience: "partner", partnerTypes: AGENCY },
     ],
   },
   {
@@ -94,6 +95,7 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Invoices & ageing", href: "/finance/invoices", anyOf: ["invoices.read"], audience: "internal" },
       { label: "Refunds & chargebacks", href: "/finance/payments", anyOf: ["payments.read"], audience: "internal" },
       { label: "Brand subscription bills", href: "/finance/subscriptions", anyOf: ["invoices.read"], audience: "internal" },
+      { label: "API usage bills", href: "/finance/api-bills", anyOf: ["invoices.read"], audience: "internal" },
     ],
   },
   {
@@ -112,7 +114,8 @@ export const consoleNavigation: NavGroup[] = [
     items: [
       { label: "White-label brands", href: "/tenants", anyOf: ["tenants.read"], audience: "internal" },
       { label: "Subscription plans", href: "/tenants/plans", anyOf: ["tenants.read"], audience: "internal" },
-      { label: "API clients", href: "/api-clients", anyOf: ["api_clients.manage"] },
+      { label: "API clients", href: "/api-clients", anyOf: ["api_clients.manage"], audience: "internal" },
+      { label: "API plans", href: "/api-clients/plans", anyOf: ["api_clients.manage"], audience: "internal" },
       { label: "Flight providers", href: "/providers", anyOf: ["providers.read"] },
       { label: "Marketing", href: "/marketing", anyOf: ["marketing.manage"] },
       { label: "Support", href: "/support", anyOf: ["support.read"] },

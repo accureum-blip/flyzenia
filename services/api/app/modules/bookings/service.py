@@ -91,8 +91,8 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
     """Write booking, items, passengers and the commercial snapshot; audit it. Caller has authorised.
 
     status 'pending_approval' (corporate) holds the booking until the airline's offer expires, so approvers have
-    as long as possible; otherwise the payment window applies."""
-    assert uow.principal is not None
+    as long as possible; otherwise the payment window applies. API bookings have no user (booked by the client)."""
+    assert uow.principal is not None or ctx.api_client_id is not None
     assert status in ("pending_payment", "pending_approval")
     price = offer.price
     expires_at = (offer.supplier.expires_at if status == "pending_approval"
@@ -105,14 +105,15 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
               (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, parent_partner_id,
                organisation_id, branch_id, team_id, quote_id, corporate_employee_id, provider_id, provider_code,
                supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at, status,
-               reseller_path, downstream_reference)
+               reseller_path, downstream_reference, api_client_id)
             values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :parent,
                     :org, :branch, :team, :quote, :employee, :provider,
                     :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires,
-                    cast(:status as public.booking_status), cast(:path as uuid[]), :dref)
+                    cast(:status as public.booking_status), cast(:path as uuid[]), :dref, :api_client)
             returning id
             """,
-            {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id, "user": uow.principal.user_id,
+            {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id,
+             "user": uow.principal.user_id if uow.principal else None, "api_client": ctx.api_client_id,
              "partner": who.partner_id, "parent": who.parent_partner_id, "org": who.organisation_id,
              "branch": who.branch_id, "team": who.team_id, "quote": who.quote_id,
              "employee": who.corporate_employee_id, "status": status, "provider": offer.provider_id,
@@ -186,7 +187,8 @@ async def lock_booking(uow: UnitOfWork, booking_id: UUID):
     async with uow.system():
         b = (await uow.execute(
             """select id, reference, tenant_id, status::text as status, booked_by_user_id, currency, total_amount,
-                      offer_expires_at, contact_email::text as contact_email, partner_id, branch_id, team_id
+                      offer_expires_at, contact_email::text as contact_email, partner_id, branch_id, team_id,
+                      api_client_id
                from public.bookings where id = :id for update""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
@@ -228,6 +230,13 @@ async def _require_partner_actor(uow: UnitOfWork, b, permission: str, *, creator
 async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) -> BookingOut:
     b = await lock_booking(uow, booking_id)
     await _require_actor(uow, b, "bookings.create" if b.partner_id else "bookings.amend")
+    await settle_payment(uow, b, body)
+    return await queries.get_booking(uow, booking_id)
+
+
+async def settle_payment(uow: UnitOfWork, b, body: PaymentCreate) -> None:
+    """Pay a locked booking the caller may pay: partner funds or a card authorisation."""
+    booking_id = b.id
     if b.partner_id is not None:
         async with uow.system():
             methods = (await uow.execute("select payment_methods from public.b2b_partner_settings "
@@ -243,7 +252,8 @@ async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) ->
     if b.offer_expires_at <= datetime.now(UTC):
         raise Conflict("The payment window has closed; please search again", extra={"code": "booking_expired"})
     if body.method in funds.FUNDS_METHODS:
-        return await pay_from_funds(uow, b, body.method)
+        await pay_from_funds(uow, b, body.method)
+        return
     assert body.payment_token is not None
 
     rt = runtime()
@@ -286,10 +296,9 @@ async def pay_booking(uow: UnitOfWork, booking_id: UUID, body: PaymentCreate) ->
                        metadata={"payment_id": str(payment_id), "error_code": result.error_code})
     if result.success:
         enqueue(uow, "bookings.fulfil", booking_id=str(booking_id))
-    return await queries.get_booking(uow, booking_id)
 
 
-async def pay_from_funds(uow: UnitOfWork, b, method: str) -> BookingOut:
+async def pay_from_funds(uow: UnitOfWork, b, method: str) -> None:
     """Hold the partner's net amount on its wallet or credit; fulfilment captures it on confirmation."""
     async with uow.system():
         net = (await uow.execute("select total_amount - agency_markup_amount from public.booking_commercial_snapshots "
@@ -303,13 +312,18 @@ async def pay_from_funds(uow: UnitOfWork, b, method: str) -> BookingOut:
                        tenant_id=b.tenant_id, metadata={"payment_id": str(payment_id), "method": method,
                                                         "amount": str(net)})
     enqueue(uow, "bookings.fulfil", booking_id=str(b.id))
-    return await queries.get_booking(uow, b.id)
 
 
 async def request_cancellation(uow: UnitOfWork, booking_id: UUID, body: CancelRequest) -> BookingOut:
     b = await lock_booking(uow, booking_id)
     await _require_actor(uow, b, "bookings.cancel", creator_may=False)
-    reason = body.reason or "requested by customer"
+    await cancel_locked(uow, b, body.reason or "requested by customer")
+    return await queries.get_booking(uow, booking_id)
+
+
+async def cancel_locked(uow: UnitOfWork, b, reason: str) -> None:
+    """Cancel a locked booking the caller may cancel: at once before payment, else via the supplier (job)."""
+    booking_id = b.id
     async with uow.system():
         if b.status in queries.PAYABLE or b.status == "pending_approval":
             await uow.set_status_reason(reason)
@@ -326,4 +340,3 @@ async def request_cancellation(uow: UnitOfWork, booking_id: UUID, body: CancelRe
             raise Conflict(f"Booking cannot be cancelled in status '{b.status}'")
     await audit.record(uow, action="booking.cancel_requested", resource_type="booking", resource_id=booking_id,
                        tenant_id=b.tenant_id, metadata={"reason": reason, "from_status": b.status})
-    return await queries.get_booking(uow, booking_id)

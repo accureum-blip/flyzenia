@@ -75,6 +75,18 @@ async def run_checks(uow: UnitOfWork) -> tuple[int, list[dict[str, Any]]]:
         for o in owed:
             expect("brand subscription receivable", o.tenant_id, o.open_total,
                    await balance(uow, PLATFORM_TENANT, "tenant_receivable", o.currency.strip(), o.tenant_id))
+        # API usage bills: each API client's receivable equals its open bills (Phase 9).
+        api_owed = (await uow.execute(
+            """select x.client_id, x.currency, coalesce(sum(b.total), 0) as open_total
+               from (select owner_id as client_id, currency from public.ledger_accounts
+                      where code = 'api_receivable' and owner_type = 'api_client'
+                     union select api_client_id, currency from public.api_bills where status = 'open') x
+               left join public.api_bills b on b.api_client_id = x.client_id and b.currency = x.currency
+                                           and b.status = 'open'
+               group by x.client_id, x.currency""")).all()
+        for o in api_owed:
+            expect("API usage receivable", o.client_id, o.open_total,
+                   await balance(uow, PLATFORM_TENANT, "api_receivable", o.currency.strip(), o.client_id))
         trial = (await uow.execute(
             "select currency, sum(amount) as total from public.ledger_entries group by currency")).all()
         for row in trial:

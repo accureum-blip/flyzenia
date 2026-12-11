@@ -58,19 +58,26 @@ async def _resolve_passengers(uow: UnitOfWork, customer_id: UUID,
 
 
 async def _check_limits(uow: UnitOfWork, agent: Agent, total: Decimal, currency: str) -> None:
-    if agent.max_booking_amount is not None and total > agent.max_booking_amount:
+    await check_account_limits(uow, agent.partner_id, agent.max_booking_amount, agent.daily_booking_limit,
+                               total, currency)
+
+
+async def check_account_limits(uow: UnitOfWork, partner_id: UUID, max_amount: Decimal | None,
+                               daily_limit: int | None, total: Decimal, currency: str) -> None:
+    """The partner's per-booking and per-day limits (shared by agents, corporate trips and API clients)."""
+    if max_amount is not None and total > max_amount:
         raise Unprocessable(
-            f"This booking is above your account's limit of {round_money(agent.max_booking_amount, currency)} "
+            f"This booking is above your account's limit of {round_money(max_amount, currency)} "
             f"{currency}", extra={"code": "booking_limit"})
-    if agent.daily_booking_limit is not None:
+    if daily_limit is not None:
         async with uow.system():
             # Serialise concurrent bookings of one partner while counting.
-            await uow.execute("select 1 from public.b2b_partners where id = :p for update", {"p": agent.partner_id})
+            await uow.execute("select 1 from public.b2b_partners where id = :p for update", {"p": partner_id})
             today = (await uow.execute(
                 "select count(*) from public.bookings where partner_id = :p and created_at >= date_trunc('day', now())",
-                {"p": agent.partner_id})).scalar_one()
-        if today >= agent.daily_booking_limit:
-            raise Conflict(f"Your account's limit of {agent.daily_booking_limit} bookings per day is reached",
+                {"p": partner_id})).scalar_one()
+        if today >= daily_limit:
+            raise Conflict(f"Your account's limit of {daily_limit} bookings per day is reached",
                            extra={"code": "daily_limit"})
 
 

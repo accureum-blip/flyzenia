@@ -59,7 +59,8 @@ values ('20000000-0000-0000-0000-000000000001', 'mock', 'Mock Flights (dev)', 'm
 insert into public.provider_channel_settings (provider_id, scope_type, scope_value, is_enabled, priority) values
   ('20000000-0000-0000-0000-000000000001', 'channel', 'b2c',         true, 10),
   ('20000000-0000-0000-0000-000000000001', 'channel', 'white_label', true, 10),
-  ('20000000-0000-0000-0000-000000000001', 'channel', 'b2b',         true, 10);
+  ('20000000-0000-0000-0000-000000000001', 'channel', 'b2b',         true, 10),
+  ('20000000-0000-0000-0000-000000000001', 'channel', 'api',         true, 10);
 
 insert into public.pricing_rules (name, kind, sales_channel, tenant_id, percent, fixed_amount, currency, per_passenger, priority) values
   ('Platform default markup',     'markup',      null,          null,                                   5.0, 0,  'USD', false, 100),
@@ -362,3 +363,32 @@ insert into public.tenant_subscriptions (tenant_id, plan_id, currency, monthly_f
 select '00000000-0000-0000-0000-0000000000b1', id, currency, monthly_fee, included_bookings, booking_fee, sales_percent,
        max_custom_domains, (date_trunc('month', now()) - interval '2 months')::date
 from public.subscription_plans where code = 'starter';
+
+
+-- -----------------------------------------------------------------------------
+-- Phase 9: API distribution — plans, and an API client for Skyline with a known development key
+-- -----------------------------------------------------------------------------
+insert into public.api_plans (id, code, name, description, currency, monthly_fee, included_requests,
+                              overage_per_1000, booking_fee, requests_per_minute, searches_per_day) values
+  ('a0000000-0000-0000-0000-000000000001', 'api-basic', 'API Basic', 'Integrations getting started.',
+   'GBP', 99, 10000, 2.00, 1.00, 60, 5000),
+  ('a0000000-0000-0000-0000-000000000002', 'api-pro', 'API Pro', 'High-volume distribution.',
+   'GBP', 499, 250000, 1.00, 0.50, 600, null);
+
+insert into public.customers (id, tenant_id, owner_partner_id, customer_type, full_name, email) values
+  ('a0000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000001',
+   '30000000-0000-0000-0000-000000000001', 'company', 'API: Skyline Booking API', 'api@skyline.local');
+insert into public.api_clients (id, tenant_id, partner_id, customer_id, name, contact_email, created_by) values
+  ('a0000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001',
+   '30000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-0000000000c1', 'Skyline Booking API',
+   'api@skyline.local', '10000000-0000-0000-0000-000000000002');
+insert into public.api_subscriptions (api_client_id, plan_id, currency, monthly_fee, included_requests,
+                                      overage_per_1000, booking_fee, requests_per_minute, searches_per_day, starts_on)
+select 'a0000000-0000-0000-0000-0000000000a1', id, currency, monthly_fee, included_requests, overage_per_1000,
+       booking_fee, requests_per_minute, searches_per_day, (date_trunc('month', now()) - interval '1 month')::date
+from public.api_plans where code = 'api-basic';
+-- Development only: fz_live_skyline1_DevOnlyKeyDoNotUseInProduction00000001
+insert into public.api_keys (api_client_id, name, prefix, key_hash, scopes) values
+  ('a0000000-0000-0000-0000-0000000000a1', 'Development key', 'fz_live_skyline1',
+   encode(extensions.digest('fz_live_skyline1_DevOnlyKeyDoNotUseInProduction00000001', 'sha256'), 'hex'),
+   array['search', 'bookings.read', 'bookings.write', 'bookings.cancel']);

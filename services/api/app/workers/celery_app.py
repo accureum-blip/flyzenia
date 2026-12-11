@@ -34,12 +34,16 @@ celery_app.conf.update(
         "recover-stuck-bookings": {"task": "bookings.recover", "schedule": 120.0},
         "sweep-notifications": {"task": "notifications.sweep", "schedule": 120.0},
         "reconcile-ledger": {"task": "finance.reconcile", "schedule": 3600.0},
-        # 1st of the month, 02:00 UTC: invoice last month's credit activity.
         "verify-domains": {"task": "tenants.verify_domains", "schedule": 300.0},
+        "deliver-webhooks": {"task": "webhooks.deliver", "schedule": 30.0},
+        "flush-api-usage": {"task": "apidist.flush_usage", "schedule": 300.0},
+        # 1st of the month, 02:00 UTC: invoice last month's credit activity.
+        "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
         # 1st of the month, 03:00 UTC: white-label subscription bills for last month.
         "monthly-tenant-bills": {"task": "tenants.monthly_bills",
                                  "schedule": crontab(minute=0, hour=3, day_of_month=1)},
-        "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
+        # 1st of the month, 04:00 UTC: API usage bills for last month (after usage is flushed).
+        "monthly-api-bills": {"task": "apidist.monthly_bills", "schedule": crontab(minute=0, hour=4, day_of_month=1)},
     },
 )
 

@@ -28,21 +28,24 @@ async def record(
 ) -> None:
     info = get_request_info()
     p = uow.principal
+    api_client = uow.api_client_id
     async with uow.system():
         await uow.execute(
             """
             insert into public.audit_logs (
-              tenant_id, actor_user_id, actor_type, action, resource_type, resource_id,
+              tenant_id, actor_user_id, actor_type, actor_api_client_id, action, resource_type, resource_id,
               correlation_id, ip_address, user_agent, before_data, after_data, metadata)
             values (
-              cast(:tenant_id as uuid), cast(:actor_user_id as uuid), :actor_type, :action, :resource_type,
+              cast(:tenant_id as uuid), cast(:actor_user_id as uuid), :actor_type, cast(:api_client as uuid),
+              :action, :resource_type,
               :resource_id, :correlation_id, cast(:ip as inet), :ua,
               cast(:before as jsonb), cast(:after as jsonb), cast(:metadata as jsonb))
             """,
             {
                 "tenant_id": str(tenant_id or (p.tenant_id if p else None) or "") or None,
                 "actor_user_id": str(p.user_id) if p else None,
-                "actor_type": actor_type or (p.actor_type if p else "system"),
+                "actor_type": actor_type or (p.actor_type if p else "api_client" if api_client else "system"),
+                "api_client": str(api_client) if api_client else None,
                 "action": action,
                 "resource_type": resource_type,
                 "resource_id": None if resource_id is None else str(resource_id),
