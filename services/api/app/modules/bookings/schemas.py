@@ -42,11 +42,24 @@ class ContactIn(BaseModel):
     phone: str | None = Field(None, max_length=30, pattern=r"^\+?[0-9 ()-]{6,30}$")
 
 
+class BookingFind(BaseModel):
+    reference: str = Field(min_length=8, max_length=8, pattern=r"^[A-Za-z0-9]{8}$")
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+                       description="The contact email given when booking")
+
+
+class SavedTravellerRef(BaseModel):
+    """A traveller saved on the customer's profile; the stored passport number is used without being shown."""
+    traveller_id: UUID
+    passenger_type: Literal["adult", "child", "infant"]
+
+
 class BookingCreate(BaseModel):
     offer_id: UUID
     expected_total: Decimal = Field(description="Total the customer agreed to; a different current price is rejected")
-    passengers: list[PassengerIn] = Field(min_length=1, max_length=9)
+    passengers: list[PassengerIn | SavedTravellerRef] = Field(min_length=1, max_length=9)
     contact: ContactIn
+    save_travellers: bool = Field(False, description="Save newly entered passengers to my account for next time")
 
 
 class PaymentCreate(BaseModel):

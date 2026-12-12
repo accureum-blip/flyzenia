@@ -241,9 +241,11 @@ class Invitation(BaseModel):
     role_code: str
     scope_type: PartnerScope
     scope_id: UUID
-    status: Literal["pending", "accepted", "revoked"]
+    status: Literal["pending", "accepted", "revoked", "declined"]
     created_at: datetime
     accepted_at: datetime | None
+    existing_account: bool = Field(False, description="Invited an email that already had an account; it is linked "
+                                                      "only when the person accepts")
 
 
 class Document(BaseModel):
@@ -256,6 +258,10 @@ class Document(BaseModel):
     review_note: str | None
     reviewed_at: datetime | None
     created_at: datetime
+    scan_status: Literal["clean", "not_scanned"] = Field(
+        "not_scanned", description="clean: passed the malware scan; not_scanned: uploaded before scanning existed "
+                                   "or with scanning off")
+    scanned_at: datetime | None = None
 
 
 class Relationship(BaseModel):

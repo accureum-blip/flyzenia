@@ -113,7 +113,8 @@ function Documents({ p }: { p: Partner }) {
             {p.documents.map((d) => (
               <tr key={d.id} className="border-t align-top">
                 <td className="py-1.5 pr-4">{d.doc_type.replaceAll("_", " ")}</td>
-                <td className="pr-4"><a className="font-medium text-indigo-600 hover:underline" href={`/documents/${d.id}?partner=${p.id}`} target="_blank" rel="noreferrer">{d.file_name}</a> <span className="text-slate-400">({Math.ceil(d.size_bytes / 1024)} KB)</span></td>
+                <td className="pr-4"><a className="font-medium text-indigo-600 hover:underline" href={`/documents/${d.id}?partner=${p.id}`} target="_blank" rel="noreferrer">{d.file_name}</a> <span className="text-slate-400">({Math.ceil(d.size_bytes / 1024)} KB)</span>
+                  <div className="text-xs">{d.scan_status === "clean" ? <span className="text-emerald-700">✓ Virus-scanned</span> : <span className="text-amber-700">⚠ Not virus-scanned (uploaded before scanning) — open with care</span>}</div></td>
                 <td className="pr-4 text-slate-500">{when(d.created_at)}</td>
                 <td className="pr-4">{d.status}{d.review_note && <div className="text-xs text-slate-500">{d.review_note}</div>}</td>
                 <td>

@@ -308,3 +308,124 @@ async def test_circuit_breaker_opens_after_repeated_failures(client):
         assert res["providers_failed"] == 1 and res["offers"] == []   # short-circuited, supplier not called
     finally:
         await redis.delete("cb:mock:open", "cb:mock:failures")
+
+
+# ---------------------------------------------------------- saved travellers
+async def test_saved_travellers_on_the_storefront(client, as_user, publishable_key):
+    import httpx
+
+    from app.core.config import get_settings
+
+    async with httpx.AsyncClient(timeout=10) as http:
+        res = await http.post(f"{get_settings().supabase_url}/auth/v1/signup", headers={"apikey": publishable_key},
+                              json={"email": f"saver-{uuid.uuid4().hex[:8]}@example.com", "password": "Password123!"})
+        assert res.status_code == 200, res.text
+    h = {"Authorization": f"Bearer {res.json()['access_token']}", "X-Storefront-Host": "localhost"}
+    assert (await client.get("/v1/me/travellers", headers=h)).json() == []
+
+    # Booking with "save for next time" stores the new passenger once, passport number masked.
+    offer = pick((await search(client, h))["offers"])
+    res = await client.post("/v1/bookings", headers={**h, "Idempotency-Key": key()}, json={
+        "offer_id": offer["id"], "expected_total": offer["price"]["total_amount"], "passengers": [ADULT],
+        "contact": {"email": "ada@example.com"}, "save_travellers": True})
+    assert res.status_code == 201, res.json()
+    [ada] = (await client.get("/v1/me/travellers", headers=h)).json()
+    assert (ada["given_name"], ada["document_number_masked"]) == ("Ada", "•••• 4567")
+
+    # Next time the saved traveller is picked by id; the stored passport goes to the airline.
+    offer = pick((await search(client, h))["offers"])
+    res = await client.post("/v1/bookings", headers={**h, "Idempotency-Key": key()}, json={
+        "offer_id": offer["id"], "expected_total": offer["price"]["total_amount"], "save_travellers": True,
+        "passengers": [{"traveller_id": ada["id"], "passenger_type": "adult"}], "contact": {"email": "ada@example.com"}})
+    assert res.status_code == 201, res.json()
+    px = res.json()["passengers"][0]
+    assert (px["family_name"], px["document_number_masked"]) == ("Lovelace", "•••• 4567")
+    assert len((await client.get("/v1/me/travellers", headers=h)).json()) == 1, "no duplicate on re-use"
+
+    # Add, edit (keeping the passport), remove.
+    res = await client.post("/v1/me/travellers", headers=h, json={
+        "given_name": "Charles", "family_name": "Babbage", "date_of_birth": "1981-12-26", "document_type": "passport",
+        "document_number": "P9876543", "nationality": "GB"})
+    assert res.status_code == 201 and len(res.json()) == 2
+    charles = next(t for t in res.json() if t["given_name"] == "Charles")
+    res = await client.put(f"/v1/me/travellers/{charles['id']}", headers=h, json={
+        "title": "mr", "given_name": "Charles", "family_name": "Babbage", "document_type": "passport",
+        "date_of_birth": "1981-12-26", "nationality": "GB"})
+    assert next(t for t in res.json() if t["id"] == charles["id"])["document_number_masked"] == "•••• 6543"
+    assert len((await client.delete(f"/v1/me/travellers/{charles['id']}", headers=h)).json()) == 1
+
+    # Nobody else can use or see them.
+    other = {**as_user(CUSTOMER), "X-Storefront-Host": "localhost"}
+    assert all(t["id"] != ada["id"] for t in (await client.get("/v1/me/travellers", headers=other)).json())
+    assert (await client.delete(f"/v1/me/travellers/{ada['id']}", headers=other)).status_code == 404
+    offer = pick((await search(client, other))["offers"])
+    res = await client.post("/v1/bookings", headers={**other, "Idempotency-Key": key()}, json={
+        "offer_id": offer["id"], "expected_total": offer["price"]["total_amount"],
+        "passengers": [{"traveller_id": ada["id"], "passenger_type": "adult"}], "contact": {"email": "x@example.com"}})
+    assert res.status_code == 404
+
+
+# ------------------------------------------------------------ guest checkout
+async def test_guest_checkout_and_find_my_booking(client, publishable_key):
+    import httpx
+
+    from app.core.config import get_settings
+
+    base = get_settings().supabase_url
+    async with httpx.AsyncClient(timeout=10) as http:
+        res = await http.post(f"{base}/auth/v1/signup", headers={"apikey": publishable_key}, json={})
+        assert res.status_code == 200, res.text  # anonymous sign-in
+        guest_token = res.json()["access_token"]
+    h = {"Authorization": f"Bearer {guest_token}", "X-Storefront-Host": "localhost"}
+    me = (await client.get("/v1/me", headers=h)).json()
+    assert me["actor_type"] == "customer" and me["email"] is None
+
+    # A guest books and pays like anyone else, but cannot keep saved travellers.
+    email = f"guest-{uuid.uuid4().hex[:8]}@example.com"
+    offer = pick((await search(client, h))["offers"])
+    res = await client.post("/v1/bookings", headers={**h, "Idempotency-Key": key()}, json={
+        "offer_id": offer["id"], "expected_total": offer["price"]["total_amount"], "passengers": [ADULT],
+        "contact": {"email": email}, "save_travellers": True})
+    assert res.status_code == 201, res.json()
+    booking = res.json()
+    assert (await pay(client, h, booking["id"])).status_code == 200
+    res = await client.get("/v1/me/travellers", headers=h)
+    assert res.status_code == 403 and res.json()["code"] == "account_required"
+
+    # Without the session: reference + contact email (any case) on the same storefront, and nothing else.
+    async def clear_limit():
+        async for k in runtime().redis.scan_iter("ratelimit:booking-find:*"):
+            await runtime().redis.delete(k)
+
+    await clear_limit()
+    store = {"X-Storefront-Host": "localhost"}
+    found = await client.post("/v1/bookings/find", headers=store,
+                              json={"reference": booking["reference"].lower(), "email": email.upper()})
+    assert found.status_code == 200, found.json()
+    assert found.json()["id"] == booking["id"] and found.json()["commercial"] is None
+    for wrong in ({"reference": booking["reference"], "email": "someone@example.com"},
+                  {"reference": "FZ000000", "email": email}):
+        assert (await client.post("/v1/bookings/find", headers=store, json=wrong)).status_code == 404
+    brand = {"X-Storefront-Host": "demo.localhost:3000"}
+    assert (await client.post("/v1/bookings/find", headers=brand,
+                              json={"reference": booking["reference"], "email": email})).status_code == 404
+    for _ in range(6):  # 10 lookups per IP per 15 minutes
+        await client.post("/v1/bookings/find", headers=store, json={"reference": "FZ000000", "email": email})
+    res = await client.post("/v1/bookings/find", headers=store, json={"reference": booking["reference"], "email": email})
+    assert res.status_code == 429
+    await clear_limit()
+
+    # The guest turns the session into an account: same user, so the booking stays theirs.
+    async with httpx.AsyncClient(timeout=10) as http:
+        res = await http.put(f"{base}/auth/v1/user", headers={"apikey": publishable_key,
+                                                              "Authorization": f"Bearer {guest_token}"},
+                             json={"email": email, "password": "Password123!"})
+        assert res.status_code == 200, res.text
+        res = await http.post(f"{base}/auth/v1/token?grant_type=password", headers={"apikey": publishable_key},
+                              json={"email": email, "password": "Password123!"})
+        assert res.status_code == 200, res.text
+    h = {"Authorization": f"Bearer {res.json()['access_token']}", "X-Storefront-Host": "localhost"}
+    assert (await client.get("/v1/me", headers=h)).json()["email"] == email
+    assert [b["id"] for b in (await client.get("/v1/bookings", headers=h)).json()] == [booking["id"]]
+    assert (await client.get("/v1/me/travellers", headers=h)).status_code == 200
+

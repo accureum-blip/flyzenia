@@ -97,7 +97,7 @@ async function Company() {
                 <option value="other">Other</option>
               </select>
             </Field>
-            <Field label="File (PDF, PNG or JPEG, up to 10 MB)">
+            <Field label="File (PDF, PNG or JPEG, up to 10 MB; checked for viruses)">
               <input name="file" type="file" required accept="application/pdf,image/png,image/jpeg" className="text-sm" />
             </Field>
             <Submit>Upload</Submit>

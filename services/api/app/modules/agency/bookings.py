@@ -5,56 +5,26 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import Request
-from pydantic import ValidationError
 
 from app.core import audit
-from app.core.crypto import decrypt_pii
 from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
 from app.core.money import round_money
 from app.modules.agency import listing, quotes
 from app.modules.agency.access import Agent, load_agent, require_agent
-from app.modules.agency.customers import get_customer_row, insert_traveller
+from app.modules.agency.customers import get_customer_row
 from app.modules.agency.schemas import (
     DashboardOut,
     ItinerarySend,
     PartnerBookingCreate,
-    SavedTravellerRef,
-    TravellerIn,
 )
 from app.modules.bookings import queries
 from app.modules.bookings.schemas import BookingOut, ContactIn, PassengerIn
 from app.modules.bookings.service import Attribution, check_passengers, check_price, insert_booking
+from app.modules.customers.travellers import resolve_passengers, save_new_travellers
 from app.modules.notifications.service import queue_email
 from app.modules.sales.context import resolve_sales_context
 from app.modules.search.service import revalidate_offer
-
-
-async def _resolve_passengers(uow: UnitOfWork, customer_id: UUID,
-                              entries: list[PassengerIn | SavedTravellerRef]) -> list[PassengerIn]:
-    out: list[PassengerIn] = []
-    for entry in entries:
-        if isinstance(entry, PassengerIn):
-            out.append(entry)
-            continue
-        async with uow.system():
-            t = (await uow.execute(
-                """select title, given_name, family_name, date_of_birth, gender::text as gender, nationality,
-                          document_type, document_number_enc, document_expiry, document_country
-                   from public.travellers where id = :id and customer_id = :c""",
-                {"id": entry.traveller_id, "c": customer_id})).first()
-        if t is None:
-            raise NotFound("Saved traveller not found for this customer")
-        try:
-            out.append(PassengerIn(
-                passenger_type=entry.passenger_type, title=t.title, given_name=t.given_name,
-                family_name=t.family_name, date_of_birth=t.date_of_birth, gender=t.gender, nationality=t.nationality,
-                document_type=t.document_type, document_number=decrypt_pii(t.document_number_enc),
-                document_expiry=t.document_expiry, document_country=t.document_country))
-        except ValidationError as exc:
-            problem = exc.errors()[0]["msg"].removeprefix("Value error, ")
-            raise Unprocessable(f"Saved traveller {t.given_name} {t.family_name}: {problem}") from exc
-    return out
 
 
 async def _check_limits(uow: UnitOfWork, agent: Agent, total: Decimal, currency: str) -> None:
@@ -103,7 +73,7 @@ async def create_partner_booking(uow: UnitOfWork, request: Request, body: Partne
 
     offer, _ = await revalidate_offer(uow, ctx, offer_id)
     check_price(offer, body.expected_total)
-    passengers = await _resolve_passengers(uow, customer_id, body.passengers)
+    passengers = await resolve_passengers(uow, customer_id, body.passengers)
     check_passengers(offer, passengers)
     await _check_limits(uow, agent, offer.price.total_amount, offer.price.currency)
 
@@ -114,7 +84,7 @@ async def create_partner_booking(uow: UnitOfWork, request: Request, body: Partne
         contact = ContactIn(email=customer.email, phone=customer.phone)
 
     if body.save_travellers:
-        await _save_new_travellers(uow, customer_id, [e for e in body.passengers if isinstance(e, PassengerIn)])
+        await save_new_travellers(uow, customer_id, [e for e in body.passengers if isinstance(e, PassengerIn)])
 
     booking_id = await insert_booking(uow, ctx, offer, passengers, contact, customer_id, Attribution(
         partner_id=agent.partner_id, parent_partner_id=agent.parent_partner_id,
@@ -124,19 +94,6 @@ async def create_partner_booking(uow: UnitOfWork, request: Request, body: Partne
     if quote is not None:
         await quotes.mark_booked(uow, quote.id, booking_id)
     return await queries.get_booking(uow, booking_id)
-
-
-async def _save_new_travellers(uow: UnitOfWork, customer_id: UUID, passengers: list[PassengerIn]) -> None:
-    async with uow.system():
-        existing = {(r.given_name.lower(), r.family_name.lower(), r.date_of_birth) for r in await uow.execute(
-            "select given_name, family_name, date_of_birth from public.travellers where customer_id = :c",
-            {"c": customer_id})}
-    for px in passengers:
-        key = (px.given_name.strip().lower(), px.family_name.strip().lower(), px.date_of_birth)
-        if key in existing:
-            continue
-        existing.add(key)
-        await insert_traveller(uow, customer_id, TravellerIn(**px.model_dump(exclude={"passenger_type"})))
 
 
 async def send_itinerary(uow: UnitOfWork, booking_id: UUID, body: ItinerarySend) -> BookingOut:

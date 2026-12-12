@@ -8,6 +8,8 @@ from app.core import audit
 from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
 from app.core.permissions import require_permission
+from app.core.runtime import runtime
+from app.core.scanner import InfectedFile, scan
 from app.core.supabase_admin import storage_delete, storage_signed_url, storage_upload
 from app.modules.partners import queries
 from app.modules.partners.access import Membership, require_profile_manager
@@ -51,6 +53,15 @@ async def upload(uow: UnitOfWork, m: Membership, *, doc_type: str, file_name: st
                                    {"id": m.partner_id})).scalar_one()
     if count >= MAX_DOCUMENTS:
         raise Conflict("Document limit reached; contact support")
+    result = await scan(data)
+    if not result.clean:
+        # Recorded in its own transaction: the request itself fails and rolls back.
+        async with runtime().db.unit_of_work(uow.principal) as own:
+            await audit.record(own, action="partner.document_malware_blocked", resource_type="partner",
+                               resource_id=m.partner_id, tenant_id=m.tenant_id,
+                               metadata={"file_name": safe_file_name(file_name), "signature": result.signature,
+                                         "engine": result.engine, "size_bytes": len(data)})
+        raise InfectedFile("The file contains malware and was not stored. Upload a clean copy.")
 
     doc_id = uuid4()
     name = safe_file_name(file_name)
@@ -60,10 +71,13 @@ async def upload(uow: UnitOfWork, m: Membership, *, doc_type: str, file_name: st
         async with uow.system():
             await uow.execute(
                 """insert into public.partner_documents
-                     (id, partner_id, doc_type, storage_path, file_name, content_type, size_bytes, uploaded_by)
-                   values (:id, :pid, :t, :path, :name, :ct, :size, :by)""",
+                     (id, partner_id, doc_type, storage_path, file_name, content_type, size_bytes, uploaded_by,
+                      scan_status, scan_engine, scanned_at)
+                   values (:id, :pid, :t, :path, :name, :ct, :size, :by, :scan, :engine,
+                           case when :scan = 'clean' then now() end)""",
                 {"id": doc_id, "pid": m.partner_id, "t": doc_type, "path": path, "name": name, "ct": content_type,
-                 "size": len(data), "by": m.user_id})
+                 "size": len(data), "by": m.user_id, "scan": "clean" if result.scanned else "not_scanned",
+                 "engine": result.engine})
             doc = next(d for d in await queries.documents(uow, m.partner_id) if d.id == doc_id)
         await audit.record(uow, action="partner.document_uploaded", resource_type="partner", resource_id=m.partner_id,
                            tenant_id=m.tenant_id, after={"document_id": str(doc_id), "doc_type": doc_type,

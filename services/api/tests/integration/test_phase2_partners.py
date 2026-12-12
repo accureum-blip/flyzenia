@@ -1,5 +1,7 @@
 """Phase 2: partner onboarding, hierarchy permissions, isolation (blueprint §5, §6.2, §8.1)."""
 
+import os
+import re
 import uuid
 from urllib.parse import parse_qs, urlparse
 
@@ -9,8 +11,10 @@ from sqlalchemy import text
 
 from app.core import ratelimit
 from app.core.config import get_settings
-from app.core.errors import TooManyRequests
+from app.core.errors import Conflict, TooManyRequests
 from app.core.runtime import runtime
+from app.core.scanner import EICAR
+from app.modules.admin.service import _keep_a_partner_owner
 
 pytestmark = pytest.mark.integration
 
@@ -43,10 +47,21 @@ async def outbox(template: str, recipient: str) -> list[dict]:
     return [r.payload for r in rows]
 
 
+async def emailed_link(email: str) -> str:
+    """The one-time link from the newest email to `email`, as delivered (the outbox keeps no usable token)."""
+    mailpit = os.environ.get("MAILPIT_URL", "http://127.0.0.1:54324")
+    async with httpx.AsyncClient(timeout=10) as http:
+        found = (await http.get(f"{mailpit}/api/v1/search", params={"query": f'to:"{email}"', "limit": 1})).json()
+        assert found["messages"], f"no email delivered to {email}"
+        message = (await http.get(f"{mailpit}/api/v1/message/{found['messages'][0]['ID']}")).json()
+    match = re.search(r"https?://\S+token_hash=\S+", message["Text"])
+    assert match, message["Text"]
+    return match.group(0)
+
+
 async def accept_invitation_session(publishable_key: str, email: str) -> str:
     """Follow the emailed link the way the console does: verify the one-time token, set a password."""
-    payload = (await outbox("partner_invitation", email))[-1]
-    query = parse_qs(urlparse(payload["link"]).query)
+    query = parse_qs(urlparse(await emailed_link(email)).query)
     base = get_settings().supabase_url
     async with httpx.AsyncClient(timeout=10) as http:
         res = await http.post(f"{base}/auth/v1/verify", headers={"apikey": publishable_key},
@@ -136,6 +151,18 @@ async def test_full_onboarding_flow(client, as_user, publishable_key):
     assert res.status_code == 201, res.json()
     doc = res.json()
     assert doc["file_name"] == "reg_cert.pdf" and doc["content_type"] == "application/pdf"
+    assert doc["scan_status"] == "clean" and doc["scanned_at"]
+    # A file carrying malware (here the EICAR test signature) is refused, never stored, and audited.
+    infected = b"%PDF-1.4\n" + EICAR + b"\n%%EOF"
+    res = await client.post("/v1/partner/documents", headers=owner, data={"doc_type": "other"},
+                            files={"file": ("invoice.pdf", infected, "application/pdf")})
+    assert res.status_code == 422 and res.json()["code"] == "infected_file"
+    async with runtime().db.engine.connect() as conn:
+        stored = (await conn.execute(text("select count(*) from public.partner_documents where partner_id = :p "
+                                          "and file_name = 'invoice.pdf'"), {"p": pid})).scalar()
+        blocked = (await conn.execute(text("select count(*) from public.audit_logs where resource_id = :p "
+                                           "and action = 'partner.document_malware_blocked'"), {"p": pid})).scalar()
+    assert (stored, blocked) == (0, 1)
     res = await client.post("/v1/partner/documents", headers=owner, data={"doc_type": "other"},
                             files={"file": ("evil.pdf", b"MZ\x90\x00not a pdf", "application/pdf")})
     assert res.status_code == 422, "content type comes from the bytes, not the client"
@@ -306,3 +333,108 @@ async def test_hierarchy_needs_enabling(client, as_user):
                             json={"child_partner_id": b["id"], "relationship_type": "corporate_client"})
     assert res.status_code == 422, "a corporate client must be a corporate partner"
     assert (await client.get(f"/v1/admin/partners/{b['id']}", headers=staff)).json()["parent_partner_id"] == a["id"]
+
+
+
+async def test_outbox_keeps_no_one_time_link_after_delivery():
+    """Runs after the onboarding flow: its invitations were delivered, and only the email carries the link."""
+    async with runtime().db.engine.connect() as conn:
+        rows = (await conn.execute(text(
+            """select recipient, payload->>'link' as link from public.notifications_outbox
+               where template in ('partner_invitation', 'tenant_invitation', 'staff_invitation') and status = 'sent'
+               order by created_at desc limit 20"""))).all()
+    assert rows
+    assert all(r.link == "[one-time link removed after delivery]" for r in rows)
+    assert "token_hash=" in await emailed_link(rows[0].recipient)
+
+
+async def test_partner_role_editor(client, as_user):
+    owner, agent_email = as_user(SKY_OWNER), SKY_AGENT
+    users = (await client.get("/v1/partner/users", headers=owner)).json()
+    agent = next(u for u in users if u["email"] == agent_email)
+    me = next(u for u in users if u["email"] == SKY_OWNER)
+    base = f"/v1/partner/users/{agent['user_id']}/roles"
+
+    res = await client.post(base, headers=owner, json={"role_code": "partner_admin"})
+    assert res.status_code == 200, res.json()
+    granted = next(r for r in res.json()["roles"] if r["role_code"] == "partner_admin")
+    assert granted["scope_type"] == "partner"
+    # Roles must fit the partner type, and the owner cannot hand out permissions they lack.
+    assert (await client.post(base, headers=owner, json={"role_code": "corporate_approver"})).status_code == 422
+    res = await client.post(base, headers=owner, json={"role_code": "partner_finance_user"})
+    assert res.status_code == 403 and "payments.read" in res.json()["missing_permissions"]
+    # Not one's own roles; not another partner's users; agents cannot edit roles.
+    assert (await client.post(f"/v1/partner/users/{me['user_id']}/roles", headers=owner,
+                              json={"role_code": "travel_agent"})).status_code == 403
+    assert (await client.post(base, headers=as_user(agent_email), json={"role_code": "travel_agent"})).status_code == 403
+
+    res = await client.delete(f"{base}/{granted['assignment_id']}", headers=owner)
+    assert res.status_code == 200 and all(r["role_code"] != "partner_admin" for r in res.json()["roles"])
+    assert (await client.delete(f"{base}/{granted['assignment_id']}", headers=owner)).status_code == 404
+
+    # The last active owner keeps the role.
+    own = next(r for r in me["roles"] if r["role_code"] == "partner_owner")
+    async with runtime().db.unit_of_work(None) as uow:
+        with pytest.raises(Conflict):
+            await _keep_a_partner_owner(uow, own["scope_id"], excluding=me["user_id"])
+
+
+async def customer_session(publishable_key: str, email: str) -> str:
+    """A customer who signed up on the storefront (password sign-in, never invited)."""
+    async with httpx.AsyncClient(timeout=10) as http:
+        res = await http.post(f"{get_settings().supabase_url}/auth/v1/signup", headers={"apikey": publishable_key},
+                              json={"email": email, "password": "Password123!"})
+        assert res.status_code == 200, res.text
+        return res.json()["access_token"]
+
+
+async def fresh_session(publishable_key: str, email: str) -> str:
+    async with httpx.AsyncClient(timeout=10) as http:
+        res = await http.post(f"{get_settings().supabase_url}/auth/v1/token?grant_type=password",
+                              headers={"apikey": publishable_key}, json={"email": email, "password": "Password123!"})
+        assert res.status_code == 200, res.text
+        return res.json()["access_token"]
+
+
+async def test_inviting_an_existing_customer_links_on_acceptance(client, as_user, publishable_key):
+    owner = as_user(SKY_OWNER)
+    email = unique_email("shopper")
+    token = await customer_session(publishable_key, email)
+    me = (await client.get("/v1/me", headers=bearer(token))).json()
+    assert me["actor_type"] == "customer"
+
+    invite = {"email": email, "full_name": "Sam Shopper", "role_code": "travel_agent"}
+    res = await client.post("/v1/partner/invitations", headers=owner | {"Idempotency-Key": key()}, json=invite)
+    assert res.status_code == 201, res.json()
+    assert res.json()["existing_account"] is True and res.json()["status"] == "pending"
+    # They are told to sign in with their own password: no one-time link, password untouched.
+    [payload] = await outbox("partner_invitation_existing", email)
+    assert payload["link"].endswith("/join") and "token" not in payload["link"]
+    # Nothing changes until they accept; the pending membership grants nothing.
+    assert (await client.get("/v1/me", headers=bearer(token))).json()["actor_type"] == "customer"
+    assert (await client.get("/v1/partner/users", headers=bearer(token))).status_code == 403
+    pending = (await client.get("/v1/partner", headers=bearer(token))).json()
+    assert pending["membership_status"] == "invited"
+
+    # Declining leaves the customer exactly as they were and frees the email for another invitation.
+    assert (await client.post("/v1/partner/invitations/decline", headers=bearer(token))).status_code == 204
+    assert (await client.get("/v1/partner", headers=bearer(token))).status_code == 403
+    assert (await client.get("/v1/me", headers=bearer(token))).json()["actor_type"] == "customer"
+    assert (await client.post("/v1/partner/invitations/decline", headers=bearer(token))).status_code == 403
+
+    res = await client.post("/v1/partner/invitations", headers=owner | {"Idempotency-Key": key()}, json=invite)
+    assert res.status_code == 201, res.json()
+    assert (await client.post(f"/v1/partner/invitations/{res.json()['id']}/resend",
+                              headers=owner)).status_code == 200
+    assert len(await outbox("partner_invitation_existing", email)) == 3
+
+    res = await client.post("/v1/partner/invitations/accept", headers=bearer(token))
+    assert res.status_code == 200, res.json()
+    me = (await client.get("/v1/me", headers=bearer(await fresh_session(publishable_key, email)))).json()
+    assert me["actor_type"] == "partner_user" and me["partner_id"] == SKYLINE
+    users = (await client.get("/v1/partner/users", headers=owner)).json()
+    assert next(u for u in users if u["email"] == email)["status"] == "active"
+
+    # An existing partner member still cannot be invited.
+    res = await client.post("/v1/partner/invitations", headers=owner | {"Idempotency-Key": key()}, json=invite)
+    assert res.status_code == 409

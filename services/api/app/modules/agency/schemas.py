@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.core.money import CurrencyAmounts
 from app.modules.bookings.schemas import NAME, BookingSummary, ContactIn, PassengerIn
+from app.modules.bookings.schemas import SavedTravellerRef as SavedTravellerRef  # re-exported
 from app.modules.search.schemas import OfferOut
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
@@ -132,11 +133,6 @@ class QuoteSend(BaseModel):
 
 
 # -------------------------------------------------------------- bookings --
-class SavedTravellerRef(BaseModel):
-    traveller_id: UUID
-    passenger_type: Literal["adult", "child", "infant"]
-
-
 class PartnerBookingCreate(BaseModel):
     """Book an offer (or a quote) for one of the partner's customers."""
     offer_id: UUID | None = None

@@ -142,6 +142,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a booking by its reference and contact email (guests; rate limited, read-only) */
+        post: operations["find_booking_v1_bookings_find_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings/{booking_id}": {
         parameters: {
             query?: never;
@@ -740,6 +757,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner/invitations/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline my pending invitation */
+        post: operations["decline_invitation_v1_partner_invitations_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/partner/profile": {
         parameters: {
             query?: never;
@@ -941,6 +975,40 @@ export interface paths {
         /** Revoke a pending invitation */
         post: operations["revoke_v1_partner_invitations__invitation_id__revoke_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/users/{user_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a colleague a role */
+        post: operations["grant_role_v1_partner_users__user_id__roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/users/{user_id}/roles/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a role away from a colleague */
+        delete: operations["revoke_role_v1_partner_users__user_id__roles__assignment_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3459,6 +3527,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/settings/fx-rates/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pull the latest ECB reference rates now */
+        post: operations["refresh_fx_rates_v1_admin_settings_fx_rates_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/settings/fx-rates": {
         parameters: {
             query?: never;
@@ -3522,6 +3607,42 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/travellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My saved travellers */
+        get: operations["list_mine_v1_me_travellers_get"];
+        put?: never;
+        /** Save a traveller */
+        post: operations["add_mine_v1_me_travellers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/travellers/{traveller_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a saved traveller (omit document_number to keep the stored one) */
+        put: operations["update_mine_v1_me_travellers__traveller_id__put"];
+        post?: never;
+        /** Remove a saved traveller */
+        delete: operations["delete_mine_v1_me_travellers__traveller_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4550,8 +4671,24 @@ export interface components {
              */
             expected_total: number | string;
             /** Passengers */
-            passengers: components["schemas"]["PassengerIn"][];
+            passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
             contact: components["schemas"]["ContactIn"];
+            /**
+             * Save Travellers
+             * @description Save newly entered passengers to my account for next time
+             * @default false
+             */
+            save_travellers: boolean;
+        };
+        /** BookingFind */
+        BookingFind: {
+            /** Reference */
+            reference: string;
+            /**
+             * Email
+             * @description The contact email given when booking
+             */
+            email: string;
         };
         /** BookingOut */
         BookingOut: {
@@ -5963,6 +6100,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Scan Status
+             * @description clean: passed the malware scan; not_scanned: uploaded before scanning existed or with scanning off
+             * @default not_scanned
+             * @enum {string}
+             */
+            scan_status: "clean" | "not_scanned";
+            /** Scanned At */
+            scanned_at?: string | null;
         };
         /** DocumentReview */
         DocumentReview: {
@@ -6686,6 +6832,24 @@ export interface components {
              */
             set_inverse: boolean;
         };
+        /** FxRefreshResult */
+        FxRefreshResult: {
+            /** Source */
+            source: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Updated */
+            updated: string[];
+            /** Unchanged */
+            unchanged: number;
+            /** Held Back */
+            held_back: components["schemas"]["HeldBack"][];
+            /** Unsupported */
+            unsupported: string[];
+        };
         /** GrantHistory */
         GrantHistory: {
             /**
@@ -6724,6 +6888,17 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeldBack */
+        HeldBack: {
+            /** Pair */
+            pair: string;
+            /** Current */
+            current: string;
+            /** Proposed */
+            proposed: string;
+            /** Change Pct */
+            change_pct: number;
         };
         /** HistoryOut */
         HistoryOut: {
@@ -6769,7 +6944,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "accepted" | "revoked";
+            status: "pending" | "accepted" | "revoked" | "declined";
             /**
              * Created At
              * Format: date-time
@@ -6777,6 +6952,12 @@ export interface components {
             created_at: string;
             /** Accepted At */
             accepted_at: string | null;
+            /**
+             * Existing Account
+             * @description Invited an email that already had an account; it is linked only when the person accepts
+             * @default false
+             */
+            existing_account: boolean;
         };
         /** InvitationCreate */
         InvitationCreate: {
@@ -7075,6 +7256,12 @@ export interface components {
             status: string;
             /** Mfa Verified */
             mfa_verified: boolean;
+            /**
+             * Is Guest
+             * @description Guest-checkout session without a login (anonymous sign-in)
+             * @default false
+             */
+            is_guest: boolean;
             /** Permissions */
             permissions: components["schemas"]["PermissionGrant"][];
             partner?: components["schemas"]["MePartner"] | null;
@@ -9095,7 +9282,23 @@ export interface components {
             permissions: components["schemas"]["PermissionOut"][];
         };
         /** RoleGrant */
-        RoleGrant: {
+        "RoleGrant-Input": {
+            /** Role Code */
+            role_code: string;
+            /**
+             * Scope Type
+             * @default partner
+             * @enum {string}
+             */
+            scope_type: "partner" | "branch" | "team";
+            /**
+             * Scope Id
+             * @description Branch or team id; empty for the whole partner
+             */
+            scope_id?: string | null;
+        };
+        /** RoleGrant */
+        "RoleGrant-Output": {
             /**
              * Assignment Id
              * Format: uuid
@@ -9331,7 +9534,10 @@ export interface components {
              */
             platform_margin: string;
         };
-        /** SavedTravellerRef */
+        /**
+         * SavedTravellerRef
+         * @description A traveller saved on the customer's profile; the stored passport number is used without being shown.
+         */
         SavedTravellerRef: {
             /**
              * Traveller Id
@@ -10284,7 +10490,7 @@ export interface components {
             /** Partner Name */
             partner_name: string | null;
             /** Roles */
-            roles: components["schemas"]["RoleGrant"][];
+            roles: components["schemas"]["RoleGrant-Output"][];
             /** Mfa Enabled */
             mfa_enabled: boolean;
             /** Last Sign In At */
@@ -10369,7 +10575,7 @@ export interface components {
             /** Partner Name */
             partner_name: string | null;
             /** Roles */
-            roles: components["schemas"]["RoleGrant"][];
+            roles: components["schemas"]["RoleGrant-Output"][];
             /** Mfa Enabled */
             mfa_enabled: boolean;
             /** Last Sign In At */
@@ -10856,6 +11062,39 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_booking_v1_bookings_find_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingFind"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12069,6 +12308,24 @@ export interface operations {
             };
         };
     };
+    decline_invitation_v1_partner_invitations_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     update_profile_v1_partner_profile_patch: {
         parameters: {
             query?: never;
@@ -12468,6 +12725,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grant_role_v1_partner_users__user_id__roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleGrant-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_role_v1_partner_users__user_id__roles__assignment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
                 };
             };
             /** @description Validation Error */
@@ -18181,6 +18505,26 @@ export interface operations {
             };
         };
     };
+    refresh_fx_rates_v1_admin_settings_fx_rates_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRefreshResult"];
+                };
+            };
+        };
+    };
     set_fx_rate_v1_admin_settings_fx_rates_put: {
         parameters: {
             query?: never;
@@ -18281,6 +18625,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    list_mine_v1_me_travellers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravellerOut"][];
+                };
+            };
+        };
+    };
+    add_mine_v1_me_travellers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravellerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravellerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_mine_v1_me_travellers__traveller_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                traveller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravellerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravellerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mine_v1_me_travellers__traveller_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                traveller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TravellerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

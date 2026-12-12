@@ -33,3 +33,24 @@ export async function setFxRate(_: FormState, form: FormData): Promise<FormState
   refresh();
   return error ? problem(error) : { ok: `${base} → ${quote} updated` };
 }
+
+/** Pull the ECB reference rates now (the worker also does this every working day). */
+export async function refreshFxRates(): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/admin/settings/fx-rates/refresh");
+  refresh();
+  if (error || !data) return problem(error);
+  const parts = [
+    data.updated.length ? `${data.updated.length} rate${data.updated.length === 1 ? "" : "s"} updated` : "No rates changed",
+    `ECB rates of ${data.as_of}`,
+  ];
+  if (data.held_back.length) {
+    parts.push(
+      `held back (moved more than allowed, check and set by hand): ${data.held_back
+        .map((h) => `${h.pair} ${h.change_pct > 0 ? "+" : ""}${h.change_pct}%`)
+        .join(", ")}`,
+    );
+  }
+  if (data.unsupported.length) parts.push(`not quoted by the ECB: ${data.unsupported.join(", ")}`);
+  return data.held_back.length ? { error: parts.join(" · ") } : { ok: parts.join(" · ") };
+}

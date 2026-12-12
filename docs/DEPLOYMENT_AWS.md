@@ -375,6 +375,11 @@ left at its development default, or while `JOBS_MODE` is not `celery` or `DOMAIN
 | `SMTP_HOST` / `SMTP_PORT` | `email-smtp.<region>.amazonaws.com` / `587` |
 | `MAIL_FROM` | `Flyzenia <bookings@flyzenia.com>` |
 | `OFFER_TTL_SECONDS` | `1200` |
+| `DOCUMENT_SCANNER` / `CLAMD_HOST` / `CLAMD_PORT` | `clamd` / the ClamAV daemon's host / `3310` (run `clamav/clamav` as a sidecar or small service, reachable only from the API) |
+| `FX_FEED` | `ecb` (daily reference rates; the worker's beat runs `fx.refresh`; the API needs outbound HTTPS to `www.ecb.europa.eu`) |
+
+Also in the Supabase dashboard, under Authentication → Sign In / Providers, turn on **Anonymous sign-ins** for
+guest checkout. Consider enabling CAPTCHA there as well.
 
 `JWT_ISSUER` is not needed: it defaults to `<SUPABASE_URL>/auth/v1`, and tokens are verified against the
 project's JWKS.
@@ -774,6 +779,8 @@ All settings are in `services/api/app/core/config.py`; names are case-insensitiv
 | `MARKETING_CLICKS_PER_MINUTE` | `30` | per link |
 | `OFFER_TTL_SECONDS` | `1200` | |
 | `PAYMENT_GATEWAY` | `mock` | only `mock` exists today (§14) |
+| `DOCUMENT_SCANNER`, `CLAMD_HOST`, `CLAMD_PORT` | `mock`, `127.0.0.1`, `3310` | `clamd` in production; `mock` only rejects the EICAR test file |
+| `FX_FEED`, `FX_FEED_MAX_CHANGE_PCT` | `ecb`, `15` | `off` keeps exchange rates manual |
 | `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Mailpit | see gap G1 |
 | `CORS_ORIGINS` | localhost list | JSON list of the console and storefront origins |
 | `LOG_LEVEL`, `LOG_JSON` | `INFO`, `true` | |

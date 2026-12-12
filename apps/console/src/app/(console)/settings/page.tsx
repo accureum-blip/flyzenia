@@ -2,7 +2,7 @@ import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { when } from "@/lib/format";
-import { savePlatformSettings, setFxRate } from "./actions";
+import { refreshFxRates, savePlatformSettings, setFxRate } from "./actions";
 
 export default function SettingsPage() {
   return (
@@ -78,9 +78,16 @@ async function Settings() {
       </div>
 
       <section className={card}>
-        <h2 className="font-semibold">Exchange rates</h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="font-semibold">Exchange rates</h2>
+          <ActionForm action={refreshFxRates} className="flex flex-col items-end gap-1 text-right text-xs">
+            <Submit tone="plain">Refresh from ECB now</Submit>
+          </ActionForm>
+        </div>
         <p className="mb-3 text-xs text-slate-500">
           Used to convert supplier fares and pricing-rule amounts into the shopper&apos;s currency. A new rate applies to new searches; bookings keep the rate they were priced with.
+          Rates follow the European Central Bank&apos;s daily reference rates (refreshed every working day after 16:00 CET; large jumps are held back for a person to check).
+          A rate you set by hand stays in force until the next refresh changes that pair.
         </p>
         <table className="w-full">
           <thead>

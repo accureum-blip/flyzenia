@@ -201,3 +201,19 @@ async def _corporate_view(uow: UnitOfWork, b: Any) -> CorporateTripOut:
         violations=list(r.violations or []), traveller_reason=r.traveller_reason, approver_name=r.approver_name,
         decided_by_name=r.decided_by_name, decided_at=r.decided_at, decision_note=r.decision_note,
         can_decide=can_decide, can_withdraw=pending and own, allocations=allocations)
+
+
+async def find_booking(uow: UnitOfWork, tenant_id: UUID, reference: str, email: str) -> BookingOut:
+    """A storefront booking by reference + contact email, as its customer sees it (never the commercial snapshot).
+
+    The same "not found" answers a wrong reference, a wrong email and another storefront's booking.
+    """
+    async with uow.system():
+        booking_id = (await uow.execute(
+            """select id from public.bookings where reference = upper(:r) and contact_email = :e
+                 and tenant_id = :t and sales_channel in ('b2c', 'white_label')""",
+            {"r": reference, "e": email.strip(), "t": tenant_id})).scalar()
+        if booking_id is None:
+            raise NotFound("No booking matches that reference and email address")
+        booking = await get_booking(uow, booking_id)
+    return booking.model_copy(update={"commercial": None})

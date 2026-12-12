@@ -94,3 +94,47 @@ async def test_fx_rates(client, as_user, restore):
     assert bad.status_code == 422
     assert (await client.put("/v1/admin/settings/fx-rates", headers=as_user(B2B),
                              json={"base": "EUR", "quote": "USD", "rate": "2"})).status_code == 403
+
+
+async def test_fx_feed_refresh(client, as_user, monkeypatch):
+    from datetime import date
+    from decimal import Decimal
+
+    from app.core.config import get_settings
+    from app.modules.pricing import fx_feed
+
+    # A feed close to the dev rates, with INR jumping 40% (held back) and a pair the ECB does not quote.
+    feed = fx_feed.EcbRates(as_of=date(2026, 12, 10), per_eur={
+        "EUR": Decimal(1), "USD": Decimal("1.0860"), "GBP": Decimal("0.8580"), "INR": Decimal("128.0")})
+
+    async def fake_fetch() -> fx_feed.EcbRates:
+        return feed
+
+    monkeypatch.setattr(fx_feed, "fetch_ecb", fake_fetch)
+    async with runtime().db.engine.begin() as conn:
+        await conn.execute(text("insert into public.fx_rates (base, quote, rate, source) values ('USD', 'AED', 3.67, 'manual')"))
+    admin = as_user(ADMIN)
+    try:
+        res = await client.post("/v1/admin/settings/fx-rates/refresh", headers=admin)
+        assert res.status_code == 200, res.json()
+        out = res.json()
+        assert out["as_of"] == "2026-12-10" and out["source"] == "ecb"
+        assert {"EUR/USD", "USD/EUR", "GBP/USD", "EUR/GBP"} <= set(out["updated"])
+        assert {h["pair"] for h in out["held_back"]} == {"USD/INR", "INR/USD"}
+        assert "USD/AED" in out["unsupported"]
+
+        rates = {(r["base"], r["quote"]): r for r in (await client.get("/v1/admin/settings", headers=admin)).json()["fx_rates"]}
+        assert rates[("EUR", "USD")]["rate"] == "1.0860000000" and rates[("EUR", "USD")]["source"] == "ecb:2026-12-10"
+        assert rates[("USD", "INR")]["source"] != "ecb:2026-12-10"  # held back: old rate stays in force
+
+        again = (await client.post("/v1/admin/settings/fx-rates/refresh", headers=admin)).json()
+        assert again["updated"] == [] and again["unchanged"] == len(out["updated"])
+
+        assert (await client.post("/v1/admin/settings/fx-rates/refresh", headers=as_user(B2B))).status_code == 403
+        monkeypatch.setattr(get_settings(), "fx_feed", "off")
+        res = await client.post("/v1/admin/settings/fx-rates/refresh", headers=admin)
+        assert res.status_code == 503 and res.json()["code"] == "fx_feed_unavailable"
+    finally:
+        async with runtime().db.engine.begin() as conn:
+            await conn.execute(text("delete from public.fx_rates where source like 'ecb:%' "
+                                    "or (base = 'USD' and quote = 'AED')"))

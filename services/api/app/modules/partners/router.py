@@ -3,14 +3,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from app.core import ratelimit
 from app.core.auth import CurrentPrincipal
 from app.core.config import get_settings
 from app.core.context import get_request_info
 from app.core.db import Uow
+from app.core.errors import Forbidden, NotFound
 from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission
+from app.modules.admin import service as admin_service
+from app.modules.admin.schemas import RoleAssignmentCreate
 from app.modules.partners import documents, members, organisation, queries, service
 from app.modules.partners.access import my_membership
 from app.modules.partners.schemas import (
@@ -186,6 +190,11 @@ async def accept_invitation(principal: CurrentPrincipal, uow: Uow) -> MyPartner:
     return await service.my_partner(uow, m)
 
 
+@portal_router.post("/invitations/decline", status_code=204, summary="Decline my pending invitation")
+async def decline_invitation(principal: CurrentPrincipal, uow: Uow) -> None:
+    await members.decline(uow)
+
+
 @portal_router.patch("/profile", response_model=MyPartner, summary="Update my company profile")
 async def update_profile(body: PartnerProfileUpdate, principal: CurrentPrincipal, uow: Uow) -> MyPartner:
     return await service.update_my_profile(uow, await my_membership(uow), body)
@@ -283,8 +292,48 @@ async def revoke(invitation_id: UUID, principal: CurrentPrincipal, uow: Uow) -> 
     return await members.revoke(uow, m.partner_id, invitation_id, as_staff=False)
 
 
+class RoleGrant(BaseModel):
+    role_code: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    scope_type: Literal["partner", "branch", "team"] = "partner"
+    scope_id: UUID | None = Field(None, description="Branch or team id; empty for the whole partner")
+
+
+async def _colleague(uow: Uow, partner_id: UUID, user_id: UUID) -> Member:
+    async with uow.system():
+        found = next((u for u in await queries.members(uow, partner_id) if u.user_id == user_id), None)
+    if found is None:
+        raise NotFound("Colleague not found")
+    return found
+
+
+@portal_router.post("/users/{user_id}/roles", response_model=Member, summary="Give a colleague a role")
+async def grant_role(user_id: UUID, body: RoleGrant, principal: CurrentPrincipal, uow: Uow) -> Member:
+    m = await my_membership(uow)
+    if user_id == m.user_id:
+        raise Forbidden("You cannot change your own roles")
+    await _colleague(uow, m.partner_id, user_id)
+    # The shared service checks roles.assign at the scope, that the scope and role fit this partner, and that the
+    # caller holds every permission of the role.
+    await admin_service.assign_role(uow, RoleAssignmentCreate(
+        user_id=user_id, role_code=body.role_code, scope_type=body.scope_type,
+        scope_id=body.scope_id if body.scope_type != "partner" else m.partner_id))
+    return await _colleague(uow, m.partner_id, user_id)
+
+
+@portal_router.delete("/users/{user_id}/roles/{assignment_id}", response_model=Member,
+                      summary="Take a role away from a colleague")
+async def revoke_role(user_id: UUID, assignment_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Member:
+    m = await my_membership(uow)
+    colleague = await _colleague(uow, m.partner_id, user_id)
+    if not any(r.assignment_id == assignment_id for r in colleague.roles):
+        raise NotFound("That role is not one of this colleague's roles here")
+    await admin_service.revoke_role(uow, assignment_id)
+    return await _colleague(uow, m.partner_id, user_id)
+
+
 @portal_router.post("/users/{user_id}/{action}", response_model=Member,
                     summary="Deactivate or reactivate a colleague")
 async def member_status(user_id: UUID, action: MemberAction, principal: CurrentPrincipal, uow: Uow) -> Member:
     m = await my_membership(uow)
     return await members.set_member_status(uow, m.partner_id, user_id, active=action == "reactivate", as_staff=False)
+

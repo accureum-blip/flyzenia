@@ -1,9 +1,9 @@
 import { newActionKey, serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { JourneyRow } from "@/components/journey";
 import { money } from "@/lib/format";
+import { continueAsGuest } from "./actions";
 import { BookingForm } from "./booking-form";
 
 export default function BookPage({ params }: PageProps<"/book/[offerId]">) {
@@ -18,9 +18,12 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
   const { offerId } = await params;
   const api = await serverApi({ storefront: true });
   const { data: me } = await api.GET("/v1/me");
-  if (!me) redirect(`/login?next=/book/${offerId}`);
+  if (!me) return <SignInOrGuest offerId={offerId} />;
 
-  const { data: offer } = await api.GET("/v1/flights/offers/{offer_id}", { params: { path: { offer_id: offerId } } });
+  const [{ data: offer }, { data: saved }] = await Promise.all([
+    api.GET("/v1/flights/offers/{offer_id}", { params: { path: { offer_id: offerId } } }),
+    api.GET("/v1/me/travellers"),
+  ]);
   if (!offer) {
     return (
       <div className="card p-6">
@@ -50,7 +53,33 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
         )}
       </section>
       <BookingForm offerId={offer.id} total={offer.price.total_amount} currency={offer.price.currency}
-                   passengers={offer.passengers} email={me.email ?? ""} actionKey={newActionKey()} />
+                   passengers={offer.passengers} email={me.email ?? ""} actionKey={newActionKey()} guest={me.is_guest}
+                   saved={(saved ?? []).map((t) => ({
+                     id: t.id,
+                     label: `${t.given_name} ${t.family_name}${t.date_of_birth ? ` · born ${t.date_of_birth}` : ""}${t.document_number_masked ? ` · passport ${t.document_number_masked}` : ""}`,
+                   }))} />
     </>
+  );
+}
+
+function SignInOrGuest({ offerId }: { offerId: string }) {
+  const next = `/book/${offerId}`;
+  return (
+    <section className="grid gap-4 md:grid-cols-2">
+      <div className="flex flex-col gap-3 card p-6">
+        <h1 className="text-xl font-semibold">Sign in</h1>
+        <p className="text-sm text-slate-600">Book faster with your saved travellers, and see all your trips in one place.</p>
+        <Link href={`/login?next=${encodeURIComponent(next)}`}
+              className="self-start rounded-lg bg-brand px-5 py-2.5 font-medium text-white">Sign in or create an account</Link>
+      </div>
+      <form action={continueAsGuest} className="flex flex-col gap-3 card p-6">
+        <input type="hidden" name="next" value={next} />
+        <h2 className="text-xl font-semibold">Continue as a guest</h2>
+        <p className="text-sm text-slate-600">
+          No account needed. We email your confirmation, and you can find your booking any time with its reference and your email address.
+        </p>
+        <button className="self-start rounded-lg border border-brand px-5 py-2.5 font-medium text-brand hover:bg-brand-soft">Book as a guest</button>
+      </form>
+    </section>
   );
 }

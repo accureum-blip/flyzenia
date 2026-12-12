@@ -384,6 +384,47 @@
         }
       }
     },
+    "/v1/bookings/find": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Find a booking by its reference and contact email (guests; rate limited, read-only)",
+        "operationId": "find_booking_v1_bookings_find_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingFind"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/bookings/{booking_id}": {
       "get": {
         "tags": [
@@ -2445,6 +2486,20 @@
         }
       }
     },
+    "/v1/partner/invitations/decline": {
+      "post": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "Decline my pending invitation",
+        "operationId": "decline_invitation_v1_partner_invitations_decline_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/v1/partner/profile": {
       "patch": {
         "tags": [
@@ -2989,6 +3044,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/users/{user_id}/roles": {
+      "post": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "Give a colleague a role",
+        "operationId": "grant_role_v1_partner_users__user_id__roles_post",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleGrant-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/users/{user_id}/roles/{assignment_id}": {
+      "delete": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "Take a role away from a colleague",
+        "operationId": "revoke_role_v1_partner_users__user_id__roles__assignment_id__delete",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
                 }
               }
             }
@@ -13030,6 +13191,27 @@
         }
       }
     },
+    "/v1/admin/settings/fx-rates/refresh": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Pull the latest ECB reference rates now",
+        "operationId": "refresh_fx_rates_v1_admin_settings_fx_rates_refresh_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxRefreshResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/settings/fx-rates": {
       "put": {
         "tags": [
@@ -13140,6 +13322,176 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/travellers": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "My saved travellers",
+        "operationId": "list_mine_v1_me_travellers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TravellerOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Mine V1 Me Travellers Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Save a traveller",
+        "operationId": "add_mine_v1_me_travellers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TravellerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TravellerOut"
+                  },
+                  "type": "array",
+                  "title": "Response Add Mine V1 Me Travellers Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/travellers/{traveller_id}": {
+      "put": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Replace a saved traveller (omit document_number to keep the stored one)",
+        "operationId": "update_mine_v1_me_travellers__traveller_id__put",
+        "parameters": [
+          {
+            "name": "traveller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Traveller Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TravellerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TravellerOut"
+                  },
+                  "title": "Response Update Mine V1 Me Travellers  Traveller Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Remove a saved traveller",
+        "operationId": "delete_mine_v1_me_travellers__traveller_id__delete",
+        "parameters": [
+          {
+            "name": "traveller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Traveller Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TravellerOut"
+                  },
+                  "title": "Response Delete Mine V1 Me Travellers  Traveller Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -15936,7 +16288,14 @@
           },
           "passengers": {
             "items": {
-              "$ref": "#/components/schemas/PassengerIn"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PassengerIn"
+                },
+                {
+                  "$ref": "#/components/schemas/SavedTravellerRef"
+                }
+              ]
             },
             "type": "array",
             "maxItems": 9,
@@ -15945,6 +16304,12 @@
           },
           "contact": {
             "$ref": "#/components/schemas/ContactIn"
+          },
+          "save_travellers": {
+            "type": "boolean",
+            "title": "Save Travellers",
+            "description": "Save newly entered passengers to my account for next time",
+            "default": false
           }
         },
         "type": "object",
@@ -15955,6 +16320,30 @@
           "contact"
         ],
         "title": "BookingCreate"
+      },
+      "BookingFind": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9]{8}$",
+            "title": "Reference"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "description": "The contact email given when booking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference",
+          "email"
+        ],
+        "title": "BookingFind"
       },
       "BookingOut": {
         "properties": {
@@ -20189,6 +20578,28 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "scan_status": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "not_scanned"
+            ],
+            "title": "Scan Status",
+            "description": "clean: passed the malware scan; not_scanned: uploaded before scanning existed or with scanning off",
+            "default": "not_scanned"
+          },
+          "scanned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanned At"
           }
         },
         "type": "object",
@@ -22231,6 +22642,54 @@
         ],
         "title": "FxRateIn"
       },
+      "FxRefreshResult": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "updated": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Updated"
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged"
+          },
+          "held_back": {
+            "items": {
+              "$ref": "#/components/schemas/HeldBack"
+            },
+            "type": "array",
+            "title": "Held Back"
+          },
+          "unsupported": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unsupported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "as_of",
+          "updated",
+          "unchanged",
+          "held_back",
+          "unsupported"
+        ],
+        "title": "FxRefreshResult"
+      },
       "GrantHistory": {
         "properties": {
           "assignment_id": {
@@ -22348,6 +22807,34 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HeldBack": {
+        "properties": {
+          "pair": {
+            "type": "string",
+            "title": "Pair"
+          },
+          "current": {
+            "type": "string",
+            "title": "Current"
+          },
+          "proposed": {
+            "type": "string",
+            "title": "Proposed"
+          },
+          "change_pct": {
+            "type": "number",
+            "title": "Change Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pair",
+          "current",
+          "proposed",
+          "change_pct"
+        ],
+        "title": "HeldBack"
+      },
       "HistoryOut": {
         "properties": {
           "from_status": {
@@ -22430,7 +22917,8 @@
             "enum": [
               "pending",
               "accepted",
-              "revoked"
+              "revoked",
+              "declined"
             ],
             "title": "Status"
           },
@@ -22450,6 +22938,12 @@
               }
             ],
             "title": "Accepted At"
+          },
+          "existing_account": {
+            "type": "boolean",
+            "title": "Existing Account",
+            "description": "Invited an email that already had an account; it is linked only when the person accepts",
+            "default": false
           }
         },
         "type": "object",
@@ -23187,6 +23681,12 @@
           "mfa_verified": {
             "type": "boolean",
             "title": "Mfa Verified"
+          },
+          "is_guest": {
+            "type": "boolean",
+            "title": "Is Guest",
+            "description": "Guest-checkout session without a login (anonymous sign-in)",
+            "default": false
           },
           "permissions": {
             "items": {
@@ -28972,7 +29472,44 @@
         ],
         "title": "RoleCatalogue"
       },
-      "RoleGrant": {
+      "RoleGrant-Input": {
+        "properties": {
+          "role_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Role Code"
+          },
+          "scope_type": {
+            "type": "string",
+            "enum": [
+              "partner",
+              "branch",
+              "team"
+            ],
+            "title": "Scope Type",
+            "default": "partner"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id",
+            "description": "Branch or team id; empty for the whole partner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_code"
+        ],
+        "title": "RoleGrant"
+      },
+      "RoleGrant-Output": {
         "properties": {
           "assignment_id": {
             "type": "string",
@@ -29573,7 +30110,8 @@
           "traveller_id",
           "passenger_type"
         ],
-        "title": "SavedTravellerRef"
+        "title": "SavedTravellerRef",
+        "description": "A traveller saved on the customer's profile; the stored passport number is used without being shown."
       },
       "ScopeIn": {
         "properties": {
@@ -32306,7 +32844,7 @@
           },
           "roles": {
             "items": {
-              "$ref": "#/components/schemas/RoleGrant"
+              "$ref": "#/components/schemas/RoleGrant-Output"
             },
             "type": "array",
             "title": "Roles"
@@ -32538,7 +33076,7 @@
           },
           "roles": {
             "items": {
-              "$ref": "#/components/schemas/RoleGrant"
+              "$ref": "#/components/schemas/RoleGrant-Output"
             },
             "type": "array",
             "title": "Roles"

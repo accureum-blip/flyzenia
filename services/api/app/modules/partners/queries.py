@@ -111,7 +111,7 @@ async def members(uow: UnitOfWork, partner_id: UUID) -> list[Member]:
 async def invitations(uow: UnitOfWork, partner_id: UUID) -> list[Invitation]:
     rows = (await uow.execute(
         """select id, user_id, email::text as email, role_code, scope_type::text as scope_type, scope_id, status,
-                  created_at, accepted_at
+                  created_at, accepted_at, existing_account
            from public.b2b_partner_invitations where partner_id = :id order by created_at desc""",
         {"id": partner_id})).all()
     return [Invitation(**r._mapping) for r in rows]
@@ -120,7 +120,7 @@ async def invitations(uow: UnitOfWork, partner_id: UUID) -> list[Invitation]:
 async def documents(uow: UnitOfWork, partner_id: UUID) -> list[Document]:
     rows = (await uow.execute(
         """select id, doc_type, file_name, content_type, size_bytes, status::text as status, review_note,
-                  reviewed_at, created_at
+                  reviewed_at, created_at, scan_status, scanned_at
            from public.partner_documents where partner_id = :id order by created_at desc""",
         {"id": partner_id})).all()
     return [Document(**r._mapping) for r in rows]

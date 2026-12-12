@@ -40,6 +40,11 @@ class Principal:
         return self.actor_type == "platform_staff"
 
     @property
+    def is_anonymous(self) -> bool:
+        """A guest-checkout session (Supabase anonymous sign-in): books like a customer, has no login."""
+        return bool(self.claims.get("is_anonymous"))
+
+    @property
     def owner_key(self) -> str:
         """Namespace for idempotency keys and rate limits."""
         return f"user:{self.user_id}"

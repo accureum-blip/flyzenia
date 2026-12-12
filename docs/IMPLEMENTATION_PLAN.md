@@ -163,13 +163,32 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > cancel. Console: bookings list/detail (with commercial snapshot), provider routing management.
 >
 > Known gaps / follow-ups:
-> - Real flight supplier and payment gateway adapters (decisions still open, §8).
-> - FX rates are a static dev table; needs a rate feed. Supplier payable is booked in selling currency; once real
->   suppliers settle in their own currency, add FX gain/loss accounts.
-> - The commercial snapshot is taken at booking creation (price is locked there and not re-priced at
->   confirmation); revisit if suppliers can re-price at ticketing.
-> - Saved travellers (table exists) are not yet used by the UI; guest checkout is not supported (sign-in required).
-> - Real PSP card entry (hosted fields / 3-D Secure) replaces the test-token selector.
+> - ~~Real flight supplier~~ XML.Agency is live behind the multi-provider layer. **Payment gateway still open**
+>   (§8.5): real PSP card entry (hosted fields / 3-D Secure) replaces the test-token selector once one is chosen.
+> - ~~FX rates are a static dev table.~~ Built 11 Dec 2026: ECB daily reference rates (`app/modules/pricing/fx_feed.py`).
+>   Every pair in use plus every pair of storefront currencies is refreshed, with crosses through EUR. This runs as
+>   the `fx.refresh` worker job (15:30 and 17:30 UTC on working days) and from Settings → "Refresh from ECB now".
+>   Unchanged rates write nothing. A move above `FX_FEED_MAX_CHANGE_PCT` (15%) is held back and reported for a
+>   person to set by hand. `FX_FEED=off` keeps rates manual. Still open: supplier payable is booked in selling
+>   currency, so add FX gain/loss accounts once suppliers settle in their own currency.
+> - ~~Re-pricing at ticketing~~ Verified 11 Dec 2026:
+>   - The price is locked when the booking is created; `revalidate_offer` rejects a changed price before then.
+>   - At supplier booking, a higher XML.Agency fare cancels the hold (`AnnulateBook`). The booking then fails, and
+>     the card authorisation is voided, so the customer is never charged more than they agreed.
+>   - Ticketing (`ConfirmBook`) sends the booked price, so it cannot re-price.
+>   - A lower fare at booking keeps the agreed customer price.
+> - ~~Saved travellers not used by the UI; no guest checkout.~~ Built 11 Dec 2026.
+>   - **Saved travellers.** Storefront accounts manage them at `/travellers` (`/v1/me/travellers`). Checkout lets a
+>     shopper pick one per passenger, and the stored passport is used without being shown. A "save new travellers
+>     for next time" box adds new passengers. The agent desk and storefront share `app/modules/customers/travellers.py`.
+>   - **Guest checkout.** Guests get a Supabase anonymous session (enable "Anonymous sign-ins" in the hosted Auth
+>     settings), so they book and pay like members.
+>   - **Find my booking.** `/find-booking` (`POST /v1/bookings/find`, rate limited) finds a booking by reference and
+>     contact email on the same storefront. It is read-only and never shows the commercial snapshot.
+>   - **Guest to member.** `/account` turns the guest session into a full account; the same user keeps its bookings.
+>     A new trigger keeps the profile email in step.
+>   - Follow-ups: CAPTCHA on anonymous sign-ins before heavy traffic (Supabase supports it), and a periodic purge of
+>     anonymous users with no bookings.
 
 ### Phase 2 — Partner management & tenant isolation (blueprint P1) (3–4 weeks) — ✅ built 10 Dec 2026
 - Migration 008. Partner application/invite, verification (documents in Storage), activation, suspension.
@@ -197,15 +216,28 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   Branches & teams, Colleagues. Also a public `/apply` page and set-password. Navigation depends on audience.
 > - **Docs.** `docs/PERMISSIONS.md`.
 >
-> Known gaps / follow-ups:
-> - An email that already has a platform account (e.g. a B2C customer) cannot be invited to a partner; that needs
->   an explicit account-linking flow.
+> Known gaps / follow-ups (all closed 11 Dec 2026; migration `20261222000001_phase1_2_gaps.sql`):
+> - ~~Existing accounts cannot be invited.~~ Account linking, with consent.
+>   - Inviting an email that already has a customer account creates a pending membership and role
+>     (`existing_account` on the invitation). No one-time link or password change is involved.
+>   - The email (`partner_invitation_existing`) asks the person to sign in as usual. On the console's `/join` page
+>     they accept or decline. Only on acceptance does the account become a partner user; the session is refreshed so
+>     the new claims apply, and past bookings stay with the account.
+>   - Declining or revoking leaves the account untouched, and the email can be invited again.
+>   - Staff accounts and existing partner members still cannot be invited.
 > - ~~`require_mfa` is stored per partner but not yet enforced for partner users.~~ Enforced in Phase 3.
-> - The invitation token hash is stored in the outbox payload until delivery. Move it to a short-lived store or
->   redact it after sending.
-> - Partner users cannot yet change each other's roles from the portal (staff can, via role assignments). Add a
->   role editor with the user-management screens.
-> - Document virus scanning is still needed before production.
+> - ~~The invitation token hash stays in the outbox payload.~~ After sending, or on final failure, every one-time
+>   link in the payload is redacted. The migration scrubs rows already delivered.
+> - ~~Partner users cannot change each other's roles.~~ Colleagues screen: add or remove a role per person, at
+>   partner, branch or team scope (`POST/DELETE /v1/partner/users/{id}/roles`). It enforces the same guards as staff:
+>   roles must fit the partner type, no granting permissions you lack, not your own roles, and a partner keeps an
+>   active owner.
+> - ~~Document virus scanning.~~ Uploads are scanned before storage (`app/core/scanner.py`).
+>   - `DOCUMENT_SCANNER=clamd` uses ClamAV over TCP (`CLAMD_HOST`/`CLAMD_PORT`); `mock` detects only the EICAR
+>     test file and is the local default.
+>   - Infected files are refused (422 `infected_file`) and audited. If the scanner is unreachable the upload fails
+>     (503) instead of storing the file unchecked.
+>   - Each document records its scan status, shown to staff. Settings warns when production runs without ClamAV.
 
 ### Phase 3 — Agency portal & B2B bookings (blueprint P2) (3–4 weeks)
 - Migration 009. Agent portal: customer profiles, search with partner-scoped routing, quotes, booking, servicing.

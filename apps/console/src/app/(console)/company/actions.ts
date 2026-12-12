@@ -105,3 +105,24 @@ export async function setTeamStatus(_: FormState, form: FormData): Promise<FormS
   refresh();
   return error ? problem(error) : {};
 }
+
+export async function grantColleagueRole(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const [role_code, scope_type] = String(form.get("role")).split(":") as [string, "partner" | "branch" | "team"];
+  const scope_id = scope_type === "branch" ? text(form, "branch_id") : scope_type === "team" ? text(form, "team_id") : null;
+  const { error } = await api.POST("/v1/partner/users/{user_id}/roles", {
+    params: { path: { user_id: String(form.get("user_id")) } },
+    body: { role_code, scope_type, scope_id: scope_id ?? null },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Role added" };
+}
+
+export async function revokeColleagueRole(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.DELETE("/v1/partner/users/{user_id}/roles/{assignment_id}", {
+    params: { path: { user_id: String(form.get("user_id")), assignment_id: String(form.get("assignment_id")) } },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Role removed" };
+}

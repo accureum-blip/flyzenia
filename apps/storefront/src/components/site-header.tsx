@@ -73,12 +73,21 @@ async function Account() {
       </Link>
     );
   }
-  const name = me.full_name ?? me.email ?? "Account";
+  const name = me.is_guest ? "Guest" : (me.full_name ?? me.email ?? "Account");
   return (
     <form action={signOut} className="flex items-center gap-2 text-sm sm:gap-3">
       <Link href="/trips" className="rounded-full px-3 py-1.5 font-medium text-slate-700 hover:bg-brand-soft hover:text-brand">
         My trips
       </Link>
+      {me.is_guest ? (
+        <Link href="/account" className="rounded-full px-3 py-1.5 font-medium text-brand hover:bg-brand-soft">
+          Create account
+        </Link>
+      ) : (
+        <Link href="/travellers" className="hidden rounded-full px-3 py-1.5 font-medium text-slate-700 hover:bg-brand-soft hover:text-brand sm:inline">
+          Travellers
+        </Link>
+      )}
       <span className="hidden items-center gap-2 sm:flex">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-xs font-semibold uppercase text-brand">
           {name.slice(0, 1)}

@@ -109,6 +109,8 @@ async def revoke_role(uow: UnitOfWork, assignment_id: UUID) -> RoleAssignment:
         raise Forbidden("You cannot revoke your own role")
     if existing.role_code == "super_admin" and existing.scope_type == "platform":
         await keep_a_super_admin(uow, excluding=existing.user_id)
+    if existing.role_code == "partner_owner" and existing.scope_type == "partner":
+        await _keep_a_partner_owner(uow, existing.scope_id, excluding=existing.user_id)
 
     async with uow.system():
         await uow.execute(
@@ -123,6 +125,18 @@ async def revoke_role(uow: UnitOfWork, assignment_id: UUID) -> RoleAssignment:
         tenant_id=tenant_id, before=existing.model_dump(mode="json"),
     )
     return existing
+
+
+async def _keep_a_partner_owner(uow: UnitOfWork, partner_id: UUID | None, *, excluding: UUID) -> None:
+    async with uow.system():
+        others = (await uow.execute(
+            """select count(*) from public.user_role_assignments a join public.roles r on r.id = a.role_id
+               join public.b2b_partner_users m on m.user_id = a.user_id and m.partner_id = a.scope_id
+               where r.code = 'partner_owner' and a.scope_type = 'partner' and a.scope_id = :p
+                 and a.revoked_at is null and m.status = 'active' and a.user_id <> :u""",
+            {"p": partner_id, "u": excluding})).scalar()
+    if not others:
+        raise Conflict("A partner must keep at least one active owner", extra={"code": "last_owner"})
 
 
 async def _get_assignment(uow: UnitOfWork, assignment_id: UUID, *, active_only: bool = False) -> RoleAssignment:

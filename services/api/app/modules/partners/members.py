@@ -89,53 +89,71 @@ async def invite(uow: UnitOfWork, partner_id: UUID, data: InvitationCreate, *, a
     if existing is not None:
         if existing.membership is not None:
             raise Conflict("This person is already a member of a partner account")
-        # An invite created by an earlier attempt that never completed can be re-used;
-        # anyone else already has an account (e.g. a customer) and cannot be moved.
-        if not (existing.invited_at and existing.last_sign_in_at is None and existing.actor_type == "customer"):
+        if existing.actor_type != "customer":
             raise Conflict("This email address already has an account on the platform")
 
-    link = await generate_invite_link(email, full_name=data.full_name)
+    # An invite created by an earlier attempt that never completed is re-used. Anyone else who already
+    # has a (customer) account keeps it: they sign in with their own password and accept, and only then
+    # does the account become a partner user (blueprint §6.2 - consent before linking).
+    linking = existing is not None and not (existing.invited_at and existing.last_sign_in_at is None)
+    if linking and existing is not None:
+        user_id: UUID = existing.id
+        link = None
+    else:
+        link = await generate_invite_link(email, full_name=data.full_name)
+        user_id = link.user_id
 
     async with uow.system():
-        await uow.execute(
-            """update public.user_profiles set actor_type = cast(:at as public.actor_type), partner_id = :pid,
-                      tenant_id = :tid, full_name = coalesce(full_name, :name) where id = :uid""",
-            {"at": ACTOR_TYPE[partner.partner_type], "pid": partner_id, "tid": partner.tenant_id,
-             "name": data.full_name, "uid": link.user_id})
+        if not linking:
+            await uow.execute(
+                """update public.user_profiles set actor_type = cast(:at as public.actor_type), partner_id = :pid,
+                          tenant_id = :tid, full_name = coalesce(full_name, :name) where id = :uid""",
+                {"at": ACTOR_TYPE[partner.partner_type], "pid": partner_id, "tid": partner.tenant_id,
+                 "name": data.full_name, "uid": user_id})
         await uow.execute(
             """insert into public.b2b_partner_users (partner_id, user_id, job_title, status, invited_by)
                values (:pid, :uid, :job, 'invited', :by)""",
-            {"pid": partner_id, "uid": link.user_id, "job": data.job_title, "by": uow.principal.user_id})
+            {"pid": partner_id, "uid": user_id, "job": data.job_title, "by": uow.principal.user_id})
         await uow.execute(
             """insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id, granted_by)
                values (:uid, :rid, cast(:st as public.scope_type), :sid, :by) on conflict do nothing""",
-            {"uid": link.user_id, "rid": role.id, "st": data.scope_type, "sid": scope_id, "by": uow.principal.user_id})
+            {"uid": user_id, "rid": role.id, "st": data.scope_type, "sid": scope_id, "by": uow.principal.user_id})
         if home_branch or home_team:
             await uow.execute(
                 "insert into public.b2b_user_assignments (user_id, branch_id, team_id) values (:uid, :b, :t)",
-                {"uid": link.user_id, "b": home_branch, "t": home_team})
+                {"uid": user_id, "b": home_branch, "t": home_team})
         inv_id = (await uow.execute(
             """insert into public.b2b_partner_invitations
                  (partner_id, user_id, email, role_code, scope_type, scope_id, invited_by)
                values (:pid, :uid, :e, :rc, cast(:st as public.scope_type), :sid, :by) returning id""",
-            {"pid": partner_id, "uid": link.user_id, "e": email, "rc": data.role_code, "st": data.scope_type,
+            {"pid": partner_id, "uid": user_id, "e": email, "rc": data.role_code, "st": data.scope_type,
              "sid": scope_id, "by": uow.principal.user_id})).scalar_one()
+        if linking:
+            await uow.execute("update public.b2b_partner_invitations set existing_account = true where id = :id",
+                              {"id": inv_id})
 
-    await _send_invitation_email(uow, partner, inv_id, email, data.full_name, role.name, link.hashed_token,
-                                 link.verification_type, attempt="0")
+    await _send_invitation_email(uow, partner, inv_id, email, data.full_name, role.name,
+                                 link.hashed_token if link else None, link.verification_type if link else None,
+                                 attempt="0")
     invitation = await _get_invitation(uow, inv_id)
     await audit.record(uow, action="partner.user_invited", resource_type="partner", resource_id=partner_id,
                        tenant_id=partner.tenant_id,
-                       after={"user_id": str(link.user_id), "role": data.role_code, "scope_type": data.scope_type,
-                              "scope_id": str(scope_id)})
+                       after={"user_id": str(user_id), "role": data.role_code, "scope_type": data.scope_type,
+                              "scope_id": str(scope_id), "existing_account": linking})
     return invitation
 
 
 async def _send_invitation_email(uow: UnitOfWork, partner: Any, invitation_id: UUID, email: str, name: str | None,
-                                 role_name: str, token_hash: str, verification_type: str, *, attempt: str) -> None:
-    link = f"{get_settings().console_url.rstrip('/')}/auth/accept?token_hash={token_hash}&type={verification_type}"
+                                 role_name: str, token_hash: str | None, verification_type: str | None, *,
+                                 attempt: str) -> None:
+    """New users get a one-time sign-in link; people with an account sign in as usual and accept on /join."""
+    console = get_settings().console_url.rstrip("/")
+    if token_hash:
+        link, template = f"{console}/auth/accept?token_hash={token_hash}&type={verification_type}", "partner_invitation"
+    else:
+        link, template = f"{console}/join", "partner_invitation_existing"
     inviter = uow.principal.email if uow.principal and uow.principal.email else "The Flyzenia team"
-    await queue_email(uow, tenant_id=partner.tenant_id, template="partner_invitation", recipient=email,
+    await queue_email(uow, tenant_id=partner.tenant_id, template=template, recipient=email,
                       payload={"name": name or email, "partner": partner.legal_name, "role": role_name,
                                "inviter": inviter, "link": link},
                       dedupe_key=f"partner-invite:{invitation_id}:{attempt}")
@@ -145,7 +163,7 @@ async def _get_invitation(uow: UnitOfWork, invitation_id: UUID) -> Invitation:
     async with uow.system():
         row = (await uow.execute(
             """select id, user_id, email::text as email, role_code, scope_type::text as scope_type, scope_id, status,
-                      created_at, accepted_at from public.b2b_partner_invitations where id = :id""",
+                      created_at, accepted_at, existing_account from public.b2b_partner_invitations where id = :id""",
             {"id": invitation_id})).first()
     if row is None:
         raise NotFound("Invitation not found")
@@ -178,14 +196,40 @@ async def resend(uow: UnitOfWork, partner_id: UUID, invitation_id: UUID, *, as_s
             {"k": f"partner-invite:{invitation_id}:%"})).scalar_one()
     if attempts >= 5:
         raise Conflict("This invitation has been sent too many times; revoke it and invite again")
-    link = await generate_invite_link(inv.email_text, full_name=inv.full_name)
-    if link.user_id != inv.user_id:
-        raise Conflict("The invited account has changed; revoke and invite again")
+    if inv.existing_account:
+        token_hash = verification_type = None
+    else:
+        link = await generate_invite_link(inv.email_text, full_name=inv.full_name)
+        if link.user_id != inv.user_id:
+            raise Conflict("The invited account has changed; revoke and invite again")
+        token_hash, verification_type = link.hashed_token, link.verification_type
     await _send_invitation_email(uow, partner, inv.id, inv.email_text, inv.full_name, inv.role_name,
-                                 link.hashed_token, link.verification_type, attempt=str(attempts))
+                                 token_hash, verification_type, attempt=str(attempts))
     await audit.record(uow, action="partner.invitation_resent", resource_type="partner", resource_id=partner_id,
                        tenant_id=partner.tenant_id, metadata={"invitation_id": str(invitation_id)})
     return await _get_invitation(uow, invitation_id)
+
+
+async def _withdraw(uow: UnitOfWork, inv: Any, *, revoked_by: UUID | None) -> None:
+    """Undo a pending invitation's membership and roles (inside uow.system()).
+
+    An invited existing account goes back to being exactly what it was (its membership row is removed so it
+    can be invited again); a brand-new invitee keeps a deactivated membership, as before.
+    """
+    if inv.existing_account:
+        await uow.execute("delete from public.b2b_user_assignments where user_id = :uid", {"uid": inv.user_id})
+        await uow.execute(
+            "delete from public.b2b_partner_users where user_id = :uid and partner_id = :pid and status = 'invited'",
+            {"uid": inv.user_id, "pid": inv.partner_id})
+    else:
+        await uow.execute(
+            """update public.b2b_partner_users set status = 'deactivated', deactivated_at = now()
+               where user_id = :uid and partner_id = :pid and status = 'invited'""",
+            {"uid": inv.user_id, "pid": inv.partner_id})
+    await uow.execute(
+        """update public.user_role_assignments set revoked_at = now(), revoked_by = :by
+           where user_id = :uid and revoked_at is null and scope_type in ('partner', 'branch', 'team')""",
+        {"uid": inv.user_id, "by": revoked_by})
 
 
 async def revoke(uow: UnitOfWork, partner_id: UUID, invitation_id: UUID, *, as_staff: bool) -> Invitation:
@@ -198,14 +242,7 @@ async def revoke(uow: UnitOfWork, partner_id: UUID, invitation_id: UUID, *, as_s
         partner = await queries.partner_row(uow, partner_id)
         await uow.execute("update public.b2b_partner_invitations set status = 'revoked' where id = :id",
                           {"id": invitation_id})
-        await uow.execute(
-            """update public.b2b_partner_users set status = 'deactivated', deactivated_at = now()
-               where user_id = :uid and partner_id = :pid and status = 'invited'""",
-            {"uid": inv.user_id, "pid": partner_id})
-        await uow.execute(
-            "update public.user_role_assignments set revoked_at = now(), revoked_by = :by "
-            "where user_id = :uid and revoked_at is null",
-            {"uid": inv.user_id, "by": uow.principal.user_id if uow.principal else None})
+        await _withdraw(uow, inv, revoked_by=uow.principal.user_id if uow.principal else None)
     await audit.record(uow, action="partner.invitation_revoked", resource_type="partner", resource_id=partner_id,
                        tenant_id=partner.tenant_id, metadata={"invitation_id": str(invitation_id)})
     return await _get_invitation(uow, invitation_id)
@@ -221,12 +258,37 @@ async def accept(uow: UnitOfWork) -> Membership:
             await uow.execute(
                 "update public.b2b_partner_users set status = 'active', activated_at = now() where user_id = :uid",
                 {"uid": m.user_id})
+            # A linked existing (customer) account becomes a partner user now, with their consent.
+            # Their sign-in, password and past bookings stay as they are; a fresh session carries the new claims.
+            await uow.execute(
+                """update public.user_profiles set actor_type = cast(:at as public.actor_type), partner_id = :pid,
+                          tenant_id = :tid where id = :uid and actor_type = 'customer'""",
+                {"at": ACTOR_TYPE[m.partner_type], "pid": m.partner_id, "tid": m.tenant_id, "uid": m.user_id})
             await uow.execute(
                 """update public.b2b_partner_invitations set status = 'accepted', accepted_at = now()
                    where user_id = :uid and status = 'pending'""", {"uid": m.user_id})
         await audit.record(uow, action="partner.invitation_accepted", resource_type="partner",
                            resource_id=m.partner_id, tenant_id=m.tenant_id)
     return await my_membership(uow)
+
+
+async def decline(uow: UnitOfWork) -> None:
+    """The signed-in invitee turns a pending invitation down; their own account is left untouched."""
+    m = await my_membership(uow, allow_invited=True)
+    if m.status != "invited":
+        raise Conflict("You have no pending invitation")
+    async with uow.system():
+        inv = (await uow.execute(
+            """select * from public.b2b_partner_invitations where user_id = :uid and partner_id = :pid
+                 and status = 'pending' order by created_at desc limit 1""",
+            {"uid": m.user_id, "pid": m.partner_id})).first()
+        if inv is None:
+            raise Conflict("You have no pending invitation")
+        await uow.execute("update public.b2b_partner_invitations set status = 'declined' where id = :id",
+                          {"id": inv.id})
+        await _withdraw(uow, inv, revoked_by=m.user_id)
+    await audit.record(uow, action="partner.invitation_declined", resource_type="partner",
+                       resource_id=m.partner_id, tenant_id=m.tenant_id, metadata={"invitation_id": str(inv.id)})
 
 
 async def _active_owner_count(uow: UnitOfWork, partner_id: UUID, excluding: UUID) -> int:

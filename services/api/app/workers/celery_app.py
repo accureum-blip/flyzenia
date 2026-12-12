@@ -38,6 +38,9 @@ celery_app.conf.update(
         "deliver-webhooks": {"task": "webhooks.deliver", "schedule": 30.0},
         "flush-api-usage": {"task": "apidist.flush_usage", "schedule": 300.0},
         "score-providers": {"task": "providers.score", "schedule": 300.0},
+        # ECB reference rates are published ~16:00 CET on working days; 15:30 and 17:30 UTC catch them
+        # (the second run is a no-op unless the first missed). Weekends simply find nothing new.
+        "fx-rates": {"task": "fx.refresh", "schedule": crontab(minute=30, hour="15,17", day_of_week="1-5")},
         # 1st of the month, 02:00 UTC: invoice last month's credit activity.
         "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
         # 1st of the month, 03:00 UTC: white-label subscription bills for last month.

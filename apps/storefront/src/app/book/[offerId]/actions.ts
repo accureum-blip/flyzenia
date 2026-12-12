@@ -1,7 +1,8 @@
 "use server";
 
-import { serverApi, type ApiProblem, type Schemas } from "@flyzenia/web-core/server";
+import { createSupabaseServerClient, serverApi, type ApiProblem, type Schemas } from "@flyzenia/web-core/server";
 import { redirect } from "next/navigation";
+import { currentTenant } from "@/lib/tenant";
 
 export interface BookState {
   error?: string;
@@ -9,14 +10,19 @@ export interface BookState {
 }
 
 type Passenger = Schemas["PassengerIn"];
+type SavedRef = Schemas["SavedTravellerRef"];
 
-function passengersFrom(form: FormData): Passenger[] {
+function passengersFrom(form: FormData): (Passenger | SavedRef)[] {
   const count = Number(form.get("passenger_count"));
   return Array.from({ length: count }, (_, i) => {
     const f = (k: string) => {
       const v = String(form.get(`p${i}_${k}`) ?? "").trim();
       return v === "" ? null : v;
     };
+    const travellerId = f("traveller_id");
+    if (travellerId) {
+      return { traveller_id: travellerId, passenger_type: f("passenger_type") as SavedRef["passenger_type"] };
+    }
     const doc = f("document_number");
     return {
       passenger_type: f("passenger_type") as Passenger["passenger_type"],
@@ -51,6 +57,7 @@ export async function bookAndPay(_: BookState, form: FormData): Promise<BookStat
       expected_total: String(form.get("expected_total")),
       passengers: passengersFrom(form),
       contact: { email: String(form.get("email")), phone: String(form.get("phone") || "") || null },
+      save_travellers: form.get("save_travellers") === "on",
     },
   });
   if (created.error || !created.data) {
@@ -66,4 +73,14 @@ export async function bookAndPay(_: BookState, form: FormData): Promise<BookStat
     body: { method: "card", payment_token: String(form.get("payment_token")) },
   });
   redirect(`/trips/${booking.id}`);
+}
+
+/** Guest checkout: an anonymous session for this storefront, so the booking flow is the same as for members. */
+export async function continueAsGuest(form: FormData): Promise<void> {
+  const next = String(form.get("next") ?? "/");
+  const supabase = await createSupabaseServerClient();
+  const tenant = await currentTenant();
+  const { error } = await supabase.auth.signInAnonymously({ options: { data: { tenant_code: tenant?.code } } });
+  if (error) redirect(`/login?next=${encodeURIComponent(next)}&guest=unavailable`);
+  redirect(next.startsWith("/book/") ? next : "/");
 }

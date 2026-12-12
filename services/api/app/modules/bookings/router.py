@@ -5,12 +5,21 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
 
+from app.core import ratelimit
 from app.core.auth import CurrentPrincipal
+from app.core.context import get_request_info
 from app.core.db import Uow
 from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission_anywhere
 from app.modules.bookings import queries, service
-from app.modules.bookings.schemas import BookingCreate, BookingOut, BookingSummary, CancelRequest, PaymentCreate
+from app.modules.bookings.schemas import (
+    BookingCreate,
+    BookingFind,
+    BookingOut,
+    BookingSummary,
+    CancelRequest,
+    PaymentCreate,
+)
 from app.modules.marketing.attribution import ATTRIBUTION_HEADER, attribute_booking
 from app.modules.sales.context import resolve_sales_context
 
@@ -40,6 +49,14 @@ async def create_booking(body: BookingCreate, request: Request, principal: Curre
 async def my_bookings(principal: CurrentPrincipal, uow: Uow,
                       limit: int = Query(50, ge=1, le=200)) -> list[BookingSummary]:
     return await queries.list_my_bookings(uow, limit)
+
+
+@router.post("/find", response_model=BookingOut,
+             summary="Find a booking by its reference and contact email (guests; rate limited, read-only)")
+async def find_booking(body: BookingFind, request: Request, uow: Uow) -> BookingOut:
+    await ratelimit.enforce("booking-find", get_request_info().ip_address or "unknown", limit=10, window_seconds=900)
+    ctx = await resolve_sales_context(uow, request)
+    return await queries.find_booking(uow, ctx.tenant_id, body.reference, body.email)
 
 
 @router.get("/{booking_id}", response_model=BookingOut, summary="Booking detail (visibility enforced by RLS)")

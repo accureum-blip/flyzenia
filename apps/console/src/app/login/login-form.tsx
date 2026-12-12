@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 import { signIn, type SignInState } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
   return (
     <form action={action} className="flex w-full flex-col gap-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <div className="mb-2">
         <h1 className="text-3xl font-semibold">Welcome back</h1>
         <p className="mt-1.5 text-sm text-slate-500">Sign in to the Flyzenia Console. Staff, partner and corporate accounts.</p>

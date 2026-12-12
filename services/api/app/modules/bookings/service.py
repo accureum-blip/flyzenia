@@ -28,7 +28,8 @@ from app.modules.bookings.schemas import (
     PassengerIn,
     PaymentCreate,
 )
-from app.modules.customers.service import ensure_self_customer
+from app.modules.customers.service import ensure_self_customer, self_customer_id
+from app.modules.customers.travellers import resolve_passengers, save_new_travellers
 from app.modules.funds import accounts as funds
 from app.modules.payments.gateway import get_gateway
 from app.modules.sales.context import SalesContext
@@ -76,12 +77,15 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
 
     offer, _ = await revalidate_offer(uow, ctx, body.offer_id)
     check_price(offer, body.expected_total)
-    check_passengers(offer, body.passengers)
-    lead = next(px for px in body.passengers if px.passenger_type == "adult")
+    passengers = await resolve_passengers(uow, await self_customer_id(uow, ctx), body.passengers)
+    check_passengers(offer, passengers)
+    lead = next(px for px in passengers if px.passenger_type == "adult")
     customer_id = await ensure_self_customer(
         uow, ctx, full_name=f"{lead.given_name} {lead.family_name}", email=body.contact.email,
         phone=body.contact.phone)
-    booking_id = await insert_booking(uow, ctx, offer, body.passengers, body.contact, customer_id, Attribution())
+    if body.save_travellers:
+        await save_new_travellers(uow, customer_id, [e for e in body.passengers if isinstance(e, PassengerIn)])
+    booking_id = await insert_booking(uow, ctx, offer, passengers, body.contact, customer_id, Attribution())
     return await queries.get_booking(uow, booking_id)
 
 

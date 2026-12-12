@@ -17,13 +17,23 @@ export default function TripPage({ params }: PageProps<"/trips/[id]">) {
 async function Trip({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const api = await serverApi({ storefront: true });
-  const { data: b, response } = await api.GET("/v1/bookings/{booking_id}", { params: { path: { booking_id: id } } });
+  const [{ data: b, response }, { data: me }] = await Promise.all([
+    api.GET("/v1/bookings/{booking_id}", { params: { path: { booking_id: id } } }),
+    api.GET("/v1/me"),
+  ]);
   if (response.status === 401) redirect(`/login?next=/trips/${id}`);
   if (!b) return <p>Booking not found. <Link href="/trips" className="text-brand underline">My trips</Link></p>;
 
   const lastPayment = b.payments.at(-1);
   return (
     <div className="flex flex-col gap-6">
+      {me?.is_guest && (
+        <p className="rounded-lg bg-brand-soft p-4 text-sm text-slate-700">
+          You booked as a guest. Keep reference <strong className="font-mono">{b.reference}</strong>: with your email it finds this booking any time on{" "}
+          <Link href="/find-booking" className="text-brand underline">Find my booking</Link>. Or{" "}
+          <Link href="/account" className="font-medium text-brand underline">create an account</Link> to keep it with you.
+        </p>
+      )}
       <section className="flex items-start justify-between card p-6">
         <div>
           <div className="text-sm text-slate-500">Booking reference</div>

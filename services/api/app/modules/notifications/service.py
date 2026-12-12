@@ -36,6 +36,12 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                            "Hi {name},\n\n{inviter} has invited you to join {partner} on Flyzenia as {role}.\n\n"
                            "Accept the invitation and set your password:\n{link}\n\n"
                            "The link works once and expires in 24 hours."),
+    "partner_invitation_existing": ("You're invited to join {partner} on Flyzenia",
+                                    "Hi {name},\n\n{inviter} has invited you to join {partner} on Flyzenia as {role}."
+                                    "\n\nYou already have a Flyzenia account. Sign in with your usual email and "
+                                    "password, then accept or decline the invitation:\n{link}\n\n"
+                                    "Nothing changes on your account unless you accept. If you accept, this sign-in "
+                                    "becomes your login for {partner}; your past bookings stay in your account."),
     "partner_activated": ("{partner} is active on Flyzenia",
                           "Hi {name},\n\nYour partner account {partner_code} is approved and active. "
                           "Sign in to get started: {link}"),
@@ -100,6 +106,16 @@ TEMPLATES: dict[str, tuple[str, str]] = {
 }
 
 
+REDACTED = "[one-time link removed after delivery]"
+
+
+def _redact(payload: dict[str, Any]) -> dict[str, Any]:
+    """Drop one-time sign-in tokens (invitations, accept links) once the email has left: the outbox must not
+    keep usable credentials."""
+    return {k: REDACTED if isinstance(v, str) and ("token_hash=" in v or "token=" in v) else v
+            for k, v in payload.items()}
+
+
 async def queue_email(uow: UnitOfWork, *, tenant_id: UUID, template: str, recipient: str,
                       payload: dict[str, Any], dedupe_key: str) -> None:
     async with uow.system():
@@ -151,13 +167,15 @@ async def deliver(notification_id: str) -> None:
                                         n.display_name if white_label else None,
                                         n.support_email if white_label else None)
             await uow.execute("update public.notifications_outbox set status = 'sent', sent_at = now(), "
-                              "attempts = attempts + 1 where id = :id", {"id": n.id})
+                              "attempts = attempts + 1, payload = cast(:p as jsonb) where id = :id",
+                              {"id": n.id, "p": json.dumps(_redact(dict(n.payload)), default=str)})
         except Exception as exc:
             log.warning("notification_failed", notification_id=str(n.id), error=str(exc))
             await uow.execute(
                 "update public.notifications_outbox set attempts = attempts + 1, last_error = :e, "
-                "status = case when attempts + 1 >= 5 then 'failed' else 'pending' end where id = :id",
-                {"id": n.id, "e": str(exc)[:500]})
+                "status = case when attempts + 1 >= 5 then 'failed' else 'pending' end, "
+                "payload = case when attempts + 1 >= 5 then cast(:p as jsonb) else payload end where id = :id",
+                {"id": n.id, "e": str(exc)[:500], "p": json.dumps(_redact(dict(n.payload)), default=str)})
 
 
 @job("notifications.sweep")

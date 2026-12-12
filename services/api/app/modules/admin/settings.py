@@ -21,6 +21,8 @@ from app.core.config import DEV_MARKETING_LINK_SECRET, DEV_PII_KEY, get_settings
 from app.core.db import UnitOfWork, Uow
 from app.core.errors import Unprocessable
 from app.core.permissions import require_permission
+from app.modules.pricing import fx_feed
+from app.modules.pricing.fx_feed import FxRefreshResult
 from app.modules.whitelabel import brands
 from app.modules.whitelabel.schemas import SettingsIn
 
@@ -141,6 +143,15 @@ def _system() -> SystemConfig:
         ConfigItem(key="domain_verification", label="Brand domain verification", value=s.domain_verification,
                    warning="Domains are accepted without a DNS check" if s.domain_verification == "mock" and prod
                    else None),
+        ConfigItem(key="document_scanner", label="Malware scanning of uploads",
+                   value=f"ClamAV at {s.clamd_host}:{s.clamd_port}" if s.document_scanner == "clamd"
+                   else s.document_scanner,
+                   warning=None if s.document_scanner == "clamd" or not prod
+                   else "Uploaded partner documents are not checked for malware"),
+        ConfigItem(key="fx_feed", label="Exchange-rate feed",
+                   value=f"ECB daily reference rates (held back above {s.fx_feed_max_change_pct:g}% moves)"
+                   if s.fx_feed == "ecb" else "Off - rates are set by hand",
+                   warning=None if s.fx_feed == "ecb" or not prod else "Exchange rates only change when set by hand"),
         ConfigItem(key="console_url", label="Console URL", value=s.console_url),
         ConfigItem(key="storefront_url", label="Storefront URL", value=s.storefront_url),
         ConfigItem(key="white_label_base_domain", label="Brand sub-domain base", value=s.white_label_base_domain),
@@ -192,6 +203,13 @@ async def update_platform(body: PlatformSettingsIn, principal: CurrentPrincipal,
                            before={"name": before.name, "default_locale": before.default_locale},
                            after={"name": body.name, "default_locale": body.default_locale})
     return await _out(uow)
+
+
+@router.post("/fx-rates/refresh", response_model=FxRefreshResult,
+             summary="Pull the latest ECB reference rates now")
+async def refresh_fx_rates(principal: CurrentPrincipal, uow: Uow) -> FxRefreshResult:
+    await require_permission(uow, "platform.settings_manage")
+    return await fx_feed.refresh(uow)
 
 
 @router.put("/fx-rates", response_model=SettingsOut, summary="Set an exchange rate from now on")

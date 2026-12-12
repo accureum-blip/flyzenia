@@ -37,6 +37,7 @@ class Me(BaseModel):
     partner_id: UUID | None
     status: str
     mfa_verified: bool
+    is_guest: bool = Field(False, description="Guest-checkout session without a login (anonymous sign-in)")
     permissions: list[PermissionGrant]
     partner: MePartner | None = None
 
@@ -75,6 +76,7 @@ async def get_me(principal: CurrentPrincipal, uow: Uow) -> Me:
     return Me(
         **row._mapping,
         mfa_verified=principal.aal == "aal2",
+        is_guest=principal.is_anonymous,
         permissions=[PermissionGrant(**p) for p in await my_permissions(uow)],
         partner=MePartner(**partner._mapping) if partner else None,
     )

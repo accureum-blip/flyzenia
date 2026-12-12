@@ -11,6 +11,8 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    // Invitations for existing accounts come back here after signing in.
+    if (request.nextUrl.pathname === "/join") url.searchParams.set("next", "/join");
     return NextResponse.redirect(url);
   }
   return response;

@@ -68,6 +68,15 @@ class Settings(BaseSettings):
     offer_ttl_seconds: int = 1200
     payment_gateway: Literal["mock"] = "mock"
 
+    # Malware scanning of uploaded documents: clamd in production, mock (EICAR only) locally.
+    document_scanner: Literal["clamd", "mock", "off"] = "mock"
+    clamd_host: str = "127.0.0.1"
+    clamd_port: int = 3310
+    # Exchange rates: the ECB daily reference rates (EUR-based; crosses derived), refreshed by a daily job and
+    # on demand from Settings. "off" keeps rates manual. A move larger than fx_feed_max_change_pct is held back.
+    fx_feed: Literal["ecb", "off"] = "ecb"
+    fx_feed_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+    fx_feed_max_change_pct: float = 15.0
     smtp_enabled: bool = True
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 54325          # Mailpit from `supabase start`

@@ -1,10 +1,12 @@
 import { newActionKey, serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { ActionForm, Submit } from "@/components/action-form";
+import { GrantRoleForm } from "@/components/grant-role-form";
 import { InviteForm } from "@/components/invite-form";
 import { ROLE_LABELS } from "@/components/partner-ui";
 import { when } from "@/lib/format";
-import { invitationAction, invite, memberStatus } from "../actions";
+import { grantColleagueRole, invitationAction, invite, memberStatus, revokeColleagueRole } from "../actions";
+import { requireMe } from "@/lib/session";
 
 export default function ColleaguesPage() {
   return (
@@ -24,6 +26,7 @@ async function Colleagues() {
   const { data: invitations } = p.can_manage_users ? await api.GET("/v1/partner/invitations") : { data: [] };
   const { data: branches } = await api.GET("/v1/partner/organisation");
   const pending = (invitations ?? []).filter((i) => i.status === "pending");
+  const me = await requireMe();
 
   return (
     <>
@@ -34,7 +37,31 @@ async function Colleagues() {
             <tr key={m.user_id} className="border-t">
               <td className="py-1.5 pr-4">{m.full_name ?? "—"}{m.job_title && <span className="text-slate-500"> · {m.job_title}</span>}</td>
               <td className="pr-4">{m.email}</td>
-              <td className="pr-4">{m.roles.map((r) => `${ROLE_LABELS[r.role_code] ?? r.role_code}${r.scope_type !== "partner" ? ` @ ${r.scope_name}` : ""}`).join(", ")}</td>
+              <td className="py-1.5 pr-4">
+                <div className="flex flex-wrap items-center gap-1">
+                  {m.roles.map((r) => {
+                    const label = `${ROLE_LABELS[r.role_code] ?? r.role_code}${r.scope_type !== "partner" ? ` @ ${r.scope_name}` : ""}`;
+                    const editable = p.can_manage_users && m.user_id !== me.id && m.status === "active";
+                    return (
+                      <span key={r.assignment_id} className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700 ring-1 ring-indigo-200">
+                        {label}
+                        {editable && (
+                          <ActionForm action={revokeColleagueRole} className="inline-flex">
+                            <input type="hidden" name="user_id" value={m.user_id} />
+                            <input type="hidden" name="assignment_id" value={r.assignment_id} />
+                            <button title={`Remove ${label}`} aria-label={`Remove ${label}`} className="text-indigo-400 hover:text-red-600">×</button>
+                          </ActionForm>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
+                {p.can_manage_users && m.user_id !== me.id && m.status === "active" && (
+                  <div className="mt-1.5">
+                    <GrantRoleForm action={grantColleagueRole} userId={m.user_id} partnerType={p.partner_type} branches={branches ?? []} held={m.roles.map((r) => r.role_code)} />
+                  </div>
+                )}
+              </td>
               <td className="pr-4">{m.status}</td>
               <td className="pr-4 text-slate-500">{when(m.activated_at ?? m.invited_at)}</td>
               <td>
@@ -74,7 +101,7 @@ async function Colleagues() {
       {p.can_manage_users && (
         <section>
           <h2 className="mb-2 font-semibold">Invite a colleague</h2>
-          <p className="mb-3 text-sm text-slate-600">You can only give roles whose permissions you hold yourself.</p>
+          <p className="mb-3 text-sm text-slate-600">You can only give roles whose permissions you hold yourself. Change an existing colleague&apos;s roles in the table above.</p>
           <InviteForm action={invite} partnerType={p.partner_type} branches={branches ?? []} actionKey={newActionKey()} />
         </section>
       )}
