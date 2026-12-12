@@ -18,6 +18,37 @@ export async function topUp(_: FormState, form: FormData): Promise<FormState> {
   return error ? problem(error) : { ok: "Funds added to your wallet" };
 }
 
+/** Partner user: tell finance about a bank transfer to the platform; the wallet is credited when it arrives. */
+export async function notifyBankTransfer(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/partner/wallet/bank-transfers", {
+    body: { amount: String(form.get("amount")), reference: required(form, "reference") ?? "", note: text(form, "note") ?? null },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Thanks. We'll credit your wallet when the money arrives." };
+}
+
+/** Finance: the money arrived; credit what was received. */
+export async function confirmBankTransfer(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/admin/finance/bank-transfers/{transfer_id}/confirm", {
+    params: { path: { transfer_id: String(form.get("transfer_id")) } },
+    body: { amount_received: String(form.get("amount_received")), note: text(form, "note") ?? null },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Wallet credited" };
+}
+
+export async function rejectBankTransfer(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/admin/finance/bank-transfers/{transfer_id}/reject", {
+    params: { path: { transfer_id: String(form.get("transfer_id")) } },
+    body: { reason: required(form, "reason") ?? "" },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Transfer rejected; the partner was told" };
+}
+
 /** Finance: credit (positive) or debit (negative) a partner wallet. */
 export async function adjustWallet(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
@@ -37,6 +68,8 @@ export async function setCredit(_: FormState, form: FormData): Promise<FormState
       credit_limit: String(form.get("credit_limit")),
       status: String(form.get("status")) as "active" | "frozen",
       payment_terms_days: Number(form.get("payment_terms_days") ?? 30),
+      // Blank: overdue invoices never pause credit
+      overdue_grace_days: text(form, "overdue_grace_days") ? Number(text(form, "overdue_grace_days")) : null,
     },
   });
   refresh();

@@ -23,6 +23,7 @@ from app.modules.agency.schemas import (
     PartnerBookingSummary,
     QuoteCreate,
     QuoteOut,
+    QuoteReprice,
     QuoteSend,
     QuoteSummary,
     TravellerIn,
@@ -115,6 +116,13 @@ async def get_quote(quote_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Qu
 @router.post("/quotes/{quote_id}/send", response_model=QuoteOut, summary="Email the quote to the customer")
 async def send_quote(quote_id: UUID, body: QuoteSend, principal: CurrentPrincipal, uow: Uow) -> QuoteOut:
     return await quotes.send_quote(uow, quote_id, body)
+
+
+@router.post("/quotes/{quote_id}/reprice", response_model=QuoteOut,
+             summary="Check the quote's price with the airline again (emails the customer if it changed)")
+async def reprice_quote(quote_id: UUID, request: Request, principal: CurrentPrincipal, uow: Uow,
+                        body: QuoteReprice | None = None) -> QuoteOut:
+    return await quotes.reprice_quote(uow, request, quote_id, body or QuoteReprice())
 
 
 @router.post("/quotes/{quote_id}/cancel", response_model=QuoteOut, summary="Withdraw a quote")

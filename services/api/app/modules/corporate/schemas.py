@@ -313,14 +313,17 @@ class ApprovalDecision(BaseModel):
 
 # ------------------------------------------------------------------ spend --
 class SpendLine(CurrencyAmounts, BaseModel):
-    money_fields: ClassVar[tuple[str, ...]] = ("amount",)
+    money_fields: ClassVar[tuple[str, ...]] = ("gross", "refunded", "amount")
     cost_centre_id: UUID
     cost_centre_code: str
     cost_centre_name: str
     project_code: str | None
     trips: int
+    cancelled_trips: int = 0
     currency: str
-    amount: Decimal
+    gross: Decimal = Field(description="Booked, before refunds")
+    refunded: Decimal = Field(Decimal(0), description="Came back on cancelled trips")
+    amount: Decimal = Field(description="Net spend: gross less refunds")
 
 
 class SpendReport(CurrencyAmounts, BaseModel):

@@ -138,7 +138,8 @@ async def adjust_wallet(partner_id: UUID, body: WalletAdjustment, request: Reque
 async def update_credit(partner_id: UUID, body: CreditUpdate, principal: CurrentPrincipal, uow: Uow) -> FundsSummary:
     await require_permission(uow, "credit.manage")
     await accounts.set_credit(uow, partner_id, credit_limit=body.credit_limit, status=body.status,
-                              payment_terms_days=body.payment_terms_days)
+                              payment_terms_days=body.payment_terms_days,
+                              overdue_grace_days=body.overdue_grace_days)
     return await queries.summary(uow, partner_id, wallet=True, credit=True)
 
 

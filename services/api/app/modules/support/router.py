@@ -8,13 +8,14 @@ Internal notes are visible to platform support only. Staff replies email the req
 "waiting on requester"; a requester's reply reopens it. First-response SLA by priority.
 """
 
-from datetime import UTC, datetime, timedelta
+import json
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from app.core import audit
 from app.core.auth import CurrentPrincipal
@@ -56,6 +57,7 @@ class TicketRow(BaseModel):
     last_message_by: str
     message_count: int
     created_at: datetime
+    amendment: dict[str, Any] | None = Field(None, description="Structured change request, if this is one")
 
 
 class TicketCounts(BaseModel):
@@ -108,12 +110,32 @@ class Assignee(BaseModel):
     name: str
 
 
+class AmendmentIn(BaseModel):
+    """A change to a booked trip. Support staff make it with the airline and reply with any fare difference."""
+    kind: Literal["name_correction", "date_change"]
+    passenger_sequence: int | None = Field(None, ge=1, le=9, description="Name correction: which passenger")
+    given_name: str | None = Field(None, min_length=1, max_length=100, description="Name correction: as on passport")
+    family_name: str | None = Field(None, min_length=1, max_length=100)
+    journey: int | None = Field(None, ge=1, le=4, description="Date change: which journey (1 = outbound)")
+    new_date: date | None = Field(None, description="Date change: preferred new travel date")
+    flexible_days: int = Field(0, ge=0, le=7, description="Date change: days either side that are acceptable")
+
+    @model_validator(mode="after")
+    def _complete(self) -> "AmendmentIn":
+        if self.kind == "name_correction" and not (self.passenger_sequence and self.given_name and self.family_name):
+            raise ValueError("A name correction needs the passenger and their corrected given and family names")
+        if self.kind == "date_change" and not (self.journey and self.new_date):
+            raise ValueError("A date change needs the journey and the new date")
+        return self
+
+
 class TicketCreate(BaseModel):
     subject: str = Field(min_length=3, max_length=200)
     category: Category = "other"
     priority: Priority = "normal"
     booking_reference: str | None = Field(None, max_length=20)
     message: str = Field(min_length=1, max_length=20000)
+    amendment: AmendmentIn | None = Field(None, description="Ask for a name correction or date change on the booking")
     # Staff only: raise the ticket on someone's behalf (phone call, email)
     requester_name: str | None = Field(None, min_length=2, max_length=200)
     requester_email: EmailStr | None = None
@@ -172,7 +194,7 @@ _ROW_SQL = """
            t.first_response_at, t.last_message_at, t.last_message_by,
            (select count(*) from public.support_messages m where m.ticket_id = t.id
               and m.author_kind <> 'system' and (not m.is_internal or :staff)) as message_count,
-           t.created_at {extra}
+           t.created_at, t.amendment {extra}
     from public.support_tickets t
     join public.tenants tn on tn.id = t.tenant_id
     left join public.b2b_partners p on p.id = t.partner_id
@@ -293,10 +315,14 @@ async def create_ticket(body: TicketCreate, principal: CurrentPrincipal, uow: Uo
     if body.booking_reference:
         # Read with the caller's own rights: only a booking the caller can see may be attached.
         booking = (await uow.execute(
-            "select id, tenant_id, partner_id from public.bookings where reference = upper(:r)",
+            "select id, tenant_id, partner_id, status::text as status from public.bookings where reference = upper(:r)",
             {"r": body.booking_reference.strip()})).first()
         if booking is None:
             raise Unprocessable(f"Booking {body.booking_reference} was not found")
+    amendment, message = None, body.message
+    if body.amendment is not None:
+        amendment, summary = await _amendment(uow, body.amendment, booking)
+        message = f"{summary}\n\n{body.message}"
     on_behalf = body.requester_name or body.requester_email
     if on_behalf and v.kind != "staff":
         raise Forbidden("Only support staff can raise a ticket on someone else's behalf")
@@ -310,28 +336,60 @@ async def create_ticket(body: TicketCreate, principal: CurrentPrincipal, uow: Uo
         ticket_id = (await uow.execute(
             """insert into public.support_tickets
                  (tenant_id, partner_id, requester_user_id, requester_name, requester_email, booking_id, subject,
-                  category, priority, created_by_user_id, sla_due_at, last_message_at, last_message_by)
+                  category, priority, created_by_user_id, sla_due_at, last_message_at, last_message_by, amendment)
                values (:tenant, :partner, :requester, :name, :email, :booking, :subject, :category,
-                       cast(:priority as public.support_priority), :by, :sla, :now, :last_by)
+                       cast(:priority as public.support_priority), :by, :sla, :now, :last_by,
+                       cast(:amendment as jsonb))
                returning id""",
             {"tenant": tenant_id, "partner": partner_id, "requester": None if on_behalf else principal.user_id,
              "name": body.requester_name or me["name"], "email": body.requester_email or me["email"],
              "booking": booking.id if booking else None, "subject": body.subject.strip(),
-             "category": body.category, "priority": body.priority, "by": principal.user_id,
+             "category": "booking_change" if amendment else body.category, "priority": body.priority,
+             "by": principal.user_id, "amendment": json.dumps(amendment) if amendment else None,
              "sla": now + timedelta(hours=SLA_HOURS[body.priority]), "now": now,
              "last_by": "staff" if on_behalf else "requester"})).scalar_one()
         message_id = (await uow.execute(
             "insert into public.support_messages (ticket_id, author_user_id, author_kind, body) "
             "values (:t, :u, :k, :b) returning id",
             {"t": ticket_id, "u": principal.user_id, "k": "staff" if on_behalf else "requester",
-             "b": body.message})).scalar_one()
+             "b": message})).scalar_one()
     row = await _load(uow, v, ticket_id)   # staff see all; others are the requester or in the partner
     await _notify_requester(uow, row, "support_ticket_created", message_id,
                             sla=f"{SLA_HOURS[body.priority]} hours")
     await audit.record(uow, action="support.ticket_created", resource_type="support_ticket", resource_id=ticket_id,
                        tenant_id=tenant_id, after={"reference": row["reference"], "priority": body.priority,
-                                                   "category": body.category, "booking": body.booking_reference})
+                                                   "category": body.category, "booking": body.booking_reference,
+                                                   "amendment": amendment})
     return await _detail(uow, v, ticket_id)
+
+
+async def _amendment(uow: UnitOfWork, a: AmendmentIn, booking: Any) -> tuple[dict[str, Any], str]:
+    """Check the change against the booking; returns what is stored and a line for the conversation."""
+    if booking is None:
+        raise Unprocessable("Give the booking reference for a change request", extra={"code": "amendment_booking"})
+    if booking.status not in ("confirmed", "ticketed"):
+        raise Unprocessable(f"Only a confirmed or ticketed trip can be changed; this one is {booking.status}",
+                            extra={"code": "amendment_booking"})
+    async with uow.system():
+        if a.kind == "name_correction":
+            pax = (await uow.execute(
+                "select given_name, family_name from public.booking_passengers where booking_id = :b and sequence = :s",
+                {"b": booking.id, "s": a.passenger_sequence})).first()
+            if pax is None:
+                raise Unprocessable("The booking has no such passenger", extra={"code": "amendment_passenger"})
+            stored = a.model_dump(mode="json", include={"kind", "passenger_sequence", "given_name", "family_name"})
+            stored["previous_name"] = f"{pax.given_name} {pax.family_name}"
+            return stored, (f"Name correction for passenger {a.passenger_sequence}: {stored['previous_name']} → "
+                            f"{a.given_name} {a.family_name}")
+        journeys = (await uow.execute("select count(*) from public.booking_items where booking_id = :b",
+                                      {"b": booking.id})).scalar_one()
+    if a.journey is None or a.journey > journeys or a.new_date is None:
+        raise Unprocessable("The booking has no such journey", extra={"code": "amendment_journey"})
+    if a.new_date < datetime.now(UTC).date():
+        raise Unprocessable("The new date is in the past", extra={"code": "amendment_date"})
+    stored = a.model_dump(mode="json", include={"kind", "journey", "new_date", "flexible_days"})
+    flex = f" (± {a.flexible_days} days)" if a.flexible_days else ""
+    return stored, f"Date change for journey {a.journey}: travel on {a.new_date:%a %d %b %Y}{flex}"
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketDetail, summary="Ticket with its conversation")

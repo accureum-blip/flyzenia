@@ -109,6 +109,7 @@ async function Ticket({ params }: { params: Promise<{ id: string }> }) {
                 {t.booking.route ?? "—"}{t.booking.departure_at && <> · departs {when(t.booking.departure_at)}</>}
               </div>
               <div className="mt-1 text-xs text-slate-600">{money(t.booking.total_amount, t.booking.currency)}</div>
+              {t.amendment && <Amendment a={t.amendment} />}
             </section>
           )}
 
@@ -156,5 +157,24 @@ async function Ticket({ params }: { params: Promise<{ id: string }> }) {
         </aside>
       </div>
     </>
+  );
+}
+
+function Amendment({ a }: { a: Record<string, unknown> }) {
+  const s = (k: string) => (a[k] == null ? "—" : String(a[k]));
+  return (
+    <div className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+      {a.kind === "name_correction" ? (
+        <>
+          <div className="font-semibold">Name correction · passenger {s("passenger_sequence")}</div>
+          <div>{s("previous_name")} → {s("given_name")} {s("family_name")}</div>
+        </>
+      ) : (
+        <>
+          <div className="font-semibold">Date change · journey {s("journey")}</div>
+          <div>Travel on {s("new_date")}{Number(a.flexible_days) > 0 && ` (± ${s("flexible_days")} days)`}</div>
+        </>
+      )}
+    </div>
   );
 }

@@ -62,6 +62,33 @@ export async function withdrawApproval(_: FormState, form: FormData): Promise<Fo
   return error ? problem(error) : { ok: "Request withdrawn; the held booking is cancelled." };
 }
 
+// ---------------------------------------------------------------- approval cover --
+export async function addDelegation(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const ends = required(form, "ends_on");
+  const starts = text(form, "starts_on");
+  const { error } = await api.POST("/v1/corporate/delegations", {
+    body: {
+      delegate_user_id: required(form, "delegate_user_id") ?? "",
+      delegator_user_id: text(form, "delegator_user_id") ?? null,
+      starts_at: starts ? `${starts}T00:00:00Z` : null,
+      ends_at: `${ends}T23:59:59Z`,
+      note: text(form, "note") ?? null,
+    },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Cover set up; requests now reach them too." };
+}
+
+export async function endDelegation(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/corporate/delegations/{delegation_id}/end", {
+    params: { path: { delegation_id: String(form.get("delegation_id")) } },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Cover ended" };
+}
+
 // ------------------------------------------------------------------ employees --
 function employeeBody(form: FormData): Schemas["EmployeeIn"] {
   return {

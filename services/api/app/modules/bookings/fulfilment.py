@@ -333,7 +333,7 @@ async def _cancel(booking_id: str) -> str:
                        metadata={"supplier_refund": str(result.refund_amount), "supplier_currency": result.currency,
                                  "penalty": str(result.penalty_amount)})
         if was_ticketed:
-            await earnings.on_cancelled(uow, b)
+            await earnings.on_cancelled(uow, b, refund / captured if captured > ZERO else Decimal(1))
         await uow.execute("update public.booking_tickets set status = :s where booking_id = :b",
                           {"b": b.id, "s": "refunded" if refund > ZERO else "voided"})
         await _transition(

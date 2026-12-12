@@ -25,6 +25,10 @@ class CreditOut(CurrencyAmounts, BaseModel):
     available: Decimal
     status: Literal["active", "frozen"]
     payment_terms_days: int
+    overdue_grace_days: int | None = Field(None, description="Credit pauses when an invoice is this many days "
+                                                             "overdue; null never pauses")
+    oldest_overdue_days: int = 0
+    paused_for_overdue: bool = False
 
 
 class FundsSummary(CurrencyAmounts, BaseModel):
@@ -55,7 +59,7 @@ class FundsTransactionOut(CurrencyAmounts, BaseModel):
 
 
 class EarningOut(CurrencyAmounts, BaseModel):
-    money_fields: ClassVar[tuple[str, ...]] = ("amount",)
+    money_fields: ClassVar[tuple[str, ...]] = ("amount", "reversed_amount")
     id: UUID
     booking_id: UUID
     booking_reference: str
@@ -66,6 +70,7 @@ class EarningOut(CurrencyAmounts, BaseModel):
     earned_at: datetime
     paid_at: datetime | None
     reversed_at: datetime | None
+    reversed_amount: Decimal | None = Field(None, description="How much was taken back on cancellation")
 
 
 class EarningsStatement(CurrencyAmounts, BaseModel):
@@ -103,6 +108,8 @@ class CreditUpdate(BaseModel):
     credit_limit: Decimal = Field(ge=0, le=Decimal("10000000"), decimal_places=2)
     status: Literal["active", "frozen"] = "active"
     payment_terms_days: int = Field(30, ge=0, le=120)
+    overdue_grace_days: int | None = Field(7, ge=0, le=90, description="Pause credit bookings when an invoice is "
+                                                                         "this many days overdue; null never pauses")
 
 
 class SettlementCreate(BaseModel):

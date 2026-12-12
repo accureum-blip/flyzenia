@@ -1,5 +1,6 @@
 "use server";
 
+import type { Schemas } from "@flyzenia/web-core/server";
 import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
@@ -8,6 +9,18 @@ import { type FormState, problem, text } from "@/lib/forms";
 type Status = "open" | "in_progress" | "waiting_on_requester" | "resolved" | "closed";
 type Priority = "low" | "normal" | "high" | "urgent";
 type Category = "booking_change" | "cancellation_refund" | "payment" | "schedule_change" | "ticketing" | "account" | "technical" | "other";
+
+function amendmentFrom(form: FormData): Schemas["AmendmentIn"] | null {
+  const kind = text(form, "amendment_kind");
+  const num = (k: string) => (text(form, k) ? Number(text(form, k)) : null);
+  if (kind === "name_correction")
+    return { kind, passenger_sequence: num("passenger_sequence"), given_name: text(form, "given_name") ?? null,
+             family_name: text(form, "family_name") ?? null, flexible_days: 0 };
+  if (kind === "date_change")
+    return { kind, journey: num("journey"), new_date: text(form, "new_date") ?? null,
+             flexible_days: num("flexible_days") ?? 0 };
+  return null;
+}
 
 export async function createTicket(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
@@ -18,6 +31,7 @@ export async function createTicket(_: FormState, form: FormData): Promise<FormSt
       priority: String(form.get("priority") ?? "normal") as Priority,
       booking_reference: text(form, "booking_reference") ?? null,
       message: String(form.get("message") ?? "").trim(),
+      amendment: amendmentFrom(form),
       requester_name: text(form, "requester_name") ?? null,
       requester_email: text(form, "requester_email") ?? null,
     },

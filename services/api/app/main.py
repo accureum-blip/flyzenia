@@ -11,6 +11,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.runtime import create_runtime
 from app.modules.admin.dashboard import router as dashboard_router
+from app.modules.admin.partner_view import router as partner_view_router
 from app.modules.admin.router import router as admin_router
 from app.modules.admin.settings import router as settings_admin_router
 from app.modules.admin.users import router as users_admin_router
@@ -22,11 +23,14 @@ from app.modules.apidist.router import client_router as api_client_router
 from app.modules.apidist.router import partner_router as api_partner_router
 from app.modules.bookings.router import admin_router as admin_bookings_router
 from app.modules.bookings.router import router as bookings_router
+from app.modules.corporate.delegations import router as corporate_delegations_router
 from app.modules.corporate.router import router as corporate_router
 from app.modules.customers.my_travellers import router as my_travellers_router
 from app.modules.customers.router import router as customers_admin_router
 from app.modules.finance.router import admin_router as finance_admin_router
 from app.modules.finance.router import partner_router as finance_partner_router
+from app.modules.funds.bank_transfers import admin_router as bank_transfers_admin_router
+from app.modules.funds.bank_transfers import partner_router as bank_transfers_partner_router
 from app.modules.funds.router import admin_router as funds_admin_router
 from app.modules.funds.router import partner_router as funds_partner_router
 from app.modules.health.router import router as health_router
@@ -93,7 +97,9 @@ def create_app() -> FastAPI:
                    api_admin_router, api_client_router, api_partner_router, distribution_router,
                    marketing_admin_router, marketing_public_router, customers_admin_router,
                    support_router, users_admin_router, settings_admin_router,
-                   account_router, dashboard_router, my_travellers_router):
+                   account_router, dashboard_router, my_travellers_router,
+                   bank_transfers_partner_router, bank_transfers_admin_router, corporate_delegations_router,
+                   partner_view_router):
         app.include_router(router)
     api_docs.install(app)
     return app

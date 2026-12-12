@@ -125,6 +125,18 @@ export async function sendQuote(_: FormState, form: FormData): Promise<FormState
   return error ? problem(error) : { ok: "Quote emailed" };
 }
 
+export async function repriceQuote(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/partner/quotes/{quote_id}/reprice", {
+    params: { path: { quote_id: String(form.get("quote_id")) } },
+    body: { notify: form.get("notify") === "on" },
+  });
+  refresh();
+  if (error || !data) return problem(error);
+  if (data.previous_total_amount == null || data.repriced_at == null) return { ok: "Price unchanged" };
+  return { ok: "Price updated" + (data.status === "sent" && form.get("notify") === "on" ? "; the customer was emailed" : "") };
+}
+
 export async function cancelQuote(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
   const { error } = await api.POST("/v1/partner/quotes/{quote_id}/cancel", {

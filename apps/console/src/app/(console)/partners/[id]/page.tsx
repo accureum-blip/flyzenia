@@ -67,6 +67,12 @@ async function PartnerDetail({ params }: { params: Promise<{ id: string }> }) {
           {p.approved_at && <> · approved {when(p.approved_at)}</>}
         </p>
         {p.status_reason && <p className="text-sm text-red-700">Reason: {p.status_reason}</p>}
+        <nav className="flex gap-4 text-sm">
+          <Link href={`/partners/${p.id}/activity`} className="font-medium text-indigo-600 hover:underline">View partner activity →</Link>
+          {p.partner_type === "corporate" && (
+            <Link href={`/partners/${p.id}/corporate`} className="font-medium text-indigo-600 hover:underline">Corporate set-up →</Link>
+          )}
+        </nav>
       </header>
 
       <section className="grid grid-cols-[1fr_1fr] gap-8">
@@ -390,6 +396,9 @@ async function Commercials({ p }: { p: Partner }) {
                 </select>
               </Field>
               <Field label="Payment terms (days)"><input name="payment_terms_days" type="number" min="0" max="120" defaultValue={funds.credit?.payment_terms_days ?? 30} className={inputClass} /></Field>
+              <Field label="Pause credit when an invoice is overdue by more than (days; blank = never)">
+                <input name="overdue_grace_days" type="number" min="0" max="90" defaultValue={funds.credit ? (funds.credit.overdue_grace_days ?? "") : 7} className={inputClass} />
+              </Field>
               <div><Submit>Save credit</Submit></div>
             </ActionForm>
           )}

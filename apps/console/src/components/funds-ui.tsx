@@ -36,12 +36,18 @@ export function FundsCards({ s }: { s: Summary }) {
         </Card>
       )}
       {s.credit ? (
-        <Card title={`Credit${s.credit.status === "frozen" ? " (on hold)" : ""}`}>
+        <Card title={`Credit${s.credit.status === "frozen" ? " (on hold)" : s.credit.paused_for_overdue ? " (paused: invoice overdue)" : ""}`}>
           <Line label="Available" value={money(s.credit.available, c)} strong />
           <Line label="Limit" value={money(s.credit.credit_limit, c)} />
           <Line label="Used (to settle)" value={money(s.credit.used, c)} />
           <Line label="Held for bookings" value={money(s.credit.held, c)} />
           <Line label="Terms" value={`${s.credit.payment_terms_days} days`} />
+          {s.credit.oldest_overdue_days != null && s.credit.oldest_overdue_days > 0 && (
+            <p className={`mt-1 max-w-56 text-xs ${s.credit.paused_for_overdue ? "font-medium text-red-700" : "text-amber-700"}`}>
+              Oldest invoice {s.credit.oldest_overdue_days} days overdue.
+              {s.credit.paused_for_overdue ? " New bookings on credit are paused until it is paid." : s.credit.overdue_grace_days != null ? ` Credit pauses after ${s.credit.overdue_grace_days} days.` : ""}
+            </p>
+          )}
         </Card>
       ) : (
         <Card title="Credit"><p className="text-sm text-slate-500">No credit facility.</p></Card>
@@ -150,7 +156,9 @@ export function EarningsStatement({ s, bookingHref }: { s: Schemas["EarningsStat
                 <td className="pr-4 text-right">{money(e.amount, e.currency)}</td>
                 <td className="pr-4">{e.status}</td>
                 <td className="pr-4 text-slate-500">{when(e.earned_at)}</td>
-                <td className="text-slate-500">{e.reversed_at ? `reversed ${when(e.reversed_at)}` : when(e.paid_at)}</td>
+                <td className="text-slate-500">{e.reversed_at
+                  ? `${e.reversed_amount != null && Number(e.reversed_amount) < Number(e.amount) ? `${money(e.reversed_amount, e.currency)} ` : ""}reversed ${when(e.reversed_at)}`
+                  : when(e.paid_at)}</td>
               </tr>
             ))}
           </tbody>

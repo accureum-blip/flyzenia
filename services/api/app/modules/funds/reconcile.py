@@ -21,6 +21,7 @@ from app.core.money import ZERO
 from app.core.runtime import runtime
 from app.modules.funds.earnings import payable
 from app.modules.ledger.service import balance
+from app.modules.notifications.service import queue_email
 
 log = get_logger(__name__)
 PLATFORM_TENANT = UUID("00000000-0000-0000-0000-000000000001")
@@ -106,7 +107,23 @@ async def reconcile(uow: UnitOfWork, triggered_by: UUID | None = None) -> UUID:
             {"id": run_id, "n": checks, "s": "mismatch" if problems else "ok", "m": json.dumps(problems)})
     if problems:
         log.error("ledger reconciliation mismatch", run_id=str(run_id), mismatches=problems)
+        await _alert(uow, run_id, problems)
     return run_id
+
+
+async def _alert(uow: UnitOfWork, run_id: UUID, problems: list[dict[str, Any]]) -> None:
+    """Email every active staff member who can reconcile (until paging/monitoring is chosen)."""
+    async with uow.system():
+        recipients = (await uow.execute(
+            """select u.email::text from public.user_profiles u
+               where u.actor_type = 'platform_staff' and u.status = 'active' and u.email is not null
+                 and app.has_permission_for(u.id, 'finance.reconcile') order by 1""")).scalars().all()
+    lines = "\n".join(f"- {json.dumps(p, default=str)}" for p in problems[:20])
+    more = f"\n... and {len(problems) - 20} more" if len(problems) > 20 else ""
+    for email in recipients:
+        await queue_email(uow, tenant_id=PLATFORM_TENANT, template="reconciliation_mismatch", recipient=email,
+                          payload={"run_id": str(run_id), "count": str(len(problems)), "details": lines + more},
+                          dedupe_key=f"recon-alert:{run_id}:{email}")
 
 
 @job("finance.reconcile")

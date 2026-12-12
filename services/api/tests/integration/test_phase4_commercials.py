@@ -256,12 +256,25 @@ async def test_wallet_booking_holds_captures_and_earns_commission(client, as_use
     statement = (await client.get("/v1/partner/earnings", headers=owner)).json()
     assert any(i["booking_id"] == booking["id"] and i["kind"] == "commission" for i in statement["items"])
 
-    # Cancelling refunds the wallet and takes the commission back.
+    # Cancelling refunds the wallet and takes back the commission in proportion to the refund (a Saver fare
+    # only refunds taxes, so most of the commission stays earned).
     booking = await cancel(client, as_user, booking["id"])
     assert booking["status"] == "cancelled"
+    refunded = D(booking["customer_refund_amount"])
+    assert D(0) < refunded < net
+    reversal = (commission * refunded / net).quantize(D("0.01"))
     final = await funds(client, owner)
-    assert D(final["wallet"]["balance"]) > D(after["wallet"]["balance"])
-    assert D(final["earnings_payable"]) == D(before["earnings_payable"])
+    assert D(final["wallet"]["balance"]) == D(after["wallet"]["balance"]) + refunded
+    assert D(final["earnings_payable"]) == D(before["earnings_payable"]) + commission - reversal
+    item = next(i for i in (await client.get("/v1/partner/earnings", headers=owner)).json()["items"]
+                if i["booking_id"] == booking["id"] and i["kind"] == "commission")
+    assert item["status"] == "reversed" and D(item["reversed_amount"]) == reversal
+    assert (await reconcile(client, as_user))["status"] == "ok"
+
+    # A payout pays the kept part and settles the reversal; nothing is left owed for this booking.
+    res = await pay_out(client, as_user)
+    assert res.status_code == 201, res.json()
+    assert D((await funds(client, owner))["earnings_payable"]) == 0
     assert (await reconcile(client, as_user))["status"] == "ok"
 
 
@@ -356,15 +369,18 @@ async def test_payout_and_clawback(client, as_user):
     res = await pay_out(client, as_user)
     assert res.status_code == 409 and res.json()["code"] == "nothing_to_pay"
 
-    # Cancelling after the payout: the commission is clawed back from the next one.
-    await cancel(client, as_user, first["id"])
-    assert await payable(client, as_user) == -c1
+    # Cancelling after the payout: the refunded share of the commission is clawed back from the next one.
+    cancelled = await cancel(client, as_user, first["id"])
+    share = D(cancelled["customer_refund_amount"]) / D(first["partner_pricing"]["net_amount"])
+    back = (c1 * share).quantize(D("0.01"))
+    assert D(0) < back < c1
+    assert await payable(client, as_user) == -back
     second = await new_booking(client, agent, adults=2)
     assert (await pay(client, agent, second["id"], "wallet")).status_code == 200
     c2 = D(second["partner_pricing"]["commission_amount"])
-    assert await payable(client, as_user) == c2 - c1
+    assert await payable(client, as_user) == c2 - back
     res = await pay_out(client, as_user)
-    assert res.status_code == 201 and D(res.json()["amount"]) == c2 - c1
+    assert res.status_code == 201 and D(res.json()["amount"]) == c2 - back
     assert await payable(client, as_user) == 0
     assert (await reconcile(client, as_user))["status"] == "ok"
 
@@ -405,6 +421,11 @@ async def test_reconciliation_detects_a_tampered_projection(client, as_user):
         run = await reconcile(client, as_user)
         assert run["status"] == "mismatch" and run["mismatches"]
         assert any(m.get("partner_id") == SKYLINE for m in run["mismatches"])
+        async with runtime().db.engine.connect() as conn:  # finance staff are emailed
+            alerts = (await conn.execute(text(
+                "select recipient, payload from public.notifications_outbox where dedupe_key like :k"),
+                {"k": f"recon-alert:{run['id']}:%"})).all()
+        assert FINANCE in {a.recipient for a in alerts} and SKYLINE in alerts[0].payload["details"]
     finally:
         async with runtime().db.engine.begin() as conn:
             await conn.execute(text("update public.b2b_wallets set balance = balance - 1 where partner_id = :p"),
@@ -412,3 +433,49 @@ async def test_reconciliation_detects_a_tampered_projection(client, as_user):
     runs = (await client.get("/v1/admin/reconciliation/runs", headers=as_user(FINANCE))).json()
     assert runs[0]["status"] == "mismatch" and runs[0]["triggered_by_name"]
     assert (await reconcile(client, as_user))["status"] == "ok"
+
+
+# --------------------------------------------------------------- bank transfers --
+async def test_wallet_top_up_by_bank_transfer(client, as_user):
+    owner, agent, finance = as_user(SKY_OWNER), as_user(SKY_AGENT), as_user(FINANCE)
+    before = D((await funds(client, owner))["wallet"]["balance"])
+    ref = f"BT-{uuid.uuid4().hex[:8]}"
+    res = await client.post("/v1/partner/wallet/bank-transfers", headers=owner,
+                            json={"amount": "500.00", "reference": ref, "note": "March top-up"})
+    assert res.status_code == 201, res.json()
+    t = res.json()
+    assert t["status"] == "pending" and t["currency"] == "GBP"
+    assert (await client.post("/v1/partner/wallet/bank-transfers", headers=agent,
+                              json={"amount": "5", "reference": "nope"})).status_code == 403
+
+    # Finance sees it waiting and credits what actually arrived (bank charges took 2.50).
+    pending = (await client.get("/v1/admin/finance/bank-transfers", headers=finance)).json()
+    assert any(x["id"] == t["id"] for x in pending)
+    assert (await client.get("/v1/admin/finance/bank-transfers", headers=owner)).status_code == 403
+    res = await client.post(f"/v1/admin/finance/bank-transfers/{t['id']}/confirm", headers=finance,
+                            json={"amount_received": "497.50", "note": "Bank fee deducted"})
+    assert res.status_code == 200, res.json()
+    assert res.json()["status"] == "credited" and D(res.json()["amount_received"]) == D("497.50")
+    assert D((await funds(client, owner))["wallet"]["balance"]) == before + D("497.50")
+    assert (await client.post(f"/v1/admin/finance/bank-transfers/{t['id']}/confirm", headers=finance,
+                              json={"amount_received": "497.50"})).status_code == 409
+    mine = (await client.get("/v1/partner/wallet/bank-transfers", headers=owner)).json()
+    assert next(x for x in mine if x["id"] == t["id"])["status"] == "credited"
+    txns = (await client.get("/v1/partner/funds/transactions?account=wallet", headers=owner)).json()
+    assert any(x["kind"] == "top_up" and x["reference"] == ref for x in txns)
+
+    # A transfer that never arrived is rejected; nothing moves.
+    t2 = (await client.post("/v1/partner/wallet/bank-transfers", headers=owner,
+                            json={"amount": "50", "reference": ref + "-2"})).json()
+    res = await client.post(f"/v1/admin/finance/bank-transfers/{t2['id']}/reject", headers=finance,
+                            json={"reason": "No matching payment on the statement"})
+    assert res.json()["status"] == "rejected"
+    assert D((await funds(client, owner))["wallet"]["balance"]) == before + D("497.50")
+    run = await reconcile(client, as_user)
+    assert run["status"] == "ok", run
+
+    # Leave the wallet as we found it.
+    res = await client.post(f"/v1/admin/partners/{SKYLINE}/wallet/adjustments",
+                            headers=finance | {"Idempotency-Key": key()},
+                            json={"amount": "-497.50", "reason": "Test clean-up of bank transfer"})
+    assert res.status_code == 201, res.json()

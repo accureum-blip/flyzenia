@@ -5,7 +5,7 @@ import { ActionForm, inputClass, Submit } from "@/components/action-form";
 import { BookForm } from "@/components/book-form";
 import { JourneyRow } from "@/components/journey";
 import { money, QuoteBadge, when } from "@/lib/format";
-import { cancelQuote, sendQuote } from "../../actions";
+import { cancelQuote, repriceQuote, sendQuote } from "../../actions";
 import { DeskRefused, Loading, Row } from "../../ui";
 
 export default function QuotePage({ params }: PageProps<"/desk/quotes/[id]">) {
@@ -26,12 +26,16 @@ async function Quote({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="font-mono text-2xl font-semibold">{q.reference}</h1>
         <QuoteBadge status={q.status} />
         <span className="text-lg font-semibold">{money(q.total_amount, q.currency)}</span>
+        {q.previous_total_amount != null && (
+          <span className="text-xs text-slate-500">was <span className="line-through">{money(q.previous_total_amount, q.currency)}</span></span>
+        )}
       </div>
       <dl className="grid max-w-2xl grid-cols-[10rem_1fr] gap-y-1">
         <Row label="Customer"><Link href={`/desk/customers/${q.customer_id}`} className="font-medium text-indigo-600 hover:underline">{q.customer_name}</Link></Row>
         <Row label="Created">{when(q.created_at)} by {q.created_by_name ?? "—"}</Row>
         <Row label="Valid until">{when(q.valid_until)} UTC</Row>
         <Row label="Sent">{q.sent_at ? `${when(q.sent_at)} to ${q.sent_to}` : "Not yet"}</Row>
+        <Row label="Price checked">{q.repriced_at ? `${when(q.repriced_at)} UTC` : "When quoted"}</Row>
         <Row label="Note">{q.notes ?? "—"}</Row>
         {q.booking_id && <Row label="Booking"><Link href={`/desk/bookings/${q.booking_id}`} className="font-medium text-indigo-600 hover:underline">View booking</Link></Row>}
       </dl>
@@ -45,6 +49,15 @@ async function Quote({ params }: { params: Promise<{ id: string }> }) {
             <input type="hidden" name="quote_id" value={q.id} />
             <input name="email" type="email" placeholder="Customer's email" aria-label="Send to" className={inputClass} />
             <Submit tone="plain">Email quote</Submit>
+          </ActionForm>
+          <ActionForm action={repriceQuote} className="flex items-center gap-2">
+            <input type="hidden" name="quote_id" value={q.id} />
+            {q.status === "sent" && (
+              <label className="flex items-center gap-1 text-xs text-slate-600">
+                <input type="checkbox" name="notify" defaultChecked /> Email the customer if it changed
+              </label>
+            )}
+            <Submit tone="plain">Check price again</Submit>
           </ActionForm>
           <ActionForm action={cancelQuote} className="flex items-center gap-2">
             <input type="hidden" name="quote_id" value={q.id} />

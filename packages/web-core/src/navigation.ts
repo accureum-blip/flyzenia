@@ -94,6 +94,7 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Ledger reconciliation", href: "/finance/reconciliation", anyOf: ["finance.reconcile"], audience: "internal" },
       { label: "Invoices & ageing", href: "/finance/invoices", anyOf: ["invoices.read"], audience: "internal" },
       { label: "Refunds & chargebacks", href: "/finance/payments", anyOf: ["payments.read"], audience: "internal" },
+      { label: "Bank transfers", href: "/finance/bank-transfers", anyOf: ["wallet.manage"], audience: "internal" },
       { label: "Brand subscription bills", href: "/finance/subscriptions", anyOf: ["invoices.read"], audience: "internal" },
       { label: "API usage bills", href: "/finance/api-bills", anyOf: ["invoices.read"], audience: "internal" },
     ],

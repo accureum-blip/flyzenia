@@ -301,13 +301,49 @@ async def _split_trip(client, as_user, o, mgr, tom, alex):
     assert (await client.get("/v1/corporate/spend", headers=tom)).status_code == 403
 
 
-async def test_approval_expires_with_the_offer(client, as_user):
+async def test_approval_after_the_offer_expired_reprices_the_same_flights(client, as_user):
+    tom, alex, mgr = as_user(TOM), as_user(APPROVER), as_user(MGR)
+    o = await cheap_business(client, tom)
+    b = (await trip(client, tom, o, reason="Site visit")).json()
+    approval_id = b["corporate"]["approval_id"]
+    assert (await client.get(f"/v1/corporate/approvals/{approval_id}", headers=alex)).json()["expires_at"] > \
+        b["offer_expires_at"], "the approval outlives the airline's offer"
+    async with runtime().db.engine.begin() as conn:   # the airline's 30-minute offer lapses while waiting
+        await conn.execute(text("update public.bookings set offer_expires_at = now() - interval '1 minute' "
+                                "where id = :id"), {"id": b["id"]})
+
+    res = await decide(client, alex, approval_id, "approve", "Go ahead")
+    assert res.status_code == 200, res.json()
+    a = res.json()
+    assert a["status"] == "approved" and a["booking_id"] != b["id"]
+    old, new = await booking(client, tom, b["id"]), await booking(client, tom, a["booking_id"])
+    assert old["status"] == "cancelled" and new["reference"] in old["cancellation_reason"]
+    assert new["status"] == "ticketed", new["history"]
+    assert D(new["total_amount"]) <= D(b["total_amount"])
+    assert [x["cost_centre_code"] for x in new["corporate"]["allocations"]] == \
+        [x["cost_centre_code"] for x in b["corporate"]["allocations"]]
+
+    # Spend is net of refunds: cancelling the trip shows what came back.
+    today = datetime.now(UTC).date().isoformat()
+    before = (await client.get(f"/v1/corporate/spend?from={today}&to={today}", headers=mgr)).json()
+    res = await client.post(f"/v1/bookings/{new['id']}/cancel", headers=mgr | {"Idempotency-Key": key()},
+                            json={"reason": "trip called off"})
+    assert res.status_code in (200, 202), res.json()
+    assert (await booking(client, tom, new["id"]))["status"] == "cancelled"
+    after = (await client.get(f"/v1/corporate/spend?from={today}&to={today}", headers=mgr)).json()
+    assert D(after["total"]) < D(before["total"])
+    eng = next(x for x in after["lines"] if x["cost_centre_code"] == "ENG-100" and x["project_code"] is None)
+    assert D(eng["refunded"]) > 0 and eng["cancelled_trips"] >= 1
+    assert D(eng["amount"]) == D(eng["gross"]) - D(eng["refunded"])
+
+
+async def test_approval_window_expiry(client, as_user):
     tom, alex = as_user(TOM), as_user(APPROVER)
     first = (await trip(client, tom, await offer(client, tom, cabin="business"), reason="Site visit")).json()
     second = (await trip(client, tom, await offer(client, tom, cabin="business"), reason="Site visit")).json()
     async with runtime().db.engine.begin() as conn:
-        await conn.execute(text("update public.bookings set offer_expires_at = now() - interval '1 minute' "
-                                "where id = any(:ids)"), {"ids": [first["id"], second["id"]]})
+        await conn.execute(text("update public.corporate_booking_approvals set expires_at = now() - interval '1 minute' "
+                                "where booking_id = any(:ids)"), {"ids": [first["id"], second["id"]]})
     res = await decide(client, alex, first["corporate"]["approval_id"], "approve")
     assert res.status_code == 409 and res.json()["code"] == "approval_expired"
 
@@ -316,3 +352,85 @@ async def test_approval_expires_with_the_offer(client, as_user):
     for b in (first, second):
         b = await booking(client, tom, b["id"])
         assert b["status"] == "expired" and b["corporate"]["approval_status"] == "expired"
+
+
+async def _new_colleague(publishable_key) -> tuple[str, str]:
+    """A Northwind traveller without approval rights (id, email)."""
+    import httpx
+
+    from app.core.config import get_settings
+
+    email = f"cover-{uuid.uuid4().hex[:8]}@northwind.example"
+    async with httpx.AsyncClient(timeout=10) as http:
+        res = await http.post(f"{get_settings().supabase_url}/auth/v1/signup", headers={"apikey": publishable_key},
+                              json={"email": email, "password": "Password123!"})
+        assert res.status_code == 200, res.text
+    uid = res.json()["user"]["id"]
+    async with runtime().db.engine.begin() as conn:
+        await conn.execute(text("update public.user_profiles set actor_type = 'corporate_user', partner_id = :p, "
+                                "full_name = 'Casey Cover' where id = :u"), {"p": NORTHWIND, "u": uid})
+        await conn.execute(text("insert into public.b2b_partner_users (partner_id, user_id, status, activated_at) "
+                                "values (:p, :u, 'active', now())"), {"p": NORTHWIND, "u": uid})
+        await conn.execute(text(
+            "insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id) "
+            "select :u, id, 'partner', :p from public.roles where code = 'corporate_traveller' and tenant_id is null"),
+            {"p": NORTHWIND, "u": uid})
+    return uid, email
+
+
+async def test_delegation_and_reminders(client, as_user, publishable_key):
+    tom, alex = as_user(TOM), as_user(APPROVER)
+    cover_id, cover_email = await _new_colleague(publishable_key)
+    cover = as_user(cover_email)
+    ends = (datetime.now(UTC) + timedelta(days=7)).isoformat()
+
+    # Tom cannot hand over Alex's approvals; Alex can.
+    res = await client.post("/v1/corporate/delegations", headers=tom,
+                            json={"delegator_user_id": ALEX_ID, "delegate_user_id": cover_id, "ends_at": ends})
+    assert res.status_code == 403
+    res = await client.post("/v1/corporate/delegations", headers=alex,
+                            json={"delegate_user_id": cover_id, "ends_at": ends, "note": "Holiday"})
+    assert res.status_code == 201, res.json()
+    delegation = next(d for d in res.json() if d["delegate_user_id"] == cover_id and d["active"])
+    res = await client.post("/v1/corporate/delegations", headers=alex,
+                            json={"delegate_user_id": cover_id, "ends_at": ends})
+    assert res.status_code == 409 and res.json()["code"] == "overlapping"
+
+    try:
+        # A request for Alex reaches the cover too, who can decide it.
+        b = (await trip(client, tom, await cheap_business(client, tom), reason="Customer visit")).json()
+        approval_id = b["corporate"]["approval_id"]
+        assert set(await outbox("approval_requested", b["reference"])) == {APPROVER, cover_email}
+        inbox = (await client.get("/v1/corporate/approvals?status=pending", headers=cover)).json()
+        assert next(a for a in inbox if a["id"] == approval_id)["can_decide"]
+
+        # Waiting too long: one reminder to the approver and the cover.
+        async with runtime().db.engine.begin() as conn:
+            await conn.execute(text("update public.corporate_booking_approvals set created_at = now() - interval "
+                                    "'5 hours' where id = :id"), {"id": approval_id})
+        from app.modules.corporate.trips import approval_reminders
+        assert await approval_reminders() >= 2
+        assert set(await outbox("approval_reminder", b["reference"])) == {APPROVER, cover_email}
+        await approval_reminders()
+        assert len(await outbox("approval_reminder", b["reference"])) == 2, "only once"
+
+        res = await decide(client, cover, approval_id, "approve", "Approved while Alex is away")
+        assert res.status_code == 200 and res.json()["decided_by_name"] == "Casey Cover", res.json().get("detail")
+    finally:
+        res = await client.post(f"/v1/corporate/delegations/{delegation['id']}/end", headers=alex)
+        assert res.status_code == 200
+    # Cover ended: the colleague no longer sees Alex's requests.
+    b = (await trip(client, tom, await cheap_business(client, tom), reason="Customer visit")).json()
+    inbox = (await client.get("/v1/corporate/approvals?status=pending", headers=cover)).json()
+    assert all(a["id"] != b["corporate"]["approval_id"] for a in inbox)
+    await client.post(f"/v1/corporate/approvals/{b['corporate']['approval_id']}/withdraw", headers=tom)
+
+
+async def test_staff_view_of_corporate_setup(client, as_user):
+    res = await client.get(f"/v1/admin/partners/{NORTHWIND}/corporate", headers=as_user("b2b@flyzenia.local"))
+    assert res.status_code == 200, res.json()
+    v = res.json()
+    assert not v["can_manage"] and v["employees_active"] >= 2
+    assert {"ENG-100", "SAL-200"} <= {c["code"] for c in v["cost_centres"]}
+    assert len(v["approval_rules"]) >= 2 and v["policies"]
+    assert (await client.get(f"/v1/admin/partners/{NORTHWIND}/corporate", headers=as_user(MGR))).status_code == 403

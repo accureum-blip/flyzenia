@@ -98,6 +98,23 @@ async function Queue({ searchParams }: { searchParams: Promise<Query> }) {
             </>
           )}
           <div className="md:col-span-4"><Field label="Message *"><textarea name="message" required rows={4} className={inputClass} /></Field></div>
+          <fieldset className="grid gap-3 rounded-lg border border-dashed p-3 md:col-span-4 md:grid-cols-4">
+            <legend className="px-1 text-xs font-medium text-slate-600">Change to a booked trip (needs the booking reference)</legend>
+            <Field label="Change">
+              <select name="amendment_kind" defaultValue="" className={inputClass}>
+                <option value="">No change requested</option>
+                <option value="name_correction">Name correction</option>
+                <option value="date_change">Date change</option>
+              </select>
+            </Field>
+            <Field label="Name: passenger no."><input name="passenger_sequence" type="number" min={1} max={9} className={inputClass} /></Field>
+            <Field label="Corrected given name"><input name="given_name" maxLength={100} className={inputClass} /></Field>
+            <Field label="Corrected family name"><input name="family_name" maxLength={100} className={inputClass} /></Field>
+            <Field label="Date: journey (1 = outbound)"><input name="journey" type="number" min={1} max={4} className={inputClass} /></Field>
+            <Field label="New travel date"><input name="new_date" type="date" className={inputClass} /></Field>
+            <Field label="Flexible ± days"><input name="flexible_days" type="number" min={0} max={7} defaultValue={0} className={inputClass} /></Field>
+            <p className="self-end text-xs text-slate-500">Support makes the change with the airline and replies with any fare difference.</p>
+          </fieldset>
           <div><Submit>Create ticket</Submit></div>
         </ActionForm>
       </details>

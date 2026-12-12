@@ -105,6 +105,58 @@ def _summary(r: Any, a: Allocation) -> InvoiceSummary:
         days_overdue=a.days_overdue)
 
 
+async def oldest_overdue_days(uow: UnitOfWork, partner_id: UUID, as_of: date | None = None) -> int:
+    """Days the oldest unpaid invoice is past its due date (0 when nothing is overdue)."""
+    async with uow.system():
+        invoices = await _invoices(uow, partner_id)
+        if not invoices:
+            return 0
+        alloc, _ = allocate(invoices, await _settled(uow, partner_id), as_of or today())
+    return max((a.days_overdue for a in alloc.values()), default=0)
+
+
+REMINDER_DAYS = (1, 7, 14, 30, 60)
+
+
+@job("finance.overdue_reminders")
+async def overdue_reminders() -> int:
+    """Daily: email the partner's contact when an invoice becomes 1, 7, 14, 30 and 60 days overdue (once each)."""
+    sent = 0
+    async with runtime().db.unit_of_work(None) as uow:
+        async with uow.system():
+            accounts = (await uow.execute(
+                """select c.partner_id, c.tenant_id, c.currency, c.overdue_grace_days,
+                          pr.contact_email::text as contact_email
+                   from public.b2b_credit_accounts c
+                   join public.b2b_partner_profiles pr on pr.partner_id = c.partner_id""")).all()
+        for acc in accounts:
+            if not acc.contact_email:
+                continue
+            async with uow.system():
+                invoices = await _invoices(uow, acc.partner_id)
+                if not invoices:
+                    continue
+                alloc, _ = allocate(invoices, await _settled(uow, acc.partner_id), today())
+            for inv in invoices:
+                a = alloc[inv.id]
+                if a.days_overdue not in REMINDER_DAYS:
+                    continue
+                grace = acc.overdue_grace_days
+                blocked = grace is not None and a.days_overdue > grace
+                await queue_email(
+                    uow, tenant_id=acc.tenant_id, template="invoice_overdue", recipient=acc.contact_email,
+                    payload={"invoice_number": inv.invoice_number, "outstanding": f"{a.outstanding:.2f}",
+                             "currency": acc.currency.strip(), "due_date": inv.due_date.isoformat(),
+                             "days": str(a.days_overdue),
+                             "consequence": "Booking on credit is paused until it is paid." if blocked else
+                             (f"Booking on credit will pause if it is still unpaid {grace} days after the due date."
+                              if grace is not None else "")},
+                    dedupe_key=f"invoice-overdue:{inv.id}:{a.days_overdue}")
+                sent += 1
+    log.info("overdue_reminders", queued=sent)
+    return sent
+
+
 async def partner_invoices(uow: UnitOfWork, partner_id: UUID, as_of: date | None = None) -> list[InvoiceSummary]:
     as_of = as_of or today()
     async with uow.system():

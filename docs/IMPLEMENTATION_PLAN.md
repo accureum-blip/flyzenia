@@ -268,13 +268,22 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > - **Tests.** pgTAP `004_agency_visibility`, `test_phase3_agency.py`, and a console e2e that submits the real
 >   server-action forms.
 >
-> Known gaps / follow-ups:
-> - Amendments (date/name changes) are not supported yet; agents cancel and rebook.
+> Known gaps / follow-ups (closed 12 Dec 2026 unless marked; migration `20261223000001_phase3_5_gaps.sql`):
+> - ~~Amendments (date/name changes) are not supported yet.~~ **Change requests.** A support ticket can carry a
+>   structured `amendment`: a name correction (passenger, corrected names) or a date change (journey, new date,
+>   ± days). It needs a confirmed or ticketed booking the caller can see. The booking-change ticket records the
+>   old name, and support make the change with the airline and reply with any fare difference.
+>   *Still open:* automatic changes through the supplier (no supplier change API yet).
 > - ~~The agency pays by card on the customer's behalf (`customer_payment`). Wallet and credit payment, agency
 >   markup and commission statements are Phase 4.~~ Built in Phase 4.
-> - Quotes hold a snapshot price. Booking re-checks it, and a change is shown to the agent to accept; no automatic
->   re-quote email.
-> - A staff "act as partner" view is not built. Staff service partner bookings from **All bookings**.
+> - ~~No automatic re-quote email.~~ **Check price again.** `POST /v1/partner/quotes/{id}/reprice` searches
+>   the same flights and fare again and takes the current price. It records `previous_total_amount` and
+>   `repriced_at`. If the price changed on a sent quote, it emails the customer (`quote_updated`); `notify=false`
+>   skips the email. Booking still re-checks the price.
+> - ~~A staff "act as partner" view is not built.~~ **Staff partner view.** `GET /v1/admin/partners/{id}/activity`
+>   (partners.read) and the console page **Partner → View partner activity** show the partner's counts and latest
+>   bookings, quotes, customers and tickets. It is read-only: staff act through All bookings and support, not by
+>   signing in as the partner.
 
 ### Phase 4 — B2B commercials, wallet, credit (blueprint P3) (4 weeks)
 - Migration 010. Pricing profiles, effective-dated markup/commission rules, negotiated rates.
@@ -329,16 +338,29 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > - **Tests.** pgTAP `005_funds`, engine unit tests, and `test_phase4_commercials.py`, which runs against the live
 >   stack.
 >
-> Known gaps / follow-ups:
-> - **Credit.** Overdue enforcement is not built. Invoicing and statements came in Phase 7.
-> - **Top-ups.** Card only; bank transfers are recorded by finance as adjustments. Top-ups use the platform gateway
->   with no 3-D Secure step.
-> - **Currency.** Funds work in the partner's currency only. A booking in another currency cannot be paid from
->   funds (`currency_mismatch`).
-> - **Partial refunds.** Refunds on ticketed wallet or credit bookings follow the supplier refund. Commission is
->   reversed in full on any cancellation; there are no partial commission reversals.
-> - **Reconciliation alerts** go to the log only. Route them to paging once monitoring is chosen.
-> - **Profile changes** apply to new searches. Offers already priced keep their price until they expire.
+> Known gaps / follow-ups (closed 12 Dec 2026 unless marked; migration `20261223000001_phase3_5_gaps.sql`):
+> - ~~**Credit.** Overdue enforcement is not built.~~ **Overdue pause.** Each credit account has
+>   `overdue_grace_days` (default 7; blank means never). When the oldest unpaid invoice is overdue by more than
+>   that, new credit holds are refused (`409 credit_overdue`); the wallet and card still work. Paying the invoice
+>   lifts the pause.
+>   - The funds summary shows `oldest_overdue_days` and `paused_for_overdue`.
+>   - The job `finance.overdue_reminders` (daily at 08:00) emails the partner at 1, 7, 14, 30 and 60 days overdue
+>     (`invoice_overdue`).
+> - ~~**Top-ups.** Card only.~~ **Bank transfers.** Partners notify a transfer
+>   (`POST /v1/partner/wallet/bank-transfers`, on the Wallet page). Finance confirm the amount received or reject
+>   it under **Bank transfers** (`/v1/admin/finance/bank-transfers`). Confirming posts a `wallet_top_up` (bank
+>   clearing → partner wallet), and the partner is emailed either way. Card top-ups still have no 3-D Secure step.
+> - **Currency** *(still open)*. Funds work in the partner's currency only (`currency_mismatch`). This waits on
+>   the FX gain/loss decision.
+> - ~~Commission is reversed in full on any cancellation.~~ **Proportional reversal.** Commission is reversed in
+>   proportion to the customer refund (`b2b_earnings.reversed_amount`); a non-refundable cancellation keeps it.
+>   If the commission was already paid, the reversed part is clawed back from the next payout; if not, the kept
+>   part is paid at the next payout.
+> - ~~Reconciliation alerts go to the log only.~~ A mismatch emails every active staff member who has
+>   finance.reconcile (`reconciliation_mismatch`), as well as logging. *Still open:* paging, once monitoring is
+>   chosen.
+> - **Profile changes** apply to new searches. Offers already priced keep their price until they expire
+>   (intended).
 
 ### Phase 5 — Corporate travel (blueprint P4) (3–4 weeks)
 - Migration 011. Employees, departments/cost centres, policies, approval rules & flows, cost allocation, company credit/invoice billing.
@@ -387,16 +409,30 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   - `tests/unit/test_corporate_policy.py`.
 >   - `test_phase5_corporate.py`, against the live stack.
 >
-> Known gaps / follow-ups:
-> - **Approvals** are single-step: no multi-level chains, delegation or escalation reminders.
-> - **Offer expiry.** An approval cannot outlive the airline's offer (30 minutes with the mock supplier). There is no
->   re-pricing on approval after expiry: the request expires and the traveller books again.
-> - **One traveller per trip.** No group trips and no hotels or cars yet.
+> Known gaps / follow-ups (closed 12 Dec 2026 unless marked; migration `20261223000001_phase3_5_gaps.sql`):
+> - **Approvals.**
+>   - **Delegation.** An approver hands their requests to a colleague for a period (`/v1/corporate/delegations`,
+>     console **Approvals → Cover while away**). Travel managers can set cover for anyone, and overlapping cover
+>     is refused. While it is active, requests reach the colleague too, and the colleague can decide them.
+>   - **Reminders.** The job `corporate.approval_reminders` (every 15 minutes) reminds the approver and their
+>     cover once, after `CORPORATE_APPROVAL_REMINDER_HOURS` (4).
+>   - *Still open:* multi-level approval chains.
+> - ~~**Offer expiry.**~~ **Re-pricing on approval.** A request stays open for up to `CORPORATE_APPROVAL_HOURS`
+>   (24), and at most until 3 hours before departure. If the airline's offer has expired by the time it is
+>   approved, the same flights and fare are searched again. Approval goes ahead only if the price has not risen,
+>   the currency is the same and there are no new policy issues (`approval_unavailable` /
+>   `approval_price_increased` / `approval_policy_changed`). The trip then moves to a new booking with the same
+>   traveller, contact and cost split; the old booking is cancelled as "re-priced as …".
+> - **One traveller per trip** *(still open)*. No group trips and no hotels or cars (new product lines).
 > - **Billing.** Trips are paid from company credit or the wallet, and credit is invoiced monthly (Phase 7).
-> - **Staff view.** Platform staff have no console view of a company's corporate set-up; they use the API or the
->   database.
-> - **Spend report.** Counts confirmed and ticketed trips by booking date, in the company currency. Refunds after
->   cancellation are not netted off.
+> - ~~**Staff view.**~~ `GET /v1/admin/partners/{id}/corporate` (partners.read) and the console page
+>   **Partner → Corporate set-up** show, read-only:
+>   - policies, rules, departments, cost centres and users;
+>   - traveller counts;
+>   - waiting approvals and active cover.
+> - ~~Refunds are not netted off.~~ **Spend report** counts trips booked in the period, including those cancelled
+>   after confirmation. Each line shows the gross amount, `refunded` (the customer refund, split like the cost)
+>   and the net `amount`.
 
 ### Phase 6 — Wholesaler/reseller (blueprint P5) (2–3 weeks)
 - Migration 012. Reseller terms, downstream references, optional sub-reseller hierarchy, downstream attribution and restricted statements.

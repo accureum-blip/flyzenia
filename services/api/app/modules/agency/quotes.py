@@ -21,7 +21,7 @@ from app.core.runtime import runtime
 from app.modules.agency import listing
 from app.modules.agency.access import Agent, require_agent, require_in_scope
 from app.modules.agency.customers import get_customer_row
-from app.modules.agency.schemas import QuoteCreate, QuoteOut, QuoteSend
+from app.modules.agency.schemas import QuoteCreate, QuoteOut, QuoteReprice, QuoteSend
 from app.modules.notifications.service import queue_email
 from app.modules.sales.context import SalesContext, resolve_sales_context
 from app.modules.search.offers import load_offer
@@ -84,7 +84,8 @@ async def get_quote(uow: UnitOfWork, quote_id: UUID, *, agent: Agent | None = No
     q = await _visible_quote(uow, agent, quote_id)
     summary = (await listing.partner_quotes(uow, agent, quote_id=quote_id, limit=1))[0]
     return QuoteOut(**summary.model_dump(), offer=OfferOut(**q.offer), notes=q.notes, sent_at=q.sent_at,
-                    sent_to=q.sent_to, can_book=q.effective_status in ("open", "sent"))
+                    sent_to=q.sent_to, can_book=q.effective_status in ("open", "sent"),
+                    previous_total_amount=q.previous_total_amount, repriced_at=q.repriced_at)
 
 
 def itinerary_text(offer: OfferOut) -> str:
@@ -120,6 +121,47 @@ async def send_quote(uow: UnitOfWork, quote_id: UUID, body: QuoteSend) -> QuoteO
     }, dedupe_key=f"quote:{quote_id}:sent:{datetime.now(UTC):%Y%m%dT%H%M%S%f}")
     await audit.record(uow, action="quote.sent", resource_type="quote", resource_id=quote_id,
                        tenant_id=agent.tenant_id, metadata={"to": email})
+    return await get_quote(uow, quote_id, agent=agent)
+
+
+async def reprice_quote(uow: UnitOfWork, request: Request, quote_id: UUID, body: QuoteReprice) -> QuoteOut:
+    """Check the quote's flights and fare with the airline again and take the current price.
+
+    If the price changed on a quote the customer already has, they are emailed the new price (unless
+    notify is false). The quote keeps its validity; a quote whose flights have gone is left unchanged (409).
+    """
+    agent = await require_agent(uow, "bookings.create")
+    q = await _visible_quote(uow, agent, quote_id)
+    if q.effective_status not in ("open", "sent"):
+        raise Conflict(f"The quote is {q.effective_status}", extra={"code": "quote_not_bookable"})
+    ctx = await resolve_sales_context(uow, request)
+    offer, _ = await revalidate_offer(uow, ctx, await current_offer_id(uow, ctx, q))
+    if offer.price.currency != q.currency.strip():
+        raise Conflict("The airline now prices these flights in another currency; quote them again",
+                       extra={"code": "quote_unavailable"})
+    new_total, old_total = offer.price.total_amount, q.total_amount
+    changed = round_money(new_total, q.currency) != round_money(old_total, q.currency)
+    async with uow.system():
+        await uow.execute(
+            """update public.quotes set offer = cast(:offer as jsonb), total_amount = :tot, repriced_at = now(),
+                 previous_total_amount = case when :changed then :old else previous_total_amount end
+               where id = :id""",
+            {"offer": offer.to_public().model_dump_json(), "tot": new_total, "old": old_total,
+             "changed": changed, "id": quote_id})
+    emailed = None
+    if changed and body.notify and q.status == "sent" and q.sent_to:
+        customer = await get_customer_row(uow, agent, q.customer_id)
+        await queue_email(uow, tenant_id=agent.tenant_id, template="quote_updated", recipient=q.sent_to, payload={
+            "name": customer.full_name, "reference": q.reference, "agency": agent.partner_name,
+            "itinerary": itinerary_text(offer.to_public()), "currency": q.currency,
+            "previous_total": str(round_money(old_total, q.currency)),
+            "total": str(round_money(new_total, q.currency)),
+            "valid_until": f"{q.valid_until:%d %b %Y %H:%M} UTC", "agent": agent.email or agent.partner_name,
+        }, dedupe_key=f"quote:{quote_id}:repriced:{datetime.now(UTC):%Y%m%dT%H%M%S%f}")
+        emailed = q.sent_to
+    await audit.record(uow, action="quote.repriced", resource_type="quote", resource_id=quote_id,
+                       tenant_id=agent.tenant_id, before={"total": str(old_total)},
+                       after={"total": str(new_total)}, metadata={"changed": changed, "emailed": emailed})
     return await get_quote(uow, quote_id, agent=agent)
 
 

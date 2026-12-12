@@ -1171,6 +1171,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner/quotes/{quote_id}/reprice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the quote's price with the airline again (emails the customer if it changed) */
+        post: operations["reprice_quote_v1_partner_quotes__quote_id__reprice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/partner/quotes/{quote_id}/cancel": {
         parameters: {
             query?: never;
@@ -3648,6 +3665,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner/wallet/bank-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My bank-transfer top-ups, newest first */
+        get: operations["my_transfers_v1_partner_wallet_bank_transfers_get"];
+        put?: never;
+        /** Tell us about a bank transfer to top up the wallet */
+        post: operations["notify_transfer_v1_partner_wallet_bank_transfers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/bank-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank-transfer top-ups (finance) */
+        get: operations["list_transfers_v1_admin_finance_bank_transfers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/bank-transfers/{transfer_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Money arrived: credit the wallet with the amount received */
+        post: operations["confirm_transfer_v1_admin_finance_bank_transfers__transfer_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/bank-transfers/{transfer_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The money did not arrive (or cannot be matched) */
+        post: operations["reject_transfer_v1_admin_finance_bank_transfers__transfer_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delegations I gave or hold (travel managers see everyone's), recent and upcoming */
+        get: operations["list_delegations_v1_corporate_delegations_get"];
+        put?: never;
+        /** Hand approvals to a colleague */
+        post: operations["create_delegation_v1_corporate_delegations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/delegations/{delegation_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End cover early */
+        post: operations["end_delegation_v1_corporate_delegations__delegation_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff view of a partner's recent bookings, quotes, customers and tickets (read-only) */
+        get: operations["partner_activity_v1_admin_partners__partner_id__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/partners/{partner_id}/corporate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff view of a corporate customer's travel set-up (read-only) */
+        get: operations["corporate_view_v1_admin_partners__partner_id__corporate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3722,6 +3877,71 @@ export interface components {
             closing_balance: string;
             ageing: components["schemas"]["AgeingRow"];
         };
+        /** ActivityBooking */
+        ActivityBooking: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Route */
+            route: string;
+            /** Departure At */
+            departure_at: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Booked By Name */
+            booked_by_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ActivityCounts */
+        ActivityCounts: {
+            /** Bookings 30D */
+            bookings_30d: number;
+            /** Awaiting Payment */
+            awaiting_payment: number;
+            /** In Progress */
+            in_progress: number;
+            /** Open Quotes */
+            open_quotes: number;
+            /** Customers */
+            customers: number;
+            /** Open Tickets */
+            open_tickets: number;
+        };
+        /** ActivityCustomer */
+        ActivityCustomer: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Status */
+            status: string;
+            /** Bookings */
+            bookings: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ActivityEntry */
         ActivityEntry: {
             /** Id */
@@ -3741,6 +3961,57 @@ export interface components {
             actor_name: string | null;
             /** By This User */
             by_this_user: boolean;
+        };
+        /** ActivityQuote */
+        ActivityQuote: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            valid_until: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ActivityTicket */
+        ActivityTicket: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Subject */
+            subject: string;
+            /** Category */
+            category: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** AdapterFieldOut */
         AdapterFieldOut: {
@@ -3854,6 +4125,45 @@ export interface components {
             percent: number | string;
             /** Project Code */
             project_code?: string | null;
+        };
+        /**
+         * AmendmentIn
+         * @description A change to a booked trip. Support staff make it with the airline and reply with any fare difference.
+         */
+        AmendmentIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "name_correction" | "date_change";
+            /**
+             * Passenger Sequence
+             * @description Name correction: which passenger
+             */
+            passenger_sequence?: number | null;
+            /**
+             * Given Name
+             * @description Name correction: as on passport
+             */
+            given_name?: string | null;
+            /** Family Name */
+            family_name?: string | null;
+            /**
+             * Journey
+             * @description Date change: which journey (1 = outbound)
+             */
+            journey?: number | null;
+            /**
+             * New Date
+             * @description Date change: preferred new travel date
+             */
+            new_date?: string | null;
+            /**
+             * Flexible Days
+             * @description Date change: days either side that are acceptable
+             * @default 0
+             */
+            flexible_days: number;
         };
         /** ApiBillOut */
         ApiBillOut: {
@@ -4511,6 +4821,78 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** BankTransferConfirm */
+        BankTransferConfirm: {
+            /**
+             * Amount Received
+             * @description What actually arrived; this is what the wallet is credited
+             */
+            amount_received: number | string;
+            /** Note */
+            note?: string | null;
+        };
+        /** BankTransferCreate */
+        BankTransferCreate: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Reference
+             * @description The reference on your bank transfer
+             */
+            reference: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** BankTransferOut */
+        BankTransferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Code */
+            partner_code: string;
+            /** Partner Name */
+            partner_name: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /** Reference */
+            reference: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "credited" | "rejected";
+            /** Amount Received */
+            amount_received: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Requested By Name */
+            requested_by_name: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /** BankTransferReject */
+        BankTransferReject: {
+            /** Reason */
+            reason: string;
         };
         /** BillOut */
         BillOut: {
@@ -5466,6 +5848,38 @@ export interface components {
             /** Allocations */
             allocations: components["schemas"]["CostAllocationOut"][];
         };
+        /** CorporateView */
+        CorporateView: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Company Name */
+            company_name: string;
+            /** Currency */
+            currency: string;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Cost Centres */
+            cost_centres: components["schemas"]["CostCentreOut"][];
+            /** Policies */
+            policies: components["schemas"]["PolicyOut"][];
+            /** Departments */
+            departments: components["schemas"]["DepartmentOut"][];
+            /** Approval Rules */
+            approval_rules: components["schemas"]["ApprovalRuleOut"][];
+            /** Users */
+            users: components["schemas"]["CompanyUser"][];
+            /** Employees Active */
+            employees_active: number;
+            /** Employees Inactive */
+            employees_inactive: number;
+            /** Pending Approvals */
+            pending_approvals: components["schemas"]["PendingApproval"][];
+            /** Delegations */
+            delegations: components["schemas"]["DelegationOut"][];
+        };
         /** CostAllocationOut */
         CostAllocationOut: {
             /**
@@ -5536,6 +5950,21 @@ export interface components {
             status: "active" | "frozen";
             /** Payment Terms Days */
             payment_terms_days: number;
+            /**
+             * Overdue Grace Days
+             * @description Credit pauses when an invoice is this many days overdue; null never pauses
+             */
+            overdue_grace_days?: number | null;
+            /**
+             * Oldest Overdue Days
+             * @default 0
+             */
+            oldest_overdue_days: number;
+            /**
+             * Paused For Overdue
+             * @default false
+             */
+            paused_for_overdue: boolean;
         };
         /** CreditUpdate */
         CreditUpdate: {
@@ -5552,6 +5981,12 @@ export interface components {
              * @default 30
              */
             payment_terms_days: number;
+            /**
+             * Overdue Grace Days
+             * @description Pause credit bookings when an invoice is this many days overdue; null never pauses
+             * @default 7
+             */
+            overdue_grace_days: number | null;
         };
         /** CustomerBookingRow */
         CustomerBookingRow: {
@@ -5869,6 +6304,69 @@ export interface components {
             created: number;
             /** Ticketed */
             ticketed: number;
+        };
+        /** DelegationCreate */
+        DelegationCreate: {
+            /**
+             * Delegate User Id
+             * Format: uuid
+             */
+            delegate_user_id: string;
+            /**
+             * Delegator User Id
+             * @description Whose approvals; omit for your own (others' need corporate.policies_manage)
+             */
+            delegator_user_id?: string | null;
+            /**
+             * Starts At
+             * @description Defaults to now
+             */
+            starts_at?: string | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** DelegationOut */
+        DelegationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Delegator User Id
+             * Format: uuid
+             */
+            delegator_user_id: string;
+            /** Delegator Name */
+            delegator_name: string | null;
+            /**
+             * Delegate User Id
+             * Format: uuid
+             */
+            delegate_user_id: string;
+            /** Delegate Name */
+            delegate_name: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Note */
+            note: string | null;
+            /** Active */
+            active: boolean;
+            /** Revoked At */
+            revoked_at: string | null;
         };
         /** DeliveryOut */
         DeliveryOut: {
@@ -6358,6 +6856,11 @@ export interface components {
             paid_at: string | null;
             /** Reversed At */
             reversed_at: string | null;
+            /**
+             * Reversed Amount
+             * @description How much was taken back on cancellation
+             */
+            reversed_amount?: string | null;
         };
         /** EarningsStatement */
         EarningsStatement: {
@@ -7572,6 +8075,29 @@ export interface components {
             /** Done */
             done: boolean;
         };
+        /** PartnerActivity */
+        PartnerActivity: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Name */
+            partner_name: string;
+            /** Partner Type */
+            partner_type: string;
+            /** Currency */
+            currency: string;
+            counts: components["schemas"]["ActivityCounts"];
+            /** Bookings */
+            bookings: components["schemas"]["ActivityBooking"][];
+            /** Quotes */
+            quotes: components["schemas"]["ActivityQuote"][];
+            /** Customers */
+            customers: components["schemas"]["ActivityCustomer"][];
+            /** Tickets */
+            tickets: components["schemas"]["ActivityTicket"][];
+        };
         /**
          * PartnerApplication
          * @description Public application form (blueprint §8.1 step 1).
@@ -8183,6 +8709,36 @@ export interface components {
             /** Amount */
             amount: string;
             summary: components["schemas"]["FundsSummary"];
+        };
+        /** PendingApproval */
+        PendingApproval: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Booking Reference */
+            booking_reference: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Approver Name */
+            approver_name: string | null;
+            /** In Policy */
+            in_policy: boolean;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** Period */
         Period: {
@@ -8945,6 +9501,25 @@ export interface components {
             sent_to: string | null;
             /** Can Book */
             can_book: boolean;
+            /**
+             * Previous Total Amount
+             * @description Price before the last refresh, if it changed
+             */
+            previous_total_amount?: string | null;
+            /**
+             * Repriced At
+             * @description When the price was last checked with the airline
+             */
+            repriced_at?: string | null;
+        };
+        /** QuoteReprice */
+        QuoteReprice: {
+            /**
+             * Notify
+             * @description Email the customer if the quote was sent and the price changed
+             * @default true
+             */
+            notify: boolean;
         };
         /** QuoteSend */
         QuoteSend: {
@@ -9682,9 +10257,28 @@ export interface components {
             project_code: string | null;
             /** Trips */
             trips: number;
+            /**
+             * Cancelled Trips
+             * @default 0
+             */
+            cancelled_trips: number;
             /** Currency */
             currency: string;
-            /** Amount */
+            /**
+             * Gross
+             * @description Booked, before refunds
+             */
+            gross: string;
+            /**
+             * Refunded
+             * @description Came back on cancelled trips
+             * @default 0
+             */
+            refunded: string;
+            /**
+             * Amount
+             * @description Net spend: gross less refunds
+             */
             amount: string;
         };
         /** SpendOut */
@@ -10149,6 +10743,8 @@ export interface components {
             booking_reference?: string | null;
             /** Message */
             message: string;
+            /** @description Ask for a name correction or date change on the booking */
+            amendment?: components["schemas"]["AmendmentIn"] | null;
             /** Requester Name */
             requester_name?: string | null;
             /** Requester Email */
@@ -10213,6 +10809,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Amendment
+             * @description Structured change request, if this is one
+             */
+            amendment?: {
+                [key: string]: unknown;
+            } | null;
             /** Resolved At */
             resolved_at: string | null;
             /**
@@ -10316,6 +10919,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Amendment
+             * @description Structured change request, if this is one
+             */
+            amendment?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** TopUpCreate */
         TopUpCreate: {
@@ -13206,6 +13816,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuoteSend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprice_quote_v1_partner_quotes__quote_id__reprice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["QuoteReprice"] | null;
             };
         };
         responses: {
@@ -18735,6 +19380,307 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TravellerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_transfers_v1_partner_wallet_bank_transfers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransferOut"][];
+                };
+            };
+        };
+    };
+    notify_transfer_v1_partner_wallet_bank_transfers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankTransferCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_transfers_v1_admin_finance_bank_transfers_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "credited" | "rejected") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransferOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_transfer_v1_admin_finance_bank_transfers__transfer_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transfer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankTransferConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_transfer_v1_admin_finance_bank_transfers__transfer_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transfer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankTransferReject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_delegations_v1_corporate_delegations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationOut"][];
+                };
+            };
+        };
+    };
+    create_delegation_v1_corporate_delegations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelegationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_delegation_v1_corporate_delegations__delegation_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delegation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_activity_v1_admin_partners__partner_id__activity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerActivity"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corporate_view_v1_admin_partners__partner_id__corporate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateView"];
                 };
             };
             /** @description Validation Error */

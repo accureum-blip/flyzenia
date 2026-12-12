@@ -42,6 +42,19 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                                     "password, then accept or decline the invitation:\n{link}\n\n"
                                     "Nothing changes on your account unless you accept. If you accept, this sign-in "
                                     "becomes your login for {partner}; your past bookings stay in your account."),
+    "bank_transfer_credited": ("Your wallet top-up {reference} has arrived",
+                               "Hello,\n\nWe received your bank transfer {reference} and credited {received} "
+                               "{currency} to your wallet."),
+    "bank_transfer_rejected": ("We could not match your bank transfer {reference}",
+                               "Hello,\n\nWe could not credit your bank transfer {reference} ({amount} {currency}) "
+                               "to your wallet.\n\nReason: {reason}\n\nPlease contact us if you have already paid."),
+    "reconciliation_mismatch": ("Ledger reconciliation found {count} mismatch(es)",
+                                "Hello,\n\nReconciliation run {run_id} found {count} difference(s) between partner "
+                                "funds and the ledger:\n\n{details}\n\nOpen Finance > Reconciliation in the "
+                                "console to review."),
+    "invoice_overdue": ("Invoice {invoice_number} is {days} days overdue",
+                        "Hello,\n\nInvoice {invoice_number} was due on {due_date} and {outstanding} {currency} is "
+                        "still outstanding. Please arrange payment quoting the invoice number.\n\n{consequence}"),
     "partner_activated": ("{partner} is active on Flyzenia",
                           "Hi {name},\n\nYour partner account {partner_code} is approved and active. "
                           "Sign in to get started: {link}"),
@@ -55,6 +68,11 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                    "Hi {name},\n\n{agency} has prepared this quote for you:\n\n{itinerary}\n\n"
                    "Total: {total} {currency}\nQuote valid until {valid_until}. Prices are confirmed with the "
                    "airline when you book.\n{notes}\nReply to {agent} to go ahead."),
+    "quote_updated": ("Updated price for your travel quote {reference}",
+                      "Hi {name},\n\nThe airline has changed the price of the flights {agency} quoted for you:\n\n"
+                      "{itinerary}\n\nWas: {previous_total} {currency}\nNow: {total} {currency}\n\n"
+                      "Quote valid until {valid_until}. Prices are confirmed with the airline when you book.\n"
+                      "Reply to {agent} to go ahead."),
     "booking_itinerary": ("Itinerary for booking {reference}",
                           "Hi {name},\n\nHere is your itinerary from {agency}.\n"
                           "Booking {reference}, airline reference {airline_reference}:\n\n{itinerary}\n\n"
@@ -62,8 +80,12 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "approval_requested": ("Approval needed: {traveller}'s trip {reference}",
                            "Hello,\n\n{traveller} needs approval for trip {reference}:\n  {route}\n"
                            "Total: {total} {currency}\n\nPolicy check:\n{issues}\n\nBusiness reason: {reason}\n\n"
-                           "Approve or decline under Corporate → Approvals before {expires}, when the airline's "
-                           "price expires."),
+                           "Approve or decline under Corporate → Approvals before {expires}. If the airline's "
+                           "price has expired by then, approving finds the same flights again and books them as "
+                           "long as the price has not gone up."),
+    "approval_reminder": ("Reminder: {traveller}'s trip {reference} is waiting for approval",
+                          "Hello,\n\n{traveller}'s trip {reference} ({route}, {total} {currency}) is still waiting "
+                          "for your decision. Approve or decline under Corporate → Approvals before {expires}."),
     "approval_decided": ("Trip {reference} {decision}",
                          "Hello,\n\nThe trip {reference} for {traveller} ({route}) was {decision}.\n"
                          "Note: {note}\n\n{next}"),

@@ -781,6 +781,7 @@ All settings are in `services/api/app/core/config.py`; names are case-insensitiv
 | `PAYMENT_GATEWAY` | `mock` | only `mock` exists today (§14) |
 | `DOCUMENT_SCANNER`, `CLAMD_HOST`, `CLAMD_PORT` | `mock`, `127.0.0.1`, `3310` | `clamd` in production; `mock` only rejects the EICAR test file |
 | `FX_FEED`, `FX_FEED_MAX_CHANGE_PCT` | `ecb`, `15` | `off` keeps exchange rates manual |
+| `CORPORATE_APPROVAL_HOURS`, `CORPORATE_APPROVAL_REMINDER_HOURS` | `24`, `4` | how long a trip waits for approval (never later than 3 h before departure) and when the one reminder goes |
 | `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Mailpit | see gap G1 |
 | `CORS_ORIGINS` | localhost list | JSON list of the console and storefront origins |
 | `LOG_LEVEL`, `LOG_JSON` | `INFO`, `true` | |

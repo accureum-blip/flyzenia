@@ -262,3 +262,86 @@ async def test_mfa_requirement_and_suspension_block_the_desk(client, as_user):
     finally:
         await client.post(f"/v1/admin/partners/{SKYLINE}/transitions", headers=staff, json={"action": "reinstate"})
     assert (await client.get("/v1/partner/dashboard", headers=agent)).status_code == 200
+
+
+# --------------------------------------------------- re-quote, amendments --
+async def test_quote_price_refresh_emails_the_customer(client, as_user):
+    agent = as_user(SKY_AGENT)
+    customer = await new_customer(client, agent, "Requote Ltd")
+    offer = saver((await search(client, agent))["offers"])
+    quote = (await client.post("/v1/partner/quotes", headers=agent | {"Idempotency-Key": key()},
+                               json={"offer_id": offer["id"], "customer_id": customer["id"]})).json()
+    current = quote["total_amount"]
+    # Unchanged and unsent: nothing to tell anyone.
+    res = await client.post(f"/v1/partner/quotes/{quote['id']}/reprice", headers=agent, json={})
+    assert res.status_code == 200, res.json()
+    assert res.json()["repriced_at"] and res.json()["previous_total_amount"] is None
+
+    await client.post(f"/v1/partner/quotes/{quote['id']}/send", headers=agent, json={})
+    async with runtime().db.engine.begin() as conn:   # the quoted price is older than what the airline asks now
+        await conn.execute(text("update public.quotes set total_amount = total_amount - 25 where id = :id"),
+                           {"id": quote["id"]})
+    res = await client.post(f"/v1/partner/quotes/{quote['id']}/reprice", headers=agent, json={})
+    assert res.status_code == 200, res.json()
+    q = res.json()
+    assert q["total_amount"] == current and float(q["previous_total_amount"]) == float(current) - 25
+    async with runtime().db.engine.connect() as conn:
+        mails = (await conn.execute(text(
+            "select recipient, payload from public.notifications_outbox where template = 'quote_updated' "
+            "and payload ->> 'reference' = :r"), {"r": quote["reference"]})).all()
+    assert [m.recipient for m in mails] == ["travel@hopper.example"]
+    assert mails[0].payload["total"] == current
+
+    # Same price again: no second email; a withdrawn quote cannot be refreshed.
+    await client.post(f"/v1/partner/quotes/{quote['id']}/reprice", headers=agent, json={})
+    async with runtime().db.engine.connect() as conn:
+        n = (await conn.execute(text("select count(*) from public.notifications_outbox where template = "
+                                     "'quote_updated' and payload ->> 'reference' = :r"),
+                                {"r": quote["reference"]})).scalar_one()
+    assert n == 1
+    await client.post(f"/v1/partner/quotes/{quote['id']}/cancel", headers=agent)
+    res = await client.post(f"/v1/partner/quotes/{quote['id']}/reprice", headers=agent, json={})
+    assert res.status_code == 409
+
+
+async def test_amendment_request_and_staff_partner_view(client, as_user):
+    agent, staff = as_user(SKY_AGENT), as_user(B2B)
+    customer = await new_customer(client, agent, "Amend Me Ltd")
+    offer = saver((await search(client, agent))["offers"])
+    booking = (await book(client, agent, {"offer_id": offer["id"], "customer_id": customer["id"],
+                                          "expected_total": offer["price"]["total_amount"],
+                                          "passengers": [ADULT]})).json()
+    ticket = {"subject": "Passenger name misspelt", "booking_reference": booking["reference"],
+              "message": "Please correct the surname.",
+              "amendment": {"kind": "name_correction", "passenger_sequence": 1, "given_name": "Grace",
+                            "family_name": "Hoppers"}}
+    res = await client.post("/v1/support/tickets", headers=agent, json=ticket)
+    assert res.status_code == 422 and res.json()["code"] == "amendment_booking", "not booked yet"
+    assert (await pay(client, agent, booking["id"])).status_code == 200
+
+    res = await client.post("/v1/support/tickets", headers=agent,
+                            json=ticket | {"amendment": ticket["amendment"] | {"passenger_sequence": 3}})
+    assert res.status_code == 422 and res.json()["code"] == "amendment_passenger"
+    res = await client.post("/v1/support/tickets", headers=agent,
+                            json=ticket | {"amendment": {"kind": "date_change", "journey": 1}})
+    assert res.status_code == 422, "a date change needs the new date"
+    res = await client.post("/v1/support/tickets", headers=agent, json=ticket)
+    assert res.status_code == 201, res.json()
+    t = res.json()
+    assert t["category"] == "booking_change" and t["amendment"]["previous_name"] == "Grace Hopper"
+    assert "Grace Hopper → Grace Hoppers" in t["messages"][0]["body"]
+    new_date = (datetime.now(UTC).date() + timedelta(days=75)).isoformat()
+    res = await client.post("/v1/support/tickets", headers=agent, json={
+        "subject": "Move the flight", "booking_reference": booking["reference"], "message": "Client asked.",
+        "amendment": {"kind": "date_change", "journey": 1, "new_date": new_date, "flexible_days": 2}})
+    assert res.status_code == 201 and res.json()["amendment"]["new_date"] == new_date
+
+    # Staff see the partner's desk without signing in as them; partners cannot use the staff view.
+    res = await client.get(f"/v1/admin/partners/{SKYLINE}/activity", headers=staff)
+    assert res.status_code == 200, res.json()
+    view = res.json()
+    assert view["partner_type"] == "agency" and booking["id"] in [b["id"] for b in view["bookings"]]
+    assert customer["id"] in [c["id"] for c in view["customers"]] and view["counts"]["open_tickets"] >= 2
+    assert (await client.get(f"/v1/admin/partners/{SKYLINE}/activity", headers=agent)).status_code == 403
+    res = await client.get(f"/v1/admin/partners/{SKYLINE}/corporate", headers=staff)
+    assert res.status_code == 422 and res.json()["code"] == "not_corporate"

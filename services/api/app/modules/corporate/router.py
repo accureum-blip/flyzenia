@@ -192,10 +192,10 @@ async def get_approval(approval_id: UUID, principal: CurrentPrincipal, uow: Uow)
 
 @router.post("/approvals/{approval_id}/decision", response_model=ApprovalSummary,
              summary="Approve (the trip is then paid on account and booked) or reject")
-async def decide(approval_id: UUID, body: ApprovalDecision, principal: CurrentPrincipal,
+async def decide(approval_id: UUID, body: ApprovalDecision, request: Request, principal: CurrentPrincipal,
                  uow: Uow) -> ApprovalSummary:
     agent = await require_corporate(uow)
-    return await trips.decide(uow, agent, approval_id, body)
+    return await trips.decide(uow, request, agent, approval_id, body)
 
 
 @router.post("/approvals/{approval_id}/withdraw", response_model=ApprovalSummary,

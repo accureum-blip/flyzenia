@@ -3881,6 +3881,66 @@
         }
       }
     },
+    "/v1/partner/quotes/{quote_id}/reprice": {
+      "post": {
+        "tags": [
+          "agent-desk"
+        ],
+        "summary": "Check the quote's price with the airline again (emails the customer if it changed)",
+        "operationId": "reprice_quote_v1_partner_quotes__quote_id__reprice_post",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/QuoteReprice"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/partner/quotes/{quote_id}/cancel": {
       "post": {
         "tags": [
@@ -13498,6 +13558,448 @@
           }
         }
       }
+    },
+    "/v1/partner/wallet/bank-transfers": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "My bank-transfer top-ups, newest first",
+        "operationId": "my_transfers_v1_partner_wallet_bank_transfers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BankTransferOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Transfers V1 Partner Wallet Bank Transfers Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Tell us about a bank transfer to top up the wallet",
+        "operationId": "notify_transfer_v1_partner_wallet_bank_transfers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankTransferCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/bank-transfers": {
+      "get": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Bank-transfer top-ups (finance)",
+        "operationId": "list_transfers_v1_admin_finance_bank_transfers_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "credited",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankTransferOut"
+                  },
+                  "title": "Response List Transfers V1 Admin Finance Bank Transfers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/bank-transfers/{transfer_id}/confirm": {
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "Money arrived: credit the wallet with the amount received",
+        "operationId": "confirm_transfer_v1_admin_finance_bank_transfers__transfer_id__confirm_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankTransferConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/bank-transfers/{transfer_id}/reject": {
+      "post": {
+        "tags": [
+          "partner-funds"
+        ],
+        "summary": "The money did not arrive (or cannot be matched)",
+        "operationId": "reject_transfer_v1_admin_finance_bank_transfers__transfer_id__reject_post",
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankTransferReject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/corporate/delegations": {
+      "get": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Delegations I gave or hold (travel managers see everyone's), recent and upcoming",
+        "operationId": "list_delegations_v1_corporate_delegations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DelegationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Delegations V1 Corporate Delegations Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "Hand approvals to a colleague",
+        "operationId": "create_delegation_v1_corporate_delegations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DelegationOut"
+                  },
+                  "type": "array",
+                  "title": "Response Create Delegation V1 Corporate Delegations Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/corporate/delegations/{delegation_id}/end": {
+      "post": {
+        "tags": [
+          "corporate"
+        ],
+        "summary": "End cover early",
+        "operationId": "end_delegation_v1_corporate_delegations__delegation_id__end_post",
+        "parameters": [
+          {
+            "name": "delegation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Delegation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DelegationOut"
+                  },
+                  "title": "Response End Delegation V1 Corporate Delegations  Delegation Id  End Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/activity": {
+      "get": {
+        "tags": [
+          "partners-admin"
+        ],
+        "summary": "Staff view of a partner's recent bookings, quotes, customers and tickets (read-only)",
+        "operationId": "partner_activity_v1_admin_partners__partner_id__activity_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerActivity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/partners/{partner_id}/corporate": {
+      "get": {
+        "tags": [
+          "partners-admin"
+        ],
+        "summary": "Staff view of a corporate customer's travel set-up (read-only)",
+        "operationId": "corporate_view_v1_admin_partners__partner_id__corporate_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporateView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13686,6 +14188,173 @@
         ],
         "title": "AccountStatement"
       },
+      "ActivityBooking": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "departure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Departure At"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "booked_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booked By Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "route",
+          "departure_at",
+          "customer_name",
+          "booked_by_name",
+          "currency",
+          "total_amount",
+          "created_at"
+        ],
+        "title": "ActivityBooking"
+      },
+      "ActivityCounts": {
+        "properties": {
+          "bookings_30d": {
+            "type": "integer",
+            "title": "Bookings 30D"
+          },
+          "awaiting_payment": {
+            "type": "integer",
+            "title": "Awaiting Payment"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress"
+          },
+          "open_quotes": {
+            "type": "integer",
+            "title": "Open Quotes"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "open_tickets": {
+            "type": "integer",
+            "title": "Open Tickets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bookings_30d",
+          "awaiting_payment",
+          "in_progress",
+          "open_quotes",
+          "customers",
+          "open_tickets"
+        ],
+        "title": "ActivityCounts"
+      },
+      "ActivityCustomer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "status",
+          "bookings",
+          "created_at"
+        ],
+        "title": "ActivityCustomer"
+      },
       "ActivityEntry": {
         "properties": {
           "id": {
@@ -13743,6 +14412,109 @@
           "by_this_user"
         ],
         "title": "ActivityEntry"
+      },
+      "ActivityQuote": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid Until"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "customer_name",
+          "created_by_name",
+          "currency",
+          "total_amount",
+          "valid_until",
+          "created_at"
+        ],
+        "title": "ActivityQuote"
+      },
+      "ActivityTicket": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "subject",
+          "category",
+          "status",
+          "created_at"
+        ],
+        "title": "ActivityTicket"
       },
       "AdapterFieldOut": {
         "properties": {
@@ -14050,6 +14822,100 @@
           "percent"
         ],
         "title": "AllocationIn"
+      },
+      "AmendmentIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "name_correction",
+              "date_change"
+            ],
+            "title": "Kind"
+          },
+          "passenger_sequence": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passenger Sequence",
+            "description": "Name correction: which passenger"
+          },
+          "given_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given Name",
+            "description": "Name correction: as on passport"
+          },
+          "family_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Name"
+          },
+          "journey": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 4.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journey",
+            "description": "Date change: which journey (1 = outbound)"
+          },
+          "new_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Date",
+            "description": "Date change: preferred new travel date"
+          },
+          "flexible_days": {
+            "type": "integer",
+            "maximum": 7.0,
+            "minimum": 0.0,
+            "title": "Flexible Days",
+            "description": "Date change: days either side that are acceptable",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "AmendmentIn",
+        "description": "A change to a booked trip. Support staff make it with the airline and reply with any fare difference."
       },
       "ApiBillOut": {
         "properties": {
@@ -15937,6 +16803,232 @@
           "name"
         ],
         "title": "AuditTenant"
+      },
+      "BankTransferConfirm": {
+        "properties": {
+          "amount_received": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount Received",
+            "description": "What actually arrived; this is what the wallet is credited"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_received"
+        ],
+        "title": "BankTransferConfirm"
+      },
+      "BankTransferCreate": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Reference",
+            "description": "The reference on your bank transfer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "reference"
+        ],
+        "title": "BankTransferCreate"
+      },
+      "BankTransferOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_code": {
+            "type": "string",
+            "title": "Partner Code"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "credited",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "amount_received": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Received"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partner_id",
+          "partner_code",
+          "partner_name",
+          "currency",
+          "amount",
+          "reference",
+          "note",
+          "status",
+          "amount_received",
+          "decision_note",
+          "requested_by_name",
+          "decided_by_name",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "BankTransferOut"
+      },
+      "BankTransferReject": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "BankTransferReject"
       },
       "BillOut": {
         "properties": {
@@ -18638,6 +19730,101 @@
         "title": "CorporateTripOut",
         "description": "Corporate bookings: who travels, the policy check, the approval and the cost split."
       },
+      "CorporateView": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "cost_centres": {
+            "items": {
+              "$ref": "#/components/schemas/CostCentreOut"
+            },
+            "type": "array",
+            "title": "Cost Centres"
+          },
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyOut"
+            },
+            "type": "array",
+            "title": "Policies"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/DepartmentOut"
+            },
+            "type": "array",
+            "title": "Departments"
+          },
+          "approval_rules": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalRuleOut"
+            },
+            "type": "array",
+            "title": "Approval Rules"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyUser"
+            },
+            "type": "array",
+            "title": "Users"
+          },
+          "employees_active": {
+            "type": "integer",
+            "title": "Employees Active"
+          },
+          "employees_inactive": {
+            "type": "integer",
+            "title": "Employees Inactive"
+          },
+          "pending_approvals": {
+            "items": {
+              "$ref": "#/components/schemas/PendingApproval"
+            },
+            "type": "array",
+            "title": "Pending Approvals"
+          },
+          "delegations": {
+            "items": {
+              "$ref": "#/components/schemas/DelegationOut"
+            },
+            "type": "array",
+            "title": "Delegations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "company_name",
+          "currency",
+          "can_manage",
+          "cost_centres",
+          "policies",
+          "departments",
+          "approval_rules",
+          "users",
+          "employees_active",
+          "employees_inactive",
+          "pending_approvals",
+          "delegations"
+        ],
+        "title": "CorporateView"
+      },
       "CostAllocationOut": {
         "properties": {
           "cost_centre_id": {
@@ -18807,6 +19994,28 @@
           "payment_terms_days": {
             "type": "integer",
             "title": "Payment Terms Days"
+          },
+          "overdue_grace_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue Grace Days",
+            "description": "Credit pauses when an invoice is this many days overdue; null never pauses"
+          },
+          "oldest_overdue_days": {
+            "type": "integer",
+            "title": "Oldest Overdue Days",
+            "default": 0
+          },
+          "paused_for_overdue": {
+            "type": "boolean",
+            "title": "Paused For Overdue",
+            "default": false
           }
         },
         "type": "object",
@@ -18851,6 +20060,21 @@
             "minimum": 0.0,
             "title": "Payment Terms Days",
             "default": 30
+          },
+          "overdue_grace_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue Grace Days",
+            "description": "Pause credit bookings when an invoice is this many days overdue; null never pauses",
+            "default": 7
           }
         },
         "type": "object",
@@ -19921,6 +21145,156 @@
           "ticketed"
         ],
         "title": "DayPoint"
+      },
+      "DelegationCreate": {
+        "properties": {
+          "delegate_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Delegate User Id"
+          },
+          "delegator_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delegator User Id",
+            "description": "Whose approvals; omit for your own (others' need corporate.policies_manage)"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At",
+            "description": "Defaults to now"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "delegate_user_id",
+          "ends_at"
+        ],
+        "title": "DelegationCreate"
+      },
+      "DelegationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "delegator_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Delegator User Id"
+          },
+          "delegator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delegator Name"
+          },
+          "delegate_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Delegate User Id"
+          },
+          "delegate_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delegate Name"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "delegator_user_id",
+          "delegator_name",
+          "delegate_user_id",
+          "delegate_name",
+          "starts_at",
+          "ends_at",
+          "note",
+          "active",
+          "revoked_at"
+        ],
+        "title": "DelegationOut"
       },
       "DeliveryOut": {
         "properties": {
@@ -21213,6 +22587,18 @@
               }
             ],
             "title": "Reversed At"
+          },
+          "reversed_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed Amount",
+            "description": "How much was taken back on cancellation"
           }
         },
         "type": "object",
@@ -24498,6 +25884,71 @@
         ],
         "title": "OnboardingStep"
       },
+      "PartnerActivity": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "partner_type": {
+            "type": "string",
+            "title": "Partner Type"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ActivityCounts"
+          },
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityBooking"
+            },
+            "type": "array",
+            "title": "Bookings"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          },
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityCustomer"
+            },
+            "type": "array",
+            "title": "Customers"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityTicket"
+            },
+            "type": "array",
+            "title": "Tickets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id",
+          "partner_name",
+          "partner_type",
+          "currency",
+          "counts",
+          "bookings",
+          "quotes",
+          "customers",
+          "tickets"
+        ],
+        "title": "PartnerActivity"
+      },
       "PartnerApplication": {
         "properties": {
           "partner_type": {
@@ -26449,6 +27900,69 @@
           "summary"
         ],
         "title": "PayoutOut"
+      },
+      "PendingApproval": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_reference": {
+            "type": "string",
+            "title": "Booking Reference"
+          },
+          "employee_name": {
+            "type": "string",
+            "title": "Employee Name"
+          },
+          "approver_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver Name"
+          },
+          "in_policy": {
+            "type": "boolean",
+            "title": "In Policy"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_reference",
+          "employee_name",
+          "approver_name",
+          "in_policy",
+          "currency",
+          "total_amount",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "PendingApproval"
       },
       "Period": {
         "properties": {
@@ -28600,6 +30114,31 @@
           "can_book": {
             "type": "boolean",
             "title": "Can Book"
+          },
+          "previous_total_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Total Amount",
+            "description": "Price before the last refresh, if it changed"
+          },
+          "repriced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repriced At",
+            "description": "When the price was last checked with the airline"
           }
         },
         "type": "object",
@@ -28624,6 +30163,18 @@
           "can_book"
         ],
         "title": "QuoteOut"
+      },
+      "QuoteReprice": {
+        "properties": {
+          "notify": {
+            "type": "boolean",
+            "title": "Notify",
+            "description": "Email the customer if the quote was sent and the price changed",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "QuoteReprice"
       },
       "QuoteSend": {
         "properties": {
@@ -30437,13 +31988,30 @@
             "type": "integer",
             "title": "Trips"
           },
+          "cancelled_trips": {
+            "type": "integer",
+            "title": "Cancelled Trips",
+            "default": 0
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
           },
+          "gross": {
+            "type": "string",
+            "title": "Gross",
+            "description": "Booked, before refunds"
+          },
+          "refunded": {
+            "type": "string",
+            "title": "Refunded",
+            "description": "Came back on cancelled trips",
+            "default": "0"
+          },
           "amount": {
             "type": "string",
-            "title": "Amount"
+            "title": "Amount",
+            "description": "Net spend: gross less refunds"
           }
         },
         "type": "object",
@@ -30454,6 +32022,7 @@
           "project_code",
           "trips",
           "currency",
+          "gross",
           "amount"
         ],
         "title": "SpendLine"
@@ -31727,6 +33296,17 @@
             "minLength": 1,
             "title": "Message"
           },
+          "amendment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AmendmentIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ask for a name correction or date change on the booking"
+          },
           "requester_name": {
             "anyOf": [
               {
@@ -31902,6 +33482,19 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "amendment": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amendment",
+            "description": "Structured change request, if this is one"
           },
           "resolved_at": {
             "anyOf": [
@@ -32234,6 +33827,19 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "amendment": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amendment",
+            "description": "Structured change request, if this is one"
           }
         },
         "type": "object",

@@ -21,7 +21,8 @@ async def summary(uow: UnitOfWork, partner_id: UUID, *, wallet: bool, credit: bo
     async with uow.system():
         p = (await uow.execute(
             """select p.id, p.currency, s.payment_methods,
-                      w.balance, w.held, c.credit_limit, c.used, c.held as credit_held, c.status, c.payment_terms_days
+                      w.balance, w.held, c.credit_limit, c.used, c.held as credit_held, c.status, c.payment_terms_days,
+                      c.overdue_grace_days
                from public.b2b_partners p
                join public.b2b_partner_settings s on s.partner_id = p.id
                left join public.b2b_wallets w on w.partner_id = p.id
@@ -32,9 +33,14 @@ async def summary(uow: UnitOfWork, partner_id: UUID, *, wallet: bool, credit: bo
                   available=(p.balance or ZERO) - (p.held or ZERO)) if wallet else None
     c = None
     if credit and p.credit_limit is not None:
+        from app.modules.finance.invoicing import oldest_overdue_days  # finance builds on funds
+
+        overdue = await oldest_overdue_days(uow, partner_id)
         c = CreditOut(currency=cur, credit_limit=p.credit_limit, used=p.used, held=p.credit_held,
                       available=max(p.credit_limit - p.used - p.credit_held, ZERO), status=p.status,
-                      payment_terms_days=p.payment_terms_days)
+                      payment_terms_days=p.payment_terms_days, overdue_grace_days=p.overdue_grace_days,
+                      oldest_overdue_days=overdue,
+                      paused_for_overdue=p.overdue_grace_days is not None and overdue > p.overdue_grace_days)
     return FundsSummary(partner_id=p.id, currency=cur, payment_methods=list(p.payment_methods), wallet=w, credit=c,
                         earnings_payable=await payable(uow, partner_id) if wallet else None)
 
@@ -64,7 +70,7 @@ async def statement(uow: UnitOfWork, partner_id: UUID, *, since: datetime | None
                                  {"p": partner_id})).scalar_one().strip()
         rows = (await uow.execute(
             """select e.id, e.booking_id, b.reference as booking_reference, e.kind, e.currency, e.amount, e.status,
-                      e.earned_at, e.paid_at, e.reversed_at
+                      e.earned_at, e.paid_at, e.reversed_at, e.reversed_amount
                from public.b2b_earnings e join public.bookings b on b.id = e.booking_id
                where e.partner_id = :p and (cast(:since as timestamptz) is null or e.earned_at >= :since)
                order by e.earned_at desc limit :n""", {"p": partner_id, "since": since, "n": limit})).all()
@@ -72,8 +78,10 @@ async def statement(uow: UnitOfWork, partner_id: UUID, *, since: datetime | None
             """select coalesce(sum(amount) filter (where kind = 'commission'), 0) as commission_earned,
                       coalesce(sum(amount) filter (where kind = 'agency_markup'), 0) as markup_earned,
                       coalesce(sum(amount) filter (where kind = 'reseller_markup'), 0) as reseller_markup_earned,
-                      coalesce(sum(amount) filter (where paid_at is not null), 0) as paid_out,
-                      coalesce(sum(amount) filter (where status = 'reversed'), 0) as reversed
+                      coalesce(sum(case when reversed_at is not null and reversed_at <= paid_at
+                                        then amount - reversed_amount else amount end)
+                               filter (where paid_at is not null), 0) as paid_out,
+                      coalesce(sum(reversed_amount), 0) as reversed
                from public.b2b_earnings
                where partner_id = :p and (cast(:since as timestamptz) is null or earned_at >= :since)""",
             {"p": partner_id, "since": since})).one()

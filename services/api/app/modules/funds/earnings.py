@@ -2,8 +2,9 @@
 
 * Commission is earned when a partner booking is ticketed:
       Dr commission_expense / Cr partner_earnings_payable*
-  and reversed if the booking is later cancelled (a reversal after payout is
-  clawed back from the next payout).
+  and reversed if the booking is later cancelled, in proportion to the share of the payment refunded
+  (nothing refunded: the commission stays earned). A reversal after payout is clawed back from the
+  next payout; the part kept before payout is paid with it.
 * Agency markup on a card booking was collected by the platform from the
   customer, so it is owed to the partner (posted with the ticketing entry).
   On wallet/credit bookings the partner collects its markup itself.
@@ -59,21 +60,33 @@ async def on_ticketed(uow: UnitOfWork, b: Any, *, commission: Decimal, agency_ma
                     {"p": upstream, "t": b.tenant_id, "b": b.id, "c": b.currency, "a": amount})
 
 
-async def on_cancelled(uow: UnitOfWork, b: Any) -> None:
-    """Take back commission on a booking cancelled after ticketing. The agency's own markup stays earned."""
+async def on_cancelled(uow: UnitOfWork, b: Any, refund_share: Decimal = Decimal(1)) -> Decimal:
+    """Take back commission on a booking cancelled after ticketing, in proportion to the refund
+    (refund_share = refunded / paid, 0..1). The agency's own markup stays earned. Returns the amount reversed."""
     if b.partner_id is None:
-        return
+        return ZERO
+    share = min(max(refund_share, ZERO), Decimal(1))
     ref = await partner_ref(uow, b.partner_id)
     async with uow.system():
         row = (await uow.execute(
-            """update public.b2b_earnings set status = 'reversed', reversed_at = now()
-               where booking_id = :b and kind = 'commission' and status in ('earned', 'paid')
-               returning amount""", {"b": b.id})).first()
-        if row:
-            await _post(uow, ref, "commission_reversal", f"commission_reversal:{b.id}",
-                        f"Commission reversed: {b.reference} cancelled",
-                        [debit("partner_earnings_payable", row.amount, b.partner_id),
-                         credit("commission_expense", row.amount)], booking_id=b.id)
+            """select id, amount from public.b2b_earnings
+               where booking_id = :b and kind = 'commission' and status in ('earned', 'paid') for update""",
+            {"b": b.id})).first()
+        if row is None:
+            return ZERO
+        reversal = (row.amount * share).quantize(Decimal("0.01"))
+        if reversal <= ZERO:
+            return ZERO
+        await uow.execute(
+            """update public.b2b_earnings set status = 'reversed', reversed_at = now(), reversed_amount = :r
+               where id = :id""", {"r": reversal, "id": row.id})
+        what = "reversed" if reversal == row.amount else f"partly reversed ({share:.0%} refunded)"
+        await _post(uow, ref, "commission_reversal", f"commission_reversal:{b.id}",
+                    f"Commission {what}: {b.reference} cancelled",
+                    [debit("partner_earnings_payable", reversal, b.partner_id),
+                     credit("commission_expense", reversal)], booking_id=b.id,
+                    metadata={"commission": str(row.amount), "refund_share": str(share)})
+    return reversal
 
 
 async def payable(uow: UnitOfWork, partner_id: UUID) -> Decimal:
@@ -81,8 +94,11 @@ async def payable(uow: UnitOfWork, partner_id: UUID) -> Decimal:
     async with uow.system():
         return (await uow.execute(
             """select coalesce(sum(case when status = 'earned' then amount
-                                        when status = 'reversed' and paid_at is not null
-                                             and clawback_payout_id is null then -amount
+                                        -- reversed before payout: the kept part is still owed
+                                        when status = 'reversed' and paid_at is null then amount - reversed_amount
+                                        -- reversed after payout: claw the reversed part back
+                                        when status = 'reversed' and clawback_payout_id is null
+                                             then -reversed_amount
                                         else 0 end), 0)
                from public.b2b_earnings where partner_id = :p""", {"p": partner_id})).scalar_one()
 
@@ -93,8 +109,8 @@ async def payout(uow: UnitOfWork, partner_id: UUID) -> tuple[UUID, Decimal]:
     async with uow.system():
         await lock_wallet(uow, ref)
         await uow.execute("select id from public.b2b_earnings where partner_id = :p and "
-                          "(status = 'earned' or (status = 'reversed' and paid_at is not null "
-                          "and clawback_payout_id is null)) for update", {"p": partner_id})
+                          "(status = 'earned' or (status = 'reversed' and clawback_payout_id is null)) for update",
+                          {"p": partner_id})
         amount = await payable(uow, partner_id)
         if amount <= ZERO:
             raise Conflict("Nothing is owed to this partner", extra={"code": "nothing_to_pay"})
@@ -109,6 +125,10 @@ async def payout(uow: UnitOfWork, partner_id: UUID) -> tuple[UUID, Decimal]:
         await uow.execute("update public.b2b_earnings set clawback_payout_id = :f where partner_id = :p "
                           "and status = 'reversed' and paid_at is not null and clawback_payout_id is null",
                           {"f": fid, "p": partner_id})
+        # Partly reversed before payout: the kept part is paid now, and the reversal is settled with it.
+        await uow.execute("update public.b2b_earnings set paid_at = now(), payout_id = :f, clawback_payout_id = :f "
+                          "where partner_id = :p and status = 'reversed' and paid_at is null "
+                          "and reversed_amount < amount", {"f": fid, "p": partner_id})
     await audit.record(uow, action="earnings.paid_out", resource_type="partner", resource_id=partner_id,
                        tenant_id=ref.tenant_id, metadata={"amount": str(amount), "funds_transaction_id": str(fid)})
     return fid, amount

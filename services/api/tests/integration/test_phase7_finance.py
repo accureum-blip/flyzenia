@@ -248,3 +248,41 @@ async def test_reports_and_csv_export(client, as_user):
         assert res.status_code == 200, (group, res.json())
     assert (await client.get("/v1/partner/reports/sales", headers=as_user(SKY_AGENT))).status_code == 403
     assert (await client.get("/v1/partner/reports/sales", headers=as_user(CUSTOMER))).status_code == 403
+
+
+# --------------------------------------------------------- overdue credit --
+async def test_overdue_invoice_pauses_credit_and_sends_reminders(client, as_user, monkeypatch):
+    from datetime import date, timedelta
+
+    from app.core.jobs import run_job
+    from app.modules.finance import invoicing
+
+    await set_credit(client, as_user)
+    await credit_booking(client, as_user)
+    [invoice] = [i for i in await run_billing(client, as_user) if D(i["total"]) > 0]
+    # 14 days after the due date (invoices are append-only, so move the clock instead).
+    monkeypatch.setattr(invoicing, "today", lambda: date.fromisoformat(invoice["due_date"]) + timedelta(days=14))
+    agent = as_user(SKY_AGENT)
+    try:
+        credit = (await funds(client, as_user(SKY_OWNER)))["credit"]
+        assert credit["paused_for_overdue"] and credit["oldest_overdue_days"] >= 14 and credit["overdue_grace_days"] == 7
+        booking = await new_booking(client, agent, name="Overdue Ltd")
+        res = await pay(client, agent, booking["id"], "credit")
+        assert res.status_code == 409 and res.json()["code"] == "credit_overdue", res.json()
+        assert (await pay(client, agent, booking["id"], "wallet")).status_code == 200  # other methods still work
+
+        assert await run_job("finance.overdue_reminders", {}) >= 1
+        async with runtime().db.engine.connect() as conn:
+            payload = (await conn.execute(text(
+                "select payload from public.notifications_outbox where dedupe_key = :k"),
+                {"k": f"invoice-overdue:{invoice['id']}:14"})).scalar_one()
+        assert payload["invoice_number"] == invoice["invoice_number"] and "paused" in payload["consequence"]
+
+        # Finance can switch the pause off for this partner (null grace).
+        res = await client.put(f"/v1/admin/partners/{SKYLINE}/credit", headers=as_user(FINANCE), json={
+            "credit_limit": "5000", "status": "active", "payment_terms_days": 30, "overdue_grace_days": None})
+        assert res.status_code == 200 and not res.json()["credit"]["paused_for_overdue"]
+        booking = await new_booking(client, agent, name="Overdue Ltd")
+        assert (await pay(client, agent, booking["id"], "credit")).status_code == 200
+    finally:
+        await set_credit(client, as_user)

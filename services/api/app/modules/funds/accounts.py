@@ -121,6 +121,14 @@ async def hold(uow: UnitOfWork, *, booking: Any, method: str, amount: Decimal) -
                 raise Conflict("Your account has no credit facility", extra={"code": "credit_unavailable"})
             if c.status != "active":
                 raise Conflict("Your credit account is on hold; contact us", extra={"code": "credit_frozen"})
+            if c.overdue_grace_days is not None:
+                from app.modules.finance.invoicing import oldest_overdue_days  # finance builds on funds
+
+                overdue = await oldest_overdue_days(uow, pid)
+                if overdue > c.overdue_grace_days:
+                    raise Conflict(f"Booking on credit is paused: an invoice is {overdue} days overdue. "
+                                   "Pay it, or use another payment method",
+                                   extra={"code": "credit_overdue", "days_overdue": overdue})
             if c.credit_limit - c.used - c.held < amount:
                 raise Conflict("This booking would exceed your credit limit", extra={"code": "credit_limit_exceeded"})
             lines = [debit("partner_credit_held", amount, pid), credit("credit_commitments", amount)]
@@ -289,6 +297,21 @@ async def top_up(uow: UnitOfWork, partner_id: UUID, amount: Decimal, token: str,
     return fid
 
 
+async def bank_top_up(uow: UnitOfWork, partner_id: UUID, amount: Decimal, *, transfer_id: UUID, reference: str,
+                      note: str | None) -> UUID:
+    """Finance saw a bank transfer arrive: credit the wallet (bank_clearing -> partner_wallet), once per transfer."""
+    ref = await partner_ref(uow, partner_id)
+    async with uow.system():
+        await lock_wallet(uow, ref)
+        txn = await _post(uow, ref, "wallet_top_up", f"bank-topup:{transfer_id}",
+                          f"Wallet top-up by bank transfer {reference}",
+                          [debit("bank_clearing", amount), credit("partner_wallet", amount, partner_id)],
+                          metadata={"reference": reference, "transfer_id": str(transfer_id)})
+        await uow.execute("update public.b2b_wallets set balance = balance + :a where partner_id = :p",
+                          {"a": amount, "p": partner_id})
+        return await _log(uow, ref, WALLET, "top_up", amount, ledger_txn=txn, reference=reference, note=note)
+
+
 async def adjust(uow: UnitOfWork, partner_id: UUID, amount: Decimal, reason: str) -> UUID:
     """Finance correction to a wallet: positive credits the partner, negative debits available funds."""
     ref = await partner_ref(uow, partner_id)
@@ -331,20 +354,24 @@ async def settle(uow: UnitOfWork, partner_id: UUID, amount: Decimal, reference: 
 
 
 async def set_credit(uow: UnitOfWork, partner_id: UUID, *, credit_limit: Decimal, status: str,
-                     payment_terms_days: int) -> None:
+                     payment_terms_days: int, overdue_grace_days: int | None = 7) -> None:
     ref = await partner_ref(uow, partner_id)
     async with uow.system():
         before = await lock_credit(uow, partner_id)
         await uow.execute(
             """insert into public.b2b_credit_accounts
-                 (partner_id, tenant_id, currency, credit_limit, status, payment_terms_days, updated_by)
-               values (:p, :t, :c, :l, :s, :d, :by)
+                 (partner_id, tenant_id, currency, credit_limit, status, payment_terms_days, overdue_grace_days,
+                  updated_by)
+               values (:p, :t, :c, :l, :s, :d, :g, :by)
                on conflict (partner_id) do update set credit_limit = excluded.credit_limit, status = excluded.status,
-                 payment_terms_days = excluded.payment_terms_days, updated_by = excluded.updated_by""",
+                 payment_terms_days = excluded.payment_terms_days, overdue_grace_days = excluded.overdue_grace_days,
+                 updated_by = excluded.updated_by""",
             {"p": partner_id, "t": ref.tenant_id, "c": ref.currency, "l": credit_limit, "s": status,
-             "d": payment_terms_days, "by": uow.principal.user_id if uow.principal else None})
+             "d": payment_terms_days, "g": overdue_grace_days, "by": uow.principal.user_id if uow.principal else None})
     await audit.record(
         uow, action="credit.updated", resource_type="partner", resource_id=partner_id, tenant_id=ref.tenant_id,
         before={"credit_limit": str(before.credit_limit), "status": before.status,
-                "payment_terms_days": before.payment_terms_days} if before else None,
-        after={"credit_limit": str(credit_limit), "status": status, "payment_terms_days": payment_terms_days})
+                "payment_terms_days": before.payment_terms_days,
+                "overdue_grace_days": before.overdue_grace_days} if before else None,
+        after={"credit_limit": str(credit_limit), "status": status, "payment_terms_days": payment_terms_days,
+               "overdue_grace_days": overdue_grace_days})

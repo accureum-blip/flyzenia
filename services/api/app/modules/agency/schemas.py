@@ -121,11 +121,18 @@ class QuoteCreate(BaseModel):
 
 
 class QuoteOut(QuoteSummary):
+    money_fields: ClassVar[tuple[str, ...]] = ("total_amount", "previous_total_amount")
     offer: OfferOut
     notes: str | None
     sent_at: datetime | None
     sent_to: str | None
     can_book: bool
+    previous_total_amount: Decimal | None = Field(None, description="Price before the last refresh, if it changed")
+    repriced_at: datetime | None = Field(None, description="When the price was last checked with the airline")
+
+
+class QuoteReprice(BaseModel):
+    notify: bool = Field(True, description="Email the customer if the quote was sent and the price changed")
 
 
 class QuoteSend(BaseModel):

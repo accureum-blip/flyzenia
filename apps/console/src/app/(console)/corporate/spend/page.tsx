@@ -32,13 +32,13 @@ async function Spend({ searchParams }: { searchParams: Promise<Query> }) {
         <button className="rounded-lg border px-3 py-1.5">Show</button>
       </form>
       <p className="text-slate-500">
-        Trips booked in this period that are confirmed or ticketed, split as allocated when booked.{" "}
+        Trips booked in this period, split as allocated when booked; refunds on cancelled trips are taken off.{" "}
         <CsvLink path="/v1/corporate/spend" query={{ from: data.date_from, to: data.date_to }} />
       </p>
       {data.lines.length === 0 ? <p className="text-slate-500">No spend in this period.</p> : (
-        <table className="max-w-3xl">
+        <table className="max-w-5xl">
           <thead>
-            <tr className="text-left text-slate-500"><th className="pr-4">Cost centre</th><th className="pr-4">Project</th><th className="pr-4 text-right">Trips</th><th className="text-right">Amount</th></tr>
+            <tr className="text-left text-slate-500"><th className="pr-4">Cost centre</th><th className="pr-4">Project</th><th className="pr-4 text-right">Trips</th><th className="pr-4 text-right">Cancelled</th><th className="pr-4 text-right">Booked</th><th className="pr-4 text-right">Refunded</th><th className="text-right">Net spend</th></tr>
           </thead>
           <tbody>
             {data.lines.map((l) => (
@@ -46,10 +46,13 @@ async function Spend({ searchParams }: { searchParams: Promise<Query> }) {
                 <td className="py-1.5 pr-4">{l.cost_centre_code} · {l.cost_centre_name}</td>
                 <td className="pr-4">{l.project_code ?? "—"}</td>
                 <td className="pr-4 text-right">{l.trips}</td>
+                <td className="pr-4 text-right">{l.cancelled_trips || "—"}</td>
+                <td className="pr-4 text-right">{money(l.gross, l.currency)}</td>
+                <td className="pr-4 text-right">{Number(l.refunded) ? `−${money(l.refunded, l.currency)}` : "—"}</td>
                 <td className="text-right">{money(l.amount, l.currency)}</td>
               </tr>
             ))}
-            <tr className="border-t font-semibold"><td className="py-1.5 pr-4">Total</td><td /><td /><td className="text-right">{money(data.total, data.currency)}</td></tr>
+            <tr className="border-t font-semibold"><td className="py-1.5 pr-4">Total</td><td /><td /><td /><td /><td /><td className="text-right">{money(data.total, data.currency)}</td></tr>
           </tbody>
         </table>
       )}

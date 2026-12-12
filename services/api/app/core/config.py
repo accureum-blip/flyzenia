@@ -74,6 +74,10 @@ class Settings(BaseSettings):
     clamd_port: int = 3310
     # Exchange rates: the ECB daily reference rates (EUR-based; crosses derived), refreshed by a daily job and
     # on demand from Settings. "off" keeps rates manual. A move larger than fx_feed_max_change_pct is held back.
+    # Corporate approvals stay open this long (but close 3 hours before departure); an approval after the
+    # airline's offer expired re-prices the same flights. Approvers get one reminder after the reminder delay.
+    corporate_approval_hours: int = 24
+    corporate_approval_reminder_hours: int = 4
     fx_feed: Literal["ecb", "off"] = "ecb"
     fx_feed_url: str = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
     fx_feed_max_change_pct: float = 15.0

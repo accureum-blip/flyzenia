@@ -31,6 +31,7 @@ celery_app.conf.update(
         "purge-expired-idempotency-keys": {"task": "maintenance.purge_idempotency_keys", "schedule": 3600.0},
         "expire-unpaid-bookings": {"task": "bookings.expire_unpaid", "schedule": 60.0},
         "expire-corporate-approvals": {"task": "corporate.expire_approvals", "schedule": 60.0},
+        "corporate-approval-reminders": {"task": "corporate.approval_reminders", "schedule": 900.0},
         "recover-stuck-bookings": {"task": "bookings.recover", "schedule": 120.0},
         "sweep-notifications": {"task": "notifications.sweep", "schedule": 120.0},
         "reconcile-ledger": {"task": "finance.reconcile", "schedule": 3600.0},
@@ -42,6 +43,8 @@ celery_app.conf.update(
         # (the second run is a no-op unless the first missed). Weekends simply find nothing new.
         "fx-rates": {"task": "fx.refresh", "schedule": crontab(minute=30, hour="15,17", day_of_week="1-5")},
         # 1st of the month, 02:00 UTC: invoice last month's credit activity.
+        # Daily 08:00 UTC: overdue invoice reminders (1, 7, 14, 30, 60 days).
+        "overdue-reminders": {"task": "finance.overdue_reminders", "schedule": crontab(minute=0, hour=8)},
         "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
         # 1st of the month, 03:00 UTC: white-label subscription bills for last month.
         "monthly-tenant-bills": {"task": "tenants.monthly_bills",
