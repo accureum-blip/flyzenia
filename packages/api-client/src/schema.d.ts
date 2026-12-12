@@ -3510,6 +3510,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform-wide figures for the operations dashboard */
+        get: operations["get_dashboard_v1_admin_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4290,6 +4307,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Attention */
+        Attention: {
+            /** Supplier Failed */
+            supplier_failed: number;
+            /** Payment Failed */
+            payment_failed: number;
+            /** Pending Approval */
+            pending_approval: number;
+            /** Refunds Due */
+            refunds_due: number;
+        };
         /** AuditFacet */
         AuditFacet: {
             /** Resource Type */
@@ -4664,6 +4692,20 @@ export interface components {
              */
             provider_name?: string | null;
         };
+        /** BookingsPanel */
+        BookingsPanel: {
+            today: components["schemas"]["Period"];
+            last_7_days: components["schemas"]["Period"];
+            last_30_days: components["schemas"]["Period"];
+            previous_30_days: components["schemas"]["Period"];
+            /** Daily */
+            daily: components["schemas"]["DayPoint"][];
+            /** By Channel */
+            by_channel: components["schemas"]["ChannelRow"][];
+            attention: components["schemas"]["Attention"];
+            /** Recent */
+            recent: components["schemas"]["RecentBooking"][];
+        };
         /** Branch */
         Branch: {
             /**
@@ -5012,6 +5054,15 @@ export interface components {
             clicks_30d: number;
             /** Bookings 30D */
             bookings_30d: number;
+        };
+        /** ChannelRow */
+        ChannelRow: {
+            /** Channel */
+            channel: string;
+            /** Created */
+            created: number;
+            /** Ticketed */
+            ticketed: number;
         };
         /** ChannelSwitch */
         ChannelSwitch: {
@@ -5635,6 +5686,20 @@ export interface components {
             /** Status */
             status?: ("active" | "closed") | null;
         };
+        /** Dashboard */
+        Dashboard: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            bookings: components["schemas"]["BookingsPanel"] | null;
+            support: components["schemas"]["SupportPanel"] | null;
+            partners: components["schemas"]["PartnersPanel"] | null;
+            /** Providers */
+            providers: components["schemas"]["ProviderHealth"][] | null;
+            finance: components["schemas"]["FinancePanel"] | null;
+        };
         /** DashboardOut */
         DashboardOut: {
             /** Currency */
@@ -5655,6 +5720,18 @@ export interface components {
             recent_bookings: components["schemas"]["PartnerBookingSummary"][];
             /** Scope Label */
             scope_label: string;
+        };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Created */
+            created: number;
+            /** Ticketed */
+            ticketed: number;
         };
         /** DeliveryOut */
         DeliveryOut: {
@@ -6430,6 +6507,17 @@ export interface components {
              */
             feed_token: string;
         };
+        /** FinancePanel */
+        FinancePanel: {
+            /** Open Disputes */
+            open_disputes: number;
+            /** Disputed */
+            disputed: components["schemas"]["Money"][];
+            /** Refunds Pending */
+            refunds_pending: number;
+            /** Refunds Failed */
+            refunds_failed: number;
+        };
         /** FlightSearchRequest */
         FlightSearchRequest: {
             /**
@@ -7124,6 +7212,13 @@ export interface components {
              */
             created_at: string;
         };
+        /** Money */
+        Money: {
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
         /** MyChange */
         MyChange: {
             /**
@@ -7762,6 +7857,15 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** PartnersPanel */
+        PartnersPanel: {
+            /** Active */
+            active: number;
+            /** Awaiting Review */
+            awaiting_review: number;
+            /** Suspended */
+            suspended: number;
+        };
         /** PassengerIn */
         PassengerIn: {
             /**
@@ -7892,6 +7996,17 @@ export interface components {
             /** Amount */
             amount: string;
             summary: components["schemas"]["FundsSummary"];
+        };
+        /** Period */
+        Period: {
+            /** Created */
+            created: number;
+            /** Ticketed */
+            ticketed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Revenue */
+            revenue: components["schemas"]["Money"][];
         };
         /** PermissionGrant */
         PermissionGrant: {
@@ -8354,6 +8469,26 @@ export interface components {
             /** Status */
             status?: ("active" | "archived") | null;
         };
+        /** ProviderHealth */
+        ProviderHealth: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Calls 24H */
+            calls_24h: number;
+            /** Success Rate */
+            success_rate: number | null;
+            /** Avg Latency Ms */
+            avg_latency_ms: number | null;
+            /** Last Error At */
+            last_error_at: string | null;
+        };
         /** ProviderOut */
         ProviderOut: {
             /**
@@ -8672,6 +8807,33 @@ export interface components {
             created_by_name: string | null;
             /** Booking Id */
             booking_id: string | null;
+        };
+        /** RecentBooking */
+        RecentBooking: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Sales Channel */
+            sales_channel: string;
+            /** Currency */
+            currency: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Partner Name */
+            partner_name: string | null;
+            /** Tenant Name */
+            tenant_name: string;
         };
         /** ReconciliationRunOut */
         ReconciliationRunOut: {
@@ -9582,6 +9744,19 @@ export interface components {
             supplier_cost: string;
             /** Refunded */
             refunded: string;
+        };
+        /** SupportPanel */
+        SupportPanel: {
+            /** Open */
+            open: number;
+            /** Overdue */
+            overdue: number;
+            /** Unassigned */
+            unassigned: number;
+            /** Urgent */
+            urgent: number;
+            /** Waiting On Requester */
+            waiting_on_requester: number;
         };
         /** SystemConfig */
         SystemConfig: {
@@ -18086,6 +18261,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_v1_admin_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
                 };
             };
         };

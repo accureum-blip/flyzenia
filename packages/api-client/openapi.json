@@ -13125,6 +13125,27 @@
           }
         }
       }
+    },
+    "/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Platform-wide figures for the operations dashboard",
+        "operationId": "get_dashboard_v1_admin_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15283,6 +15304,34 @@
         ],
         "title": "Assignee"
       },
+      "Attention": {
+        "properties": {
+          "supplier_failed": {
+            "type": "integer",
+            "title": "Supplier Failed"
+          },
+          "payment_failed": {
+            "type": "integer",
+            "title": "Payment Failed"
+          },
+          "pending_approval": {
+            "type": "integer",
+            "title": "Pending Approval"
+          },
+          "refunds_due": {
+            "type": "integer",
+            "title": "Refunds Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_failed",
+          "payment_failed",
+          "pending_approval",
+          "refunds_due"
+        ],
+        "title": "Attention"
+      },
       "AuditFacet": {
         "properties": {
           "resource_type": {
@@ -16372,6 +16421,58 @@
         ],
         "title": "BookingSummary"
       },
+      "BookingsPanel": {
+        "properties": {
+          "today": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "last_7_days": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "last_30_days": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "previous_30_days": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/DayPoint"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "by_channel": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelRow"
+            },
+            "type": "array",
+            "title": "By Channel"
+          },
+          "attention": {
+            "$ref": "#/components/schemas/Attention"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RecentBooking"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "last_7_days",
+          "last_30_days",
+          "previous_30_days",
+          "daily",
+          "by_channel",
+          "attention",
+          "recent"
+        ],
+        "title": "BookingsPanel"
+      },
       "Branch": {
         "properties": {
           "id": {
@@ -17373,6 +17474,29 @@
           "bookings_30d"
         ],
         "title": "ChannelOut"
+      },
+      "ChannelRow": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "ticketed": {
+            "type": "integer",
+            "title": "Ticketed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "created",
+          "ticketed"
+        ],
+        "title": "ChannelRow"
       },
       "ChannelSwitch": {
         "properties": {
@@ -19256,6 +19380,79 @@
         "type": "object",
         "title": "CustomerUpdate"
       },
+      "Dashboard": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "bookings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookingsPanel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "support": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupportPanel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "partners": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnersPanel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProviderHealth"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providers"
+          },
+          "finance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinancePanel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "bookings",
+          "support",
+          "partners",
+          "providers",
+          "finance"
+        ],
+        "title": "Dashboard"
+      },
       "DashboardOut": {
         "properties": {
           "currency": {
@@ -19311,6 +19508,30 @@
           "scope_label"
         ],
         "title": "DashboardOut"
+      },
+      "DayPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "ticketed": {
+            "type": "integer",
+            "title": "Ticketed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "created",
+          "ticketed"
+        ],
+        "title": "DayPoint"
       },
       "DeliveryOut": {
         "properties": {
@@ -21566,6 +21787,37 @@
         ],
         "title": "FeedTokenCreated"
       },
+      "FinancePanel": {
+        "properties": {
+          "open_disputes": {
+            "type": "integer",
+            "title": "Open Disputes"
+          },
+          "disputed": {
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            },
+            "type": "array",
+            "title": "Disputed"
+          },
+          "refunds_pending": {
+            "type": "integer",
+            "title": "Refunds Pending"
+          },
+          "refunds_failed": {
+            "type": "integer",
+            "title": "Refunds Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open_disputes",
+          "disputed",
+          "refunds_pending",
+          "refunds_failed"
+        ],
+        "title": "FinancePanel"
+      },
       "FlightSearchRequest": {
         "properties": {
           "origin": {
@@ -23306,6 +23558,24 @@
           "created_at"
         ],
         "title": "MessageOut"
+      },
+      "Money": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "Money"
       },
       "MyChange": {
         "properties": {
@@ -25252,6 +25522,29 @@
         "title": "PartnerUpdate",
         "description": "Staff edit of partner and profile fields. Omitted fields are unchanged."
       },
+      "PartnersPanel": {
+        "properties": {
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "awaiting_review": {
+            "type": "integer",
+            "title": "Awaiting Review"
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "awaiting_review",
+          "suspended"
+        ],
+        "title": "PartnersPanel"
+      },
       "PassengerIn": {
         "properties": {
           "passenger_type": {
@@ -25656,6 +25949,37 @@
           "summary"
         ],
         "title": "PayoutOut"
+      },
+      "Period": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "ticketed": {
+            "type": "integer",
+            "title": "Ticketed"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "revenue": {
+            "items": {
+              "$ref": "#/components/schemas/Money"
+            },
+            "type": "array",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "ticketed",
+          "cancelled",
+          "revenue"
+        ],
+        "title": "Period"
       },
       "PermissionGrant": {
         "properties": {
@@ -26970,6 +27294,72 @@
         "type": "object",
         "title": "ProfileUpdate"
       },
+      "ProviderHealth": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled"
+          },
+          "calls_24h": {
+            "type": "integer",
+            "title": "Calls 24H"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "last_error_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_enabled",
+          "calls_24h",
+          "success_rate",
+          "avg_latency_ms",
+          "last_error_at"
+        ],
+        "title": "ProviderHealth"
+      },
       "ProviderOut": {
         "properties": {
           "id": {
@@ -27860,6 +28250,68 @@
           "booking_id"
         ],
         "title": "QuoteSummary"
+      },
+      "RecentBooking": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sales_channel": {
+            "type": "string",
+            "title": "Sales Channel"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "sales_channel",
+          "currency",
+          "total_amount",
+          "created_at",
+          "partner_name",
+          "tenant_name"
+        ],
+        "title": "RecentBooking"
       },
       "ReconciliationRunOut": {
         "properties": {
@@ -30170,6 +30622,39 @@
           "refunded"
         ],
         "title": "SupplierRow"
+      },
+      "SupportPanel": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "unassigned": {
+            "type": "integer",
+            "title": "Unassigned"
+          },
+          "urgent": {
+            "type": "integer",
+            "title": "Urgent"
+          },
+          "waiting_on_requester": {
+            "type": "integer",
+            "title": "Waiting On Requester"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "overdue",
+          "unassigned",
+          "urgent",
+          "waiting_on_requester"
+        ],
+        "title": "SupportPanel"
       },
       "SystemConfig": {
         "properties": {

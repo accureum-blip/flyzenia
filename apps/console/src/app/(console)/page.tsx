@@ -1,8 +1,10 @@
 import { visibleNavigation } from "@flyzenia/web-core/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { serverApi } from "@flyzenia/web-core/server";
 import { NavIcon } from "@/components/console-nav";
 import { permissionCodes, requireMe } from "@/lib/session";
+import { OperationsDashboard } from "./dashboard-panels";
 
 export default function DashboardPage() {
   return (
@@ -25,6 +27,8 @@ function DashboardSkeleton() {
 
 async function Overview() {
   const me = await requireMe();
+  const staff = me.actor_type === "platform_staff";
+  const ops = staff ? (await (await serverApi()).GET("/v1/admin/dashboard")).data : undefined;
   const firstName = (me.full_name ?? me.email ?? "there").split(/[\s@]/)[0];
   const groups = visibleNavigation(permissionCodes(me), {
     isPartnerMember: me.partner != null, partnerType: me.partner?.partner_type ?? null,
@@ -59,7 +63,7 @@ async function Overview() {
         <p className="mt-2 max-w-xl text-sm text-indigo-100">
           {me.partner
             ? <>You&apos;re working on behalf of <strong className="text-white">{me.partner.legal_name}</strong> ({me.partner.partner_code}).</>
-            : "Here's a snapshot of your account and the areas you can work in."}
+            : ops ? "Here's how the platform is doing today." : "Here's a snapshot of your account and the areas you can work in."}
         </p>
       </section>
 
@@ -73,7 +77,9 @@ async function Overview() {
         </p>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {ops && <OperationsDashboard d={ops} />}
+
+      {!ops && <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="relative overflow-hidden rounded-xl border bg-white p-5">
             <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${s.tone}`} />
@@ -81,7 +87,7 @@ async function Overview() {
             <div className="mt-2 text-xl font-semibold capitalize text-slate-900">{s.value}</div>
           </div>
         ))}
-      </section>
+      </section>}
 
       {shortcuts.length > 0 && (
         <section>
@@ -103,7 +109,7 @@ async function Overview() {
         </section>
       )}
 
-      <section>
+      {!ops && <section>
         <h2 className="mb-3 text-lg font-semibold">Effective permissions <span className="text-sm font-normal text-slate-400">· hover a badge for its scope</span></h2>
         {me.permissions.length === 0 ? (
           <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">
@@ -121,7 +127,7 @@ async function Overview() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

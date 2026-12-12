@@ -10,6 +10,7 @@ from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.runtime import create_runtime
+from app.modules.admin.dashboard import router as dashboard_router
 from app.modules.admin.router import router as admin_router
 from app.modules.admin.settings import router as settings_admin_router
 from app.modules.admin.users import router as users_admin_router
@@ -91,7 +92,7 @@ def create_app() -> FastAPI:
                    api_admin_router, api_client_router, api_partner_router, distribution_router,
                    marketing_admin_router, marketing_public_router, customers_admin_router,
                    support_router, users_admin_router, settings_admin_router,
-                   account_router):
+                   account_router, dashboard_router):
         app.include_router(router)
     api_docs.install(app)
     return app
