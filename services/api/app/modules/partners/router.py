@@ -46,6 +46,8 @@ from app.modules.partners.schemas import (
     TeamUpdate,
     TransitionRequest,
 )
+from app.modules.resellers import service as reseller_service
+from app.modules.resellers.schemas import ResellerTermsIn, ResellerTermsOut
 
 MemberAction = Literal["deactivate", "reactivate"]
 IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=255)]
@@ -138,6 +140,20 @@ async def add_relationship(partner_id: UUID, body: RelationshipCreate, principal
                      summary="Detach a downstream partner")
 async def remove_relationship(partner_id: UUID, relationship_id: UUID, principal: CurrentPrincipal, uow: Uow) -> None:
     await service.remove_relationship(uow, partner_id, relationship_id)
+
+
+@admin_router.get("/{partner_id}/relationships/{relationship_id}/terms", response_model=list[ResellerTermsOut],
+                  summary="Reseller terms history for a relationship, newest first")
+async def relationship_terms(partner_id: UUID, relationship_id: UUID, principal: CurrentPrincipal,
+                             uow: Uow) -> list[ResellerTermsOut]:
+    return await reseller_service.staff_terms_history(uow, partner_id, relationship_id)
+
+
+@admin_router.put("/{partner_id}/relationships/{relationship_id}/terms", response_model=list[ResellerTermsOut],
+                  summary="Set reseller terms on the parent partner's behalf (closes the current terms)")
+async def set_relationship_terms(partner_id: UUID, relationship_id: UUID, body: ResellerTermsIn,
+                                 principal: CurrentPrincipal, uow: Uow) -> list[ResellerTermsOut]:
+    return await reseller_service.staff_set_terms(uow, partner_id, relationship_id, body)
 
 
 @admin_router.post("/{partner_id}/invitations", status_code=201, response_model=Invitation,

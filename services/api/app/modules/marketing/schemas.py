@@ -29,6 +29,7 @@ class ChannelUpdate(BaseModel):
     feed_requests_per_minute: int | None = Field(None, ge=1, le=100000)
     max_offers: int | None = Field(None, ge=1, le=100)
     notes: str | None = Field(None, max_length=500)
+    brand_self_serve: bool | None = Field(None, description="Brands may switch this channel on for themselves")
 
 
 class ChannelSwitch(BaseModel):
@@ -105,6 +106,7 @@ class ChannelOut(BaseModel):
     cpa_percent: Decimal
     attribution_days: int
     notes: str | None
+    brand_self_serve: bool = False
     created_at: datetime
     updated_at: datetime
     clicks_30d: int
@@ -188,6 +190,7 @@ class ReportRow(BaseModel):
     converted_amount: Decimal
     cost: Decimal
     conversion_rate: float | None = Field(description="Bookings per click")
+    unconverted: int = Field(0, description="Events in other currencies with no exchange rate, left out of amounts")
 
 
 class EventOut(BaseModel):
@@ -203,3 +206,23 @@ class EventOut(BaseModel):
     landing_path: str | None
     occurred_at: datetime
 
+
+
+# ------------------------------------------------------------------ brands --
+class BrandChannelOut(BaseModel):
+    channel_id: UUID
+    code: str
+    name: str
+    kind: str
+    cpa_percent: Decimal
+    active: bool = Field(description="The channel advertises this brand now")
+    staff_setting: Literal["on", "off"] | None = Field(description="Set for this brand by the platform")
+    self_serve: bool
+    brand_choice: bool | None = Field(description="The brand's own choice: on, off, or none")
+    can_switch_on: bool
+    clicks_30d: int
+    bookings_30d: int
+
+
+class BrandChannelChoice(BaseModel):
+    opted_in: bool | None = Field(description="true: on, false: off, null: back to the platform's setting")

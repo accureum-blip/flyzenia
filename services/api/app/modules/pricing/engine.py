@@ -62,6 +62,20 @@ class ResellerTerm:
     fixed_amount: Decimal
     currency: str
     per_passenger: bool
+    # Route/carrier-specific rates: ({"carrier"?, "origin"?, "destination"?, "markup_percent", "markup_fixed"}, ...)
+    overrides: tuple[dict[str, Any], ...] = ()
+
+    def for_trip(self, origin: str, destination: str, carrier: str) -> tuple[Decimal, Decimal, dict[str, Any] | None]:
+        """(percent, fixed, override used): the most specific matching override, else the base terms."""
+        trip = {"origin": origin, "destination": destination, "carrier": carrier}
+        best, best_score = None, 0
+        for o in self.overrides:
+            keys = [k for k in ("carrier", "origin", "destination") if o.get(k)]
+            if keys and all(str(o[k]).upper() == trip[k].upper() for k in keys) and len(keys) > best_score:
+                best, best_score = o, len(keys)
+        if best is None:
+            return self.percent, self.fixed_amount, None
+        return Decimal(str(best.get("markup_percent", 0))), Decimal(str(best.get("markup_fixed", 0))), best
 
 
 @dataclass(frozen=True)
@@ -202,16 +216,17 @@ def price(inp: PricingInput, rules: list[PricingRule], fx: FxTable) -> PriceBrea
     for term in inp.resellers:
         rate, _ = fx_rate(fx, term.currency, inp.selling_currency)
         multiplier = inp.passengers if term.per_passenger else 1
-        amount = round_money(net * term.percent / Decimal(100) + term.fixed_amount * rate * multiplier,
-                             inp.selling_currency)
+        percent, fixed, override = term.for_trip(inp.origin, inp.destination, inp.carrier)
+        amount = round_money(net * percent / Decimal(100) + fixed * rate * multiplier, inp.selling_currency)
         if amount <= ZERO:
             continue
         net += amount
         reseller_total += amount
         reseller_lines.append({"partner_id": str(term.partner_id), "relationship_id": str(term.relationship_id),
-                               "terms_id": str(term.terms_id), "percent": str(term.percent),
-                               "fixed_amount": str(term.fixed_amount), "currency": term.currency,
-                               "per_passenger": term.per_passenger, "amount": str(amount)})
+                               "terms_id": str(term.terms_id), "percent": str(percent),
+                               "fixed_amount": str(fixed), "currency": term.currency,
+                               "per_passenger": term.per_passenger, "amount": str(amount),
+                               **({"override": override} if override else {})})
     agency, agency_rule = _component(select_rule(rules, "agency_markup", inp), net, inp, fx)
     agency = max(agency, ZERO)
     commission, commission_rule = _component(select_rule(rules, "commission", inp), fare, inp, fx)

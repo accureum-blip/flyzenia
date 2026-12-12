@@ -135,3 +135,12 @@ def test_openapi_documents_are_split():
     assert "securitySchemes" in public["components"]
     assert list(console["paths"]) == ["/v1/me"] and set(console["components"]["schemas"]) == {"Me"}
     assert "securitySchemes" not in console["components"]
+
+
+def test_sliding_window_weights_the_previous_minute():
+    from app.modules.apidist.auth import sliding_count
+
+    assert sliding_count(60, 0, 0) == 60          # at the start of a minute the whole previous minute counts
+    assert sliding_count(60, 10, 30) == 40        # half way: half of it
+    assert sliding_count(60, 10, 60) == 10        # at the end: none of it
+    assert sliding_count(0, 5, 12.5) == 5

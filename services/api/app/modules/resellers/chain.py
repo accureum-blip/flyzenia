@@ -21,7 +21,7 @@ CHAIN_SQL = """
     select up.parent_id, up.relationship_id, up.relationship_type, up.depth, p.partner_code,
            p.status::text as parent_status,
            coalesce(p.trading_name, p.legal_name) as parent_name,
-           t.id as terms_id, t.markup_percent, t.markup_fixed, t.currency, t.per_passenger
+           t.id as terms_id, t.markup_percent, t.markup_fixed, t.currency, t.per_passenger, t.overrides
     from up
     join public.b2b_partners p on p.id = up.parent_id
     left join public.b2b_reseller_terms t on t.relationship_id = up.relationship_id and t.effective_to is null
@@ -47,6 +47,6 @@ async def load_chain(uow: UnitOfWork, partner_id: UUID) -> tuple[tuple[ResellerT
     terms = tuple(
         ResellerTerm(partner_id=r.parent_id, relationship_id=r.relationship_id, terms_id=r.terms_id,
                      percent=r.markup_percent, fixed_amount=r.markup_fixed, currency=r.currency.strip(),
-                     per_passenger=r.per_passenger)
+                     per_passenger=r.per_passenger, overrides=tuple(r.overrides or ()))
         for r in rows if r.terms_id is not None)
     return terms, tuple(r.parent_id for r in rows)

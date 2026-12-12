@@ -58,10 +58,31 @@ def _records(r: Any) -> list[DnsRecord]:
             DnsRecord(type="TXT", name=txt_name(r.domain), value=txt_value(r.verification_token))]
 
 
+CERT_EXPIRING = timedelta(days=14)
+
+
+def certificate_state(r: Any, now: datetime | None = None) -> str:
+    """not_applicable (platform or unverified), waiting (no certificate seen yet), active, expiring or error."""
+    if r.kind == "platform" or r.status != "verified":
+        return "not_applicable"
+    now = now or datetime.now(UTC)
+    if r.cert_expires_at is not None and r.cert_error is None:
+        if r.cert_expires_at <= now:
+            return "error"
+        return "expiring" if r.cert_expires_at - now < CERT_EXPIRING else "active"
+    # The edge issues the certificate on the first visit, so allow an hour after verification.
+    settling = r.cert_checked_at is None or r.cert_checked_at - r.verified_at < timedelta(hours=1)
+    return "waiting" if settling or not r.cert_error else "error"
+
+
 def _out(r: Any) -> DomainOut:
+    state = certificate_state(r)
     return DomainOut(id=r.id, domain=str(r.domain), kind=r.kind, status=r.status, is_primary=r.is_primary,
                      verified_at=r.verified_at, last_checked_at=r.last_checked_at, check_attempts=r.check_attempts,
-                     last_error=r.last_error, created_at=r.created_at, dns_records=_records(r))
+                     last_error=r.last_error, created_at=r.created_at, dns_records=_records(r),
+                     certificate=state, certificate_expires_at=r.cert_expires_at, certificate_issuer=r.cert_issuer,
+                     certificate_checked_at=r.cert_checked_at,
+                     certificate_error=r.cert_error if state in ("error", "waiting") else None)
 
 
 async def list_domains(uow: UnitOfWork, tenant_id: UUID) -> list[DomainOut]:
@@ -167,6 +188,66 @@ async def verify_pending() -> str:
     return f"{verified}/{len(rows)} verified"
 
 
+# ------------------------------------------------------------- certificates --
+async def fetch_certificate(domain: str) -> tuple[datetime | None, str | None, str | None]:
+    """(expires_at, issuer, error) of the certificate served for `domain` on port 443.
+    Mock mode answers for .localhost / .test names with a 90-day certificate."""
+    if get_settings().domain_verification == "mock":
+        if domain.endswith(MOCK_SUFFIXES):
+            return datetime.now(UTC) + timedelta(days=90), "Mock CA", None
+        return None, None, "No certificate (mock mode only serves .localhost and .test)"
+    import asyncio
+    import ssl
+
+    ctx = ssl.create_default_context()
+    try:
+        _, writer = await asyncio.wait_for(
+            asyncio.open_connection(domain, 443, ssl=ctx, server_hostname=domain), timeout=10)
+    except ssl.SSLCertVerificationError as exc:
+        return None, None, f"Certificate not valid: {exc.verify_message}"[:300]
+    except (OSError, TimeoutError) as exc:
+        return None, None, f"Could not connect over HTTPS: {type(exc).__name__}"[:300]
+    try:
+        cert = writer.get_extra_info("peercert") or {}
+    finally:
+        writer.close()
+    expires = datetime.fromtimestamp(ssl.cert_time_to_seconds(cert["notAfter"]), UTC) if "notAfter" in cert else None
+    issuer = next((v for rdn in cert.get("issuer", ()) for k, v in rdn if k in ("organizationName", "commonName")),
+                  None)
+    return expires, issuer, None if expires else "The server sent no certificate"
+
+
+async def _check_cert(uow: UnitOfWork, row: Any) -> None:
+    expires, issuer, error = await fetch_certificate(str(row.domain))
+    await uow.execute(
+        """update public.tenant_domains set cert_checked_at = now(), cert_expires_at = :x, cert_issuer = :i,
+                  cert_error = :e where id = :id""",
+        {"id": row.id, "x": expires, "i": issuer[:200] if issuer else None, "e": error})
+
+
+async def check_certificate_now(uow: UnitOfWork, tenant_id: UUID, domain_id: UUID) -> DomainOut:
+    async with uow.system():
+        row = await _domain(uow, tenant_id, domain_id, lock=True)
+        if row.kind != "custom" or row.status != "verified":
+            raise Conflict("Only verified custom domains have a certificate to check", extra={"code": "not_verified"})
+        await _check_cert(uow, row)
+        return _out(await _domain(uow, tenant_id, domain_id))
+
+
+@job("tenants.check_certificates")
+async def check_certificates() -> str:
+    """Daily (and hourly for new domains): record each verified custom domain's certificate expiry."""
+    async with runtime().db.unit_of_work(None) as uow:
+        rows = (await uow.execute(
+            """select * from public.tenant_domains where status = 'verified' and kind = 'custom'
+                 and (cert_checked_at is null or cert_checked_at < now() - interval '20 hours'
+                      or (cert_expires_at is null and cert_checked_at < now() - interval '1 hour'))
+               order by cert_checked_at nulls first limit 200 for update skip locked""")).all()
+        for row in rows:
+            await _check_cert(uow, row)
+    return f"{len(rows)} checked"
+
+
 # ------------------------------------------------------------------ changes --
 async def add_domain(uow: UnitOfWork, tenant_id: UUID, domain: str, *, max_custom: int | None) -> DomainOut:
     assert uow.principal is not None
@@ -225,6 +306,8 @@ async def tls_allowed(uow: UnitOfWork, domain: str) -> bool:
         return False
     async with uow.system():
         return (await uow.execute(
-            """select 1 from public.tenant_domains d join public.tenants t on t.id = d.tenant_id
-               where d.domain = :d and d.status = 'verified' and t.status = 'active'""", {"d": d})).first() is not None
+            """update public.tenant_domains d set tls_requested_at = coalesce(d.tls_requested_at, now())
+               from public.tenants t where t.id = d.tenant_id
+                 and d.domain = :d and d.status = 'verified' and t.status = 'active'
+               returning 1""", {"d": d})).first() is not None
 

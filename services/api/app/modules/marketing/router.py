@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from app.core.auth import CurrentPrincipal
 from app.core.csvout import Format, csv_response
@@ -13,8 +13,10 @@ from app.core.db import Uow
 from app.core.errors import Forbidden, Unprocessable
 from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission
-from app.modules.marketing import attribution, channels, feed, reports
+from app.modules.marketing import attribution, brand, channels, feed, reports
 from app.modules.marketing.schemas import (
+    BrandChannelChoice,
+    BrandChannelOut,
     BrandOut,
     CampaignIn,
     CampaignUpdate,
@@ -34,9 +36,11 @@ from app.modules.marketing.schemas import (
     ScopeIn,
 )
 from app.modules.search.schemas import FlightSearchRequest
+from app.modules.whitelabel.brands import require_brand
 
 admin_router = APIRouter(prefix="/v1/admin/marketing", tags=["marketing"])
 public_router = APIRouter(tags=["marketing"])
+brand_router = APIRouter(prefix="/v1/tenants/{tenant_id}/marketing", tags=["brand"])
 IdempotencyKey = Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=255)]
 
 
@@ -178,13 +182,47 @@ async def list_events(principal: CurrentPrincipal, uow: Uow, channel_id: UUID | 
 
 # ==================================================================== public ==
 @public_router.get("/meta/v1/flights", response_model=FeedResponse,
-                   summary="Metasearch feed: priced offers with deeplinks (X-Feed-Token)")
+                   responses={200: {"content": {"application/xml": {}}}},
+                   summary="Metasearch feed: priced offers with deeplinks (X-Feed-Token); JSON or XML")
 async def meta_flights(uow: Uow, search: Annotated[FlightSearchRequest, Query()],
                        x_feed_token: Annotated[str | None, Header()] = None,
                        site: Annotated[str | None, Query(max_length=253, description="Storefront domain")] = None,
                        currency: Annotated[str | None, Query(pattern=r"^[A-Z]{3}$")] = None,
-                       campaign: Annotated[str | None, Query(max_length=40)] = None) -> FeedResponse:
-    return await feed.flights(uow, x_feed_token, search, site=site, currency=currency, campaign=campaign)
+                       campaign: Annotated[str | None, Query(max_length=40)] = None,
+                       format: Annotated[Literal["json", "xml"], Query()] = "json"):
+    result = await feed.flights(uow, x_feed_token, search, site=site, currency=currency, campaign=campaign)
+    if format == "xml":
+        return Response(feed.to_xml(result), media_type="application/xml")
+    return result
+
+
+# ==================================================================== brand ==
+@brand_router.get("/channels", response_model=list[BrandChannelOut],
+                  summary="Marketing channels that can advertise this storefront")
+async def brand_channels(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[BrandChannelOut]:
+    await require_brand(uow, tenant_id, staff_permission=channels.PERMISSION)
+    return await brand.list_channels(uow, tenant_id)
+
+
+@brand_router.put("/channels/{channel_id}", response_model=BrandChannelOut,
+                  summary="Switch a channel on or off for this storefront (null: back to the platform setting)")
+async def brand_channel_choice(tenant_id: UUID, channel_id: UUID, body: BrandChannelChoice,
+                               principal: CurrentPrincipal, uow: Uow) -> BrandChannelOut:
+    await require_brand(uow, tenant_id, staff_permission=channels.PERMISSION)
+    return await brand.set_choice(uow, tenant_id, channel_id, body.opted_in)
+
+
+@brand_router.get("/report", response_model=list[ReportRow],
+                  summary="This storefront's clicks, bookings, conversions and cost by channel, campaign or day")
+async def brand_report(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
+                       group_by: Literal["channel", "campaign", "day"] = "channel",
+                       currency: str | None = Query(None, pattern=r"^[A-Z]{3}$"),
+                       date_from: date | None = Query(None, alias="from"),
+                       date_to: date | None = Query(None, alias="to"), format: Format = "json"):
+    t = await require_brand(uow, tenant_id, "reports.read", staff_permission="reports.read")
+    rows = await reports.report(uow, group_by, *_period(date_from, date_to),
+                                currency=currency or str(t.default_currency).strip(), tenant_id=tenant_id)
+    return csv_response(rows, f"marketing-by-{group_by}.csv", ReportRow) if format == "csv" else rows
 
 
 @public_router.post("/v1/marketing/clicks", response_model=ClickOut,

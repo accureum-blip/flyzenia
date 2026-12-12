@@ -3,10 +3,14 @@
 Counters live in Redis (one hash per client and UTC day) so metering never adds a database write to each request.
 The `apidist.flush_usage` job copies them into `api_usage_daily` every few minutes; reads and billing flush first.
 Copies are absolute and never decrease a stored count, so flushing twice (or after Redis lost data) is safe.
+When a day's counter is created (the first request of the day, or the first after Redis lost data) it is seeded
+from what was already flushed, so at most the requests since the last flush (about a minute) can be lost.
 """
 
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
+
+from sqlalchemy import text
 
 from app.core.db import UnitOfWork
 from app.core.jobs import job
@@ -18,6 +22,7 @@ log = get_logger(__name__)
 FIELDS = ("requests", "searches", "bookings", "rejected")
 DIRTY = "apiusage:dirty"
 KEEP_SECONDS = 40 * 86400
+SEEDED = "_seeded"
 
 
 def _key(client_id: UUID | str, day: date) -> str:
@@ -36,10 +41,32 @@ async def count(client_id: UUID, field: str, n: int = 1) -> int:
     key = _key(client_id, day)
     async with redis.pipeline(transaction=True) as pipe:
         pipe.hincrby(key, field, n)
+        pipe.hsetnx(key, SEEDED, 1)
         pipe.expire(key, KEEP_SECONDS)
         pipe.sadd(DIRTY, f"{client_id}:{day.isoformat()}")
-        value, _, _ = await pipe.execute()
+        value, first, _, _ = await pipe.execute()
+    if first:
+        value = int(value) + await _seed(client_id, day, key, field)
     return int(value)
+
+
+async def _seed(client_id: UUID, day: date, key: str, field: str) -> int:
+    """Add the already-flushed counts to a freshly created counter. Returns what was added to `field`."""
+    async with runtime().db.engine.connect() as conn:
+        row = (await conn.execute(text(
+            "select requests, searches, bookings, rejected from public.api_usage_daily "
+            "where api_client_id = :c and day = :d"), {"c": client_id, "d": day})).first()
+    if row is None:
+        return 0
+    stored = dict(row._mapping)
+    if any(stored.values()):
+        async with runtime().redis.pipeline(transaction=True) as pipe:
+            for f in FIELDS:
+                if stored[f]:
+                    pipe.hincrby(key, f, int(stored[f]))
+            await pipe.execute()
+        log.warning("api_usage_reseeded", client_id=str(client_id), day=day.isoformat())
+    return int(stored[field] or 0)
 
 
 async def today(client_id: UUID) -> UsageDay:

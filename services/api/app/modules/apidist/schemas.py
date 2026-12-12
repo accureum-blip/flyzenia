@@ -116,6 +116,8 @@ class ClientStatusChange(BaseModel):
 
 class ApiKeyIn(BaseModel):
     name: str = Field(min_length=2, max_length=60)
+    environment: Literal["live", "test"] = Field(
+        "live", description="test: a sandbox key (mock supplier, simulated bookings, nothing charged or billed)")
     scopes: list[Scope] = Field(min_length=1)
     expires_on: date | None = Field(None, description="Last day the key works (UTC)")
 
@@ -124,6 +126,7 @@ class ApiKeyOut(BaseModel):
     id: UUID
     name: str
     prefix: str
+    environment: Literal["live", "test"] = "live"
     scopes: list[str]
     expires_at: datetime | None
     last_used_at: datetime | None
@@ -191,6 +194,9 @@ class WebhookOut(BaseModel):
     created_at: datetime
     pending: int
     failed: int
+    consecutive_failures: int = Field(0, description="Deliveries in a row that failed for good")
+    disabled_reason: str | None = None
+    disabled_at: datetime | None = None
 
 
 class WebhookCreated(WebhookOut):
@@ -260,6 +266,7 @@ class ApiMe(BaseModel):
     requests_per_minute: int
     searches_per_day: int | None
     usage_today: UsageDay
+    sandbox: bool = Field(False, description="A test key: mock supplier, simulated bookings, nothing billed")
 
 
 class ApiBookingCreate(BaseModel):
@@ -329,3 +336,37 @@ class ApiBookingSummary(CurrencyAmounts, BaseModel):
     currency: str
     total_amount: Decimal
     created_at: datetime
+
+
+# ----------------------------------------------------------------- requests --
+class AccessRequestIn(BaseModel):
+    kind: Literal["new_client", "plan_change"]
+    plan_code: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,39}$")
+    api_client_id: UUID | None = Field(None, description="plan_change: the client to move")
+    client_name: str | None = Field(None, min_length=2, max_length=80, description="new_client: its name")
+    contact_email: EmailStr | None = Field(None, description="new_client: technical contact")
+    note: str | None = Field(None, max_length=1000)
+
+
+class AccessRequestOut(BaseModel):
+    id: UUID
+    partner_id: UUID
+    partner_name: str
+    kind: Literal["new_client", "plan_change"]
+    api_client_id: UUID | None
+    current_client_name: str | None
+    current_plan_code: str | None
+    plan_code: str
+    client_name: str | None
+    contact_email: str | None
+    note: str | None
+    status: Literal["pending", "approved", "declined", "withdrawn"]
+    decision_note: str | None
+    decided_at: datetime | None
+    requested_by_email: str | None
+    created_at: datetime
+
+
+class AccessDecision(BaseModel):
+    approve: bool
+    note: str | None = Field(None, max_length=500)

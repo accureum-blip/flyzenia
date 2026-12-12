@@ -42,6 +42,19 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                                     "password, then accept or decline the invitation:\n{link}\n\n"
                                     "Nothing changes on your account unless you accept. If you accept, this sign-in "
                                     "becomes your login for {partner}; your past bookings stay in your account."),
+    "scheduled_report": ("Report: {name} ({period})",
+                         "Hello,\n\nYour saved report \"{name}\" for {period}:\n\n{table}\n\n"
+                         "See every column, or download a CSV, in the console: {link}\n\n"
+                         "To stop these emails, change the schedule under Reports → Saved reports."),
+    "chargeback_recovered": ("Chargeback on booking {reference} charged to your wallet",
+                             "Hello,\n\nThe card payment for booking {reference} was charged back by the cardholder's "
+                             "bank (reason {reason_code}) and the dispute was lost. As agreed in your terms, "
+                             "{amount} {currency} has been debited from your wallet. Contact us if you have evidence "
+                             "the bank should see."),
+    "credit_note_issued": ("Credit note {credit_note_number} on invoice {invoice_number}",
+                           "Hello,\n\nWe have issued credit note {credit_note_number} for {amount} {currency} against "
+                           "invoice {invoice_number}.\nReason: {reason}\n\nStill outstanding on the invoice: "
+                           "{outstanding} {currency}. Your statement in the partner portal shows the details."),
     "bank_transfer_credited": ("Your wallet top-up {reference} has arrived",
                                "Hello,\n\nWe received your bank transfer {reference} and credited {received} "
                                "{currency} to your wallet."),
@@ -100,10 +113,25 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                            "Hello {name},\n\nYour white-label subscription bill {bill_number} for {period} is ready "
                            "in the console under Billing.\n\nTotal: {total} {currency}\nDue: {due_date}\n\n"
                            "Thank you."),
+    "tenant_bill_overdue": ("Overdue: subscription bill {bill_number} ({days} days)",
+                            "Hello {name},\n\nSubscription bill {bill_number} for {total} {currency} is {days} days "
+                            "overdue. Please pay it now. If it is still unpaid, your storefront will be suspended on "
+                            "{suspend_on}.\n\nIf you have already paid, please ignore this message."),
     "api_bill_issued": ("API bill {bill_number}: {total} {currency} due {due_date}",
                         "Hello,\n\nThe API usage bill {bill_number} for {client} ({period}) is ready in the "
                         "console under API access.\n\nRequests: {requests}\nTotal: {total} {currency}\n"
                         "Due: {due_date}\n\nThank you."),
+    "api_bill_overdue": ("Overdue: API bill {bill_number} ({days} days)",
+                         "Hello,\n\nAPI bill {bill_number} for {client} ({total} {currency}) is {days} days overdue. "
+                         "Please pay it now. If it is still unpaid, the client's API keys will stop working on "
+                         "{suspend_on}.\n\nIf you have already paid, please ignore this message."),
+    "webhook_disabled": ("Webhook endpoint disabled for {client}",
+                         "Hello,\n\nWe stopped sending webhooks to {url} for {client} because {failures} deliveries "
+                         "in a row failed. Fix the endpoint, then turn it back on in the console under API access; "
+                         "failed deliveries can be sent again from there.\n\nThank you."),
+    "api_access_decided": ("Your API access request was {decision}",
+                           "Hello,\n\nYour request for {what} was {decision}.\n\n{note}\n\n"
+                           "You can see your API clients in the console under API access."),
     "api_key_created": ("New API key for {client}",
                         "Hello,\n\nA new API key \"{key_name}\" ({prefix}…) was created for {client} by {by}.\n"
                         "Scopes: {scopes}\n\nIf you did not expect this, revoke the key in the console under "

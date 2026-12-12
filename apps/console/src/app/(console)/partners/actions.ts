@@ -5,6 +5,7 @@ import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { address, type FormState, invitationBody, problem, required, text } from "@/lib/forms";
+import { parseOverrides } from "@/lib/terms";
 
 const pid = (form: FormData) => String(form.get("partner_id"));
 
@@ -147,4 +148,23 @@ export async function removeRelationship(_: FormState, form: FormData): Promise<
   });
   refresh();
   return error ? problem(error) : {};
+}
+
+/** Staff set reseller terms on the parent partner's behalf (audited; closes the current terms). */
+export async function staffSetTerms(_: FormState, form: FormData): Promise<FormState> {
+  const { overrides, error: bad } = parseOverrides(String(form.get("overrides") ?? ""));
+  if (bad) return { error: bad };
+  const api = await serverApi();
+  const { error } = await api.PUT("/v1/admin/partners/{partner_id}/relationships/{relationship_id}/terms", {
+    params: { path: { partner_id: pid(form), relationship_id: String(form.get("relationship_id")) } },
+    body: {
+      markup_percent: text(form, "markup_percent") ?? "0",
+      markup_fixed: text(form, "markup_fixed") ?? "0",
+      per_passenger: form.get("per_passenger") !== "booking",
+      note: text(form, "note") ?? null,
+      overrides,
+    },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Terms saved; they apply to new searches." };
 }

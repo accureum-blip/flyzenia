@@ -1,7 +1,8 @@
 """API-key authentication for the distribution API (blueprint §4.6, §6.3, §14).
 
-* Keys look like `fz_live_<8 chars>_<secret>`. Only a SHA-256 hash is stored; the 16-character prefix identifies
-  the key in the console and in logs. API keys never grant console access: they are not Supabase users.
+* Keys look like `fz_live_<8 chars>_<secret>` (or `fz_test_…` for the sandbox). Only a SHA-256 hash is stored;
+  the 16-character prefix identifies the key in the console and in logs. API keys never grant console access:
+  they are not Supabase users.
 * Every request is checked against the key (not revoked or expired), its client (active, address allowed), the
   client's partner (active) and the key's scopes, then rate limited per client and metered (app.modules.apidist.usage).
 """
@@ -28,7 +29,7 @@ from app.core.runtime import runtime
 from app.modules.apidist import usage
 
 KEY_HEADER = "X-API-Key"
-KEY_RE = re.compile(r"^(fz_live_[a-z0-9]{8})_[A-Za-z0-9_-]{32,64}$")
+KEY_RE = re.compile(r"^(fz_(live|test)_[a-z0-9]{8})_[A-Za-z0-9_-]{32,64}$")
 RESPONSE_HEADERS = "response_headers"   # request.state key, added to the response by RequestContextMiddleware
 
 api_key_header = APIKeyHeader(name=KEY_HEADER, auto_error=False, scheme_name="ApiKey",
@@ -39,9 +40,10 @@ def hash_key(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
 
 
-def generate_key() -> tuple[str, str, str]:
-    """A new key: (full key, prefix, hash). The full key is shown once."""
-    prefix = "fz_live_" + "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(8))
+def generate_key(environment: str = "live") -> tuple[str, str, str]:
+    """A new key: (full key, prefix, hash). The full key is shown once. Test keys start fz_test_."""
+    assert environment in ("live", "test")
+    prefix = f"fz_{environment}_" + "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(8))
     key = f"{prefix}_{secrets.token_urlsafe(32)}"
     return key, prefix, hash_key(key)
 
@@ -61,10 +63,11 @@ class ApiCaller:
     plan_code: str | None
     requests_per_minute: int
     searches_per_day: int | None
+    sandbox: bool = False
 
 
 _CALLER_SQL = """
-    select k.id as key_id, k.prefix, k.key_hash, k.scopes, k.expires_at, k.revoked_at,
+    select k.id as key_id, k.prefix, k.key_hash, k.scopes, k.expires_at, k.revoked_at, k.environment,
            c.id as client_id, c.name as client_name, c.status as client_status, c.allowed_ips, c.tenant_id,
            c.customer_id, c.partner_id, p.status::text as partner_status,
            coalesce(p.trading_name, p.legal_name) as partner_name, p.currency,
@@ -121,36 +124,56 @@ async def authenticate(uow: UnitOfWork, request: Request, key: str | None) -> Ap
         key_id=row.key_id, key_prefix=row.prefix, scopes=frozenset(row.scopes), client_id=row.client_id,
         client_name=row.client_name, tenant_id=row.tenant_id, customer_id=row.customer_id, partner_id=row.partner_id,
         partner_name=row.partner_name, currency=row.currency.strip(), plan_code=row.plan_code,
-        requests_per_minute=row.requests_per_minute, searches_per_day=row.searches_per_day)
+        requests_per_minute=row.requests_per_minute, searches_per_day=row.searches_per_day,
+        sandbox=row.environment == "test")
     uow.api_client_id = caller.client_id
     await _rate_limit(request, caller)
-    await usage.count(caller.client_id, "requests")
+    if not caller.sandbox:   # sandbox traffic is not metered or billed
+        await usage.count(caller.client_id, "requests")
     await _touch(uow, caller, ip)
     return caller
 
 
+def sliding_count(previous: int, current: int, elapsed: float) -> float:
+    """Requests in the last 60 seconds, estimated from two fixed windows: the previous minute's count weighted by
+    how much of it still overlaps the sliding window, plus the current minute's count."""
+    return previous * max(0.0, 1 - elapsed / 60) + current
+
+
 async def _rate_limit(request: Request, caller: ApiCaller) -> None:
-    """Fixed one-minute window per client, shared by all its keys."""
+    """Sliding one-minute window per client, shared by all its keys. Rejected requests do not use up the
+    allowance, so a client that backs off is let in again as soon as the window slides."""
     redis = runtime().redis
-    window = int(time.time() // 60)
-    rkey = f"apirl:{caller.client_id}:{window}"
+    now = time.time()
+    window = int(now // 60)
+    rkey, prev_key = f"apirl:{caller.client_id}:{window}", f"apirl:{caller.client_id}:{window - 1}"
+    limit = caller.requests_per_minute
+    raw_previous, raw_current = await redis.mget(prev_key, rkey)
+    previous, current = int(raw_previous or 0), int(raw_current or 0)
+    estimate = sliding_count(previous, current + 1, now - window * 60)
+    if estimate > limit:
+        # Seconds until enough of the previous minute has slid out (or the next minute starts).
+        wait = 60 - (now - window * 60) if previous == 0 else \
+            max(0.0, (1 - (limit - current - 1) / previous) * 60 - (now - window * 60))
+        retry = min(60, max(1, int(wait) + 1))
+        await usage.count(caller.client_id, "rejected")
+        _set_headers(request, {"X-RateLimit-Limit": str(limit), "X-RateLimit-Remaining": "0",
+                               "X-RateLimit-Reset": str(int(now) + retry), "Retry-After": str(retry)})
+        raise TooManyRequests(f"Rate limit of {limit} requests per minute exceeded",
+                              extra={"limit": limit, "reset": int(now) + retry})
     async with redis.pipeline(transaction=True) as pipe:
         pipe.incr(rkey)
-        pipe.expire(rkey, 120)
-        count, _ = await pipe.execute()
-    reset = (window + 1) * 60
-    limit = caller.requests_per_minute
-    _set_headers(request, {"X-RateLimit-Limit": str(limit), "X-RateLimit-Remaining": str(max(0, limit - count)),
-                           "X-RateLimit-Reset": str(reset)})
-    if count > limit:
-        await usage.count(caller.client_id, "rejected")
-        _set_headers(request, {"Retry-After": str(max(1, reset - int(time.time())))})
-        raise TooManyRequests(f"Rate limit of {limit} requests per minute exceeded",
-                              extra={"limit": limit, "reset": reset})
+        pipe.expire(rkey, 180)
+        await pipe.execute()
+    _set_headers(request, {"X-RateLimit-Limit": str(limit),
+                           "X-RateLimit-Remaining": str(max(0, int(limit - estimate))),
+                           "X-RateLimit-Reset": str((window + 1) * 60)})
 
 
 async def check_search_quota(request: Request, caller: ApiCaller) -> None:
-    """Daily search cap (look-to-book protection); counts the search."""
+    """Daily search cap (look-to-book protection); counts the search. Sandbox searches are not counted."""
+    if caller.sandbox:
+        return
     searches = await usage.count(caller.client_id, "searches")
     if caller.searches_per_day is not None and searches > caller.searches_per_day:
         await usage.count(caller.client_id, "rejected")

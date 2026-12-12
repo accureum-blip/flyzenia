@@ -44,7 +44,8 @@ async def me(caller: Any) -> ApiMe:
     return ApiMe(client_id=caller.client_id, client_name=caller.client_name, partner_name=caller.partner_name,
                  currency=caller.currency, key_prefix=caller.key_prefix, scopes=sorted(caller.scopes),
                  plan_code=caller.plan_code, requests_per_minute=caller.requests_per_minute,
-                 searches_per_day=caller.searches_per_day, usage_today=await usage.today(caller.client_id))
+                 searches_per_day=caller.searches_per_day, usage_today=await usage.today(caller.client_id),
+                 sandbox=caller.sandbox)
 
 
 @router.post("/flights/search", response_model=FlightSearchResponse, tags=["flights"],

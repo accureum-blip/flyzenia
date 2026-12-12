@@ -3,12 +3,28 @@ from decimal import Decimal
 from typing import ClassVar, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from app.core.money import CurrencyAmounts
 from app.modules.partners.schemas import Address
 
-DownstreamType = Literal["sub_agent", "sub_reseller"]
+DownstreamType = Literal["sub_agent", "sub_reseller", "corporate_client"]
+
+
+class TermsOverride(BaseModel):
+    """A different rate for one carrier and/or route. The most specific match wins (carrier + origin +
+    destination beats carrier only); trips matching no override use the base rate."""
+    carrier: str | None = Field(None, pattern=r"^[A-Z0-9]{2}$", description="IATA airline code, e.g. BA")
+    origin: str | None = Field(None, pattern=r"^[A-Z]{3}$")
+    destination: str | None = Field(None, pattern=r"^[A-Z]{3}$")
+    markup_percent: Decimal = Field(Decimal(0), ge=0, le=50, decimal_places=4)
+    markup_fixed: Decimal = Field(Decimal(0), ge=0, le=10000, decimal_places=2)
+
+    @model_validator(mode="after")
+    def _scoped(self) -> "TermsOverride":
+        if not (self.carrier or self.origin or self.destination):
+            raise ValueError("An override needs a carrier, an origin or a destination")
+        return self
 
 
 class ResellerTermsIn(BaseModel):
@@ -18,6 +34,15 @@ class ResellerTermsIn(BaseModel):
                                   description="Fixed amount in your currency, per passenger or per booking")
     per_passenger: bool = True
     note: str | None = Field(None, max_length=500)
+    overrides: list[TermsOverride] = Field(default_factory=list, max_length=50,
+                                           description="Carrier- or route-specific rates")
+
+    @model_validator(mode="after")
+    def _distinct(self) -> "ResellerTermsIn":
+        keys = [(o.carrier, o.origin, o.destination) for o in self.overrides]
+        if len(set(keys)) != len(keys):
+            raise ValueError("Each carrier/route combination can have only one override")
+        return self
 
 
 class ResellerTermsOut(BaseModel):
@@ -25,6 +50,7 @@ class ResellerTermsOut(BaseModel):
     markup_percent: Decimal
     markup_fixed: Decimal
     per_passenger: bool
+    overrides: list[TermsOverride] = Field(default_factory=list)
     currency: str
     note: str | None
     effective_from: datetime

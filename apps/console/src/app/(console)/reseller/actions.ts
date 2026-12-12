@@ -4,21 +4,28 @@ import type { Schemas } from "@flyzenia/web-core/server";
 import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { type FormState, problem, required, text } from "@/lib/forms";
+import { parseOverrides } from "@/lib/terms";
 
-function termsFrom(form: FormData): Schemas["ResellerTermsIn"] {
+/** Terms from the shared TermsFields; a badly written override line comes back as the error. */
+function termsFrom(form: FormData): Schemas["ResellerTermsIn"] | string {
+  const { overrides, error } = parseOverrides(String(form.get("overrides") ?? ""));
+  if (error) return error;
   return {
     markup_percent: text(form, "markup_percent") ?? "0",
     markup_fixed: text(form, "markup_fixed") ?? "0",
     per_passenger: form.get("per_passenger") !== "booking",
     note: text(form, "note") ?? null,
+    overrides,
   };
 }
 
 export async function setTerms(_: FormState, form: FormData): Promise<FormState> {
+  const terms = termsFrom(form);
+  if (typeof terms === "string") return { error: terms };
   const api = await serverApi();
   const { error } = await api.PUT("/v1/reseller/downstream/{partner_id}/terms", {
     params: { path: { partner_id: String(form.get("partner_id")) } },
-    body: termsFrom(form),
+    body: terms,
   });
   refresh();
   return error ? problem(error) : { ok: "New terms saved; they apply to new searches." };
@@ -35,10 +42,12 @@ export async function setAccountReference(_: FormState, form: FormData): Promise
 }
 
 export async function referPartner(_: FormState, form: FormData): Promise<FormState> {
+  const terms = termsFrom(form);
+  if (typeof terms === "string") return { error: terms };
   const api = await serverApi();
   const { error } = await api.POST("/v1/reseller/downstream", {
     body: {
-      relationship_type: String(form.get("relationship_type")) as "sub_agent" | "sub_reseller",
+      relationship_type: String(form.get("relationship_type")) as Schemas["DownstreamCreate"]["relationship_type"],
       legal_name: required(form, "legal_name") ?? "",
       trading_name: text(form, "trading_name") ?? null,
       country: (text(form, "country") ?? "").toUpperCase(),
@@ -48,7 +57,7 @@ export async function referPartner(_: FormState, form: FormData): Promise<FormSt
       registration_number: text(form, "registration_number") ?? null,
       account_reference: text(form, "account_reference") ?? null,
       message: text(form, "message") ?? null,
-      terms: termsFrom(form),
+      terms,
     },
   });
   refresh();

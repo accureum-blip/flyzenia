@@ -22,7 +22,8 @@ export default function MarketingReportPage({ searchParams }: PageProps<"/market
         <p className="max-w-3xl text-sm text-slate-600">
           Clicks on deeplinks and campaign links, bookings credited to the last click inside the attribution window,
           conversions (ticketed) with their cost, and cancellations. Amounts are in one currency; bookings in other
-          currencies are counted but not added up.
+          currencies are converted at the latest exchange rate. Conversion costs are accrued to the ledger daily
+          (marketing expense / marketing payable).
         </p>
       </header>
       <Suspense fallback={<Loading />}><Report searchParams={searchParams} /></Suspense>

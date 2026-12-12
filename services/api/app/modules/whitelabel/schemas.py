@@ -115,6 +115,30 @@ class DomainOut(BaseModel):
     last_error: str | None
     created_at: datetime
     dns_records: list[DnsRecord] = Field(description="What the brand must publish (custom domains)")
+    certificate: Literal["not_applicable", "waiting", "active", "expiring", "error"] = Field(
+        "not_applicable", description="HTTPS certificate at the edge (custom domains)")
+    certificate_expires_at: datetime | None = None
+    certificate_issuer: str | None = None
+    certificate_checked_at: datetime | None = None
+    certificate_error: str | None = None
+
+
+# ------------------------------------------------------------ suppliers --
+class BrandSupplierOut(BaseModel):
+    provider_id: UUID
+    code: str
+    name: str
+    product: str
+    enabled: bool = Field(description="Used for this storefront")
+    priority: int = Field(description="Lower is tried first")
+    locked: bool = Field(description="Set by the platform; the brand cannot change it")
+    customised: bool = Field(description="The brand (or platform) has a setting for this storefront")
+
+
+class BrandSupplierIn(BaseModel):
+    enabled: bool = True
+    priority: int | None = Field(None, ge=1, le=1000)
+    reset: bool = Field(False, description="Remove the brand's setting and use the platform default")
 
 
 # ---------------------------------------------------------------- users --

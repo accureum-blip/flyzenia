@@ -137,3 +137,15 @@ def test_dedupe_keeps_cheapest_then_best_ranked() -> None:
     assert itinerary_key(x1) == itinerary_key(x2) != itinerary_key(y)
     assert dedupe([(0, x1, Decimal(120), "x1"), (1, x2, Decimal(110), "x2"), (1, y, Decimal(90), "y")]) == ["x2", "y"]
     assert dedupe([(1, x1, Decimal(120), "x1"), (0, x2, Decimal(120), "x2")]) == ["x2"]
+
+
+
+def test_brand_choice_in_scope_decision():
+    on = [("tenant", str(TENANT), True)]
+    off = [("tenant", str(TENANT), False)]
+    assert scope_decision(on, TENANT, (), brand_choice=False) == "brand_opted_out"
+    assert scope_decision(on, TENANT, (), brand_choice=None) is None
+    assert scope_decision(off, TENANT, (), brand_choice=True, self_serve=True) == "brand_not_enabled"
+    assert scope_decision([], TENANT, (), brand_choice=True, self_serve=False) == "brand_not_enabled"
+    assert scope_decision([], TENANT, (), brand_choice=True, self_serve=True) is None
+    assert scope_decision([], TENANT, (), brand_choice=None, self_serve=True) == "brand_not_enabled"

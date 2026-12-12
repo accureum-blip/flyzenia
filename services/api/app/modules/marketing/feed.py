@@ -13,6 +13,7 @@ import re
 import time
 from typing import Any
 from uuid import UUID
+from xml.etree import ElementTree as ET
 
 from app.core import ratelimit
 from app.core.db import UnitOfWork
@@ -65,7 +66,7 @@ async def flights(uow: UnitOfWork, token: str | None, req: FlightSearchRequest, 
     host = (site or "").strip().lower() or await _platform_domain(uow)
     ctx = await storefront_context(uow, host, currency)
     reason = await channels.check_scopes(uow, channel.id, ctx.tenant_id, (req.origin, req.destination))
-    if reason == "brand_not_enabled":
+    if reason in ("brand_not_enabled", "brand_opted_out"):
         raise Forbidden("This channel is not switched on for this site", extra={"code": reason})
     if reason == "route_excluded":
         raise Forbidden("This route is not offered on this channel", extra={"code": reason})
@@ -93,3 +94,26 @@ async def _platform_domain(uow: UnitOfWork) -> str:
     if domain is None:
         raise NotFound("No storefront is configured")
     return str(domain)
+
+
+def _xml(parent: ET.Element, name: str, value: Any) -> None:
+    """Pydantic data as nested elements; lists repeat the element named after the list's singular."""
+    if isinstance(value, dict):
+        el = ET.SubElement(parent, name)
+        for k, v in value.items():
+            _xml(el, k, v)
+    elif isinstance(value, list):
+        el = ET.SubElement(parent, name)
+        item = name[:-1] if name.endswith("s") else "item"
+        for v in value:
+            _xml(el, item, v)
+    elif value is not None:
+        ET.SubElement(parent, name).text = str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def to_xml(result: FeedResponse) -> bytes:
+    """The feed as XML (for partners that only take XML price feeds): the JSON structure as elements."""
+    root = ET.Element("feed", {"version": "1"})
+    for k, v in result.model_dump(mode="json").items():
+        _xml(root, k, v)
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)

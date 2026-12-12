@@ -6,6 +6,7 @@ downstream partner's net when it prices a sale (see pricing.engine). Parents see
 and statements, but not travellers, customers or the downstream partner's own margin.
 """
 
+import json
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -31,11 +32,12 @@ from app.modules.resellers.schemas import (
     ResellerTermsOut,
     StatementLine,
     StatementOut,
+    TermsOverride,
     UpstreamPartner,
 )
 
 SELLING_TYPES = ("agency", "wholesaler")
-CHILD_TYPE = {"sub_agent": "agency", "sub_reseller": "wholesaler"}
+CHILD_TYPE = {"sub_agent": "agency", "sub_reseller": "wholesaler", "corporate_client": "corporate"}
 
 DOWN_SQL = """
     with recursive down(partner_id, parent_id, relationship_id, relationship_type, account_reference, depth,
@@ -58,7 +60,7 @@ DOWN_SQL = """
 """
 
 TERMS_SQL = """
-    select t.id, t.relationship_id, t.markup_percent, t.markup_fixed, t.per_passenger, t.currency, t.note,
+    select t.id, t.relationship_id, t.markup_percent, t.markup_fixed, t.per_passenger, t.currency, t.note, t.overrides,
            t.effective_from, t.effective_to, coalesce(u.full_name, u.email::text) as created_by_name
     from public.b2b_reseller_terms t left join public.user_profiles u on u.id = t.created_by
 """
@@ -87,6 +89,7 @@ async def require_reader(uow: UnitOfWork) -> Agent:
 def _terms(r: Any) -> ResellerTermsOut:
     return ResellerTermsOut(id=r.id, markup_percent=r.markup_percent, markup_fixed=r.markup_fixed,
                             per_passenger=r.per_passenger, currency=r.currency.strip(), note=r.note,
+                            overrides=[TermsOverride(**o) for o in r.overrides or []],
                             effective_from=r.effective_from, effective_to=r.effective_to,
                             created_by_name=r.created_by_name)
 
@@ -124,10 +127,11 @@ async def _set_terms(uow: UnitOfWork, relationship_id: UUID, parent_id: UUID, ch
     await uow.execute(
         """insert into public.b2b_reseller_terms (relationship_id, parent_partner_id, child_partner_id,
                                                    markup_percent, markup_fixed, per_passenger, currency, note,
-                                                   created_by)
-           values (:r, :p, :c, :pct, :fixed, :pp, :cur, :note, :by)""",
+                                                   overrides, created_by)
+           values (:r, :p, :c, :pct, :fixed, :pp, :cur, :note, cast(:ov as jsonb), :by)""",
         {"r": relationship_id, "p": parent_id, "c": child_id, "pct": body.markup_percent,
-         "fixed": body.markup_fixed, "pp": body.per_passenger, "cur": currency, "note": body.note, "by": user_id})
+         "fixed": body.markup_fixed, "pp": body.per_passenger, "cur": currency, "note": body.note,
+         "ov": json.dumps([o.model_dump(mode="json", exclude_none=True) for o in body.overrides]), "by": user_id})
 
 
 # ------------------------------------------------------------------ network --
@@ -319,3 +323,42 @@ async def statement(uow: UnitOfWork, date_from: date, date_to: date) -> Statemen
         net_sales=sum((r.net_sales for r in rows), ZERO), my_markup=total,
         earned_unpaid=sum((r.earned_unpaid or ZERO for r in rows), ZERO),
         paid=sum((r.paid or ZERO for r in rows), Decimal(0)), lines=lines)
+
+
+async def staff_set_terms(uow: UnitOfWork, parent_id: UUID, relationship_id: UUID,
+                          body: ResellerTermsIn) -> list[ResellerTermsOut]:
+    """Platform staff set terms on a relationship on the parent partner's behalf (partners.manage, audited)."""
+    from app.core.permissions import require_permission
+
+    await require_permission(uow, "partners.manage")
+    assert uow.principal is not None
+    async with uow.system():
+        rel = (await uow.execute(
+            """select r.id, r.child_partner_id, p.currency, p.tenant_id from public.b2b_partner_relationships r
+               join public.b2b_partners p on p.id = r.parent_partner_id
+               where r.id = :id and r.parent_partner_id = :p""", {"id": relationship_id, "p": parent_id})).first()
+        if rel is None:
+            raise NotFound("Relationship not found")
+        before = await _open_terms(uow, [rel.id])
+        await _set_terms(uow, rel.id, parent_id, rel.child_partner_id, rel.currency.strip(), body,
+                         uow.principal.user_id)
+        rows = await uow.execute(TERMS_SQL + " where t.relationship_id = :r order by t.effective_from desc",
+                                 {"r": rel.id})
+        history = [_terms(r) for r in rows]
+    await audit.record(uow, action="reseller.terms_changed", resource_type="partner", resource_id=rel.child_partner_id,
+                       tenant_id=rel.tenant_id,
+                       before=before[rel.id].model_dump(mode="json") if rel.id in before else None,
+                       after=body.model_dump(mode="json"),
+                       metadata={"by_staff": True, "parent_partner_id": str(parent_id)})
+    return history
+
+
+async def staff_terms_history(uow: UnitOfWork, parent_id: UUID, relationship_id: UUID) -> list[ResellerTermsOut]:
+    from app.core.permissions import require_permission
+
+    await require_permission(uow, "partners.read")
+    async with uow.system():
+        rows = await uow.execute(
+            TERMS_SQL + " where t.relationship_id = :r and t.parent_partner_id = :p order by t.effective_from desc",
+            {"r": relationship_id, "p": parent_id})
+        return [_terms(r) for r in rows]

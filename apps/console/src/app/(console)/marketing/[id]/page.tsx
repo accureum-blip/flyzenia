@@ -56,6 +56,10 @@ async function Channel({ params }: { params: Promise<{ id: string }> }) {
           <Field label="Feed requests per minute"><input name="feed_requests_per_minute" type="number" min={1} defaultValue={c.feed_requests_per_minute} className={inputClass} /></Field>
           <Field label="Offers per feed response"><input name="max_offers" type="number" min={1} max={100} defaultValue={c.max_offers} className={inputClass} /></Field>
           <Field label="Notes"><input name="notes" defaultValue={c.notes ?? ""} className={inputClass} /></Field>
+          <label className="col-span-3 flex items-center gap-2">
+            <input type="checkbox" name="brand_self_serve" value="1" defaultChecked={c.brand_self_serve} />
+            Open to brands: white-label brands can switch this channel on for their own storefront
+          </label>
           <div className="col-span-3"><Submit>Save</Submit></div>
         </ActionForm>
       </section>

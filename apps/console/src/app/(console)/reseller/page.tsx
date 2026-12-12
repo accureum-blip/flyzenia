@@ -94,6 +94,7 @@ async function Network() {
                 <select name="relationship_type" className={inputClass}>
                   <option value="sub_agent">Sub-agent (agency)</option>
                   <option value="sub_reseller">Sub-reseller (wholesaler)</option>
+                  <option value="corporate_client">Corporate client (company you manage travel for)</option>
                 </select>
               </Field>
               <Field label="Legal name"><input name="legal_name" required minLength={2} className={inputClass} /></Field>

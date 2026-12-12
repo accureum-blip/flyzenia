@@ -6,6 +6,7 @@ Seed: Atlas Wholesale (root) -> Harbour Travel (sub-reseller, +2 %) -> Meridian 
 """
 
 import uuid
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -249,3 +250,49 @@ async def test_suspended_upstream_partner_stops_downstream_sales(client, as_user
         res = await client.post(f"/v1/admin/partners/{HARBOUR}/transitions", headers=staff,
                                 json={"action": "reinstate"})
         assert res.status_code == 200, res.json()
+
+
+async def test_corporate_client_carries_agency_markup_with_route_override(client, as_user):
+    """A TMC (agency) above a corporate customer earns its markup on the company's trips; staff set the terms."""
+    staff, tom = as_user(B2B), as_user("traveller@northwind.local")
+    skyline, northwind = "30000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000003"
+    dep = (date.today() + timedelta(days=45)).isoformat()
+
+    async def saver_total(dest):
+        res = await client.post("/v1/flights/search", headers=tom, json={
+            "origin": "LHR", "destination": dest, "departure_date": dep, "adults": 1})
+        assert res.status_code == 200, res.json()
+        return D(next(o for o in res.json()["offers"] if o["fare"]["brand"] == "Saver")["price"]["total_amount"])
+
+    before = {d: await saver_total(d) for d in ("DXB", "JFK")}
+    settings = (await client.get(f"/v1/admin/partners/{skyline}", headers=staff)).json()["settings"]
+    settings = {k: v for k, v in settings.items() if k != "pricing_profile_id"}
+    await client.put(f"/v1/admin/partners/{skyline}/settings", headers=staff, json=settings | {"hierarchy_enabled": True})
+    rel_id = None
+    try:
+        res = await client.post(f"/v1/admin/partners/{skyline}/relationships", headers=staff,
+                                json={"child_partner_id": northwind, "relationship_type": "corporate_client"})
+        assert res.status_code == 201, res.json()
+        rel_id = res.json()["id"]
+        terms = {"markup_percent": "2", "markup_fixed": "0", "per_passenger": True, "note": "TMC fee",
+                 "overrides": [{"destination": "DXB", "markup_percent": "10"}]}
+        assert (await client.put(f"/v1/admin/partners/{skyline}/relationships/{rel_id}/terms",
+                                 headers=as_user("agent@skyline.local"), json=terms)).status_code == 403
+        res = await client.put(f"/v1/admin/partners/{skyline}/relationships/{rel_id}/terms", headers=staff, json=terms)
+        assert res.status_code == 200, res.json()
+        assert res.json()[0]["overrides"][0]["destination"] == "DXB"
+        bad = terms | {"overrides": [{"markup_percent": "3"}]}
+        res = await client.put(f"/v1/admin/partners/{skyline}/relationships/{rel_id}/terms", headers=staff, json=bad)
+        assert res.status_code == 422, "an override needs a carrier or route"
+
+        after = {d: await saver_total(d) for d in ("DXB", "JFK")}
+        assert abs(after["DXB"] / before["DXB"] - D("1.10")) < D("0.001"), (before, after)
+        assert abs(after["JFK"] / before["JFK"] - D("1.02")) < D("0.001"), (before, after)
+        rel = next(r for r in (await client.get(f"/v1/admin/partners/{skyline}", headers=staff)).json()["relationships"]
+                   if r["id"] == rel_id)
+        assert rel["terms_overrides"] == 1 and D(rel["terms_markup_percent"]) == 2
+    finally:
+        if rel_id:
+            await client.delete(f"/v1/admin/partners/{skyline}/relationships/{rel_id}", headers=staff)
+        await client.put(f"/v1/admin/partners/{skyline}/settings", headers=staff, json=settings)
+    assert await saver_total("DXB") == before["DXB"]

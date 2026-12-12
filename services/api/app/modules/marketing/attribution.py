@@ -10,7 +10,7 @@
    channel's CPA cost, `cancellation`).
 
 A click is still redirected when it can't be attributed (channel or brand switched off, link for another brand,
-too many clicks on one link): the visitor always lands somewhere useful.
+too many clicks on one link or from one visitor): the visitor always lands somewhere useful.
 """
 
 import hashlib
@@ -87,9 +87,13 @@ async def record_click(uow: UnitOfWork, request: Request, body: ClickIn) -> Clic
     if channel is None or not channel.is_enabled or await channels.check_scopes(uow, channel_id, ctx.tenant_id,
                                                                                  airports):
         return _not_recorded(redirect, currency)
+    settings = get_settings()
     try:
         await ratelimit.enforce("mkt_click", hashlib.sha256(body.token.encode()).hexdigest()[:32],
-                                limit=get_settings().marketing_clicks_per_minute, window_seconds=60)
+                                limit=settings.marketing_clicks_per_minute, window_seconds=60)
+        if body.visitor_ip:   # one visitor clicking many links of a channel (click spam / cost inflation)
+            await ratelimit.enforce("mkt_visitor", f"{channel_id}:{links.hash_ip(body.visitor_ip)}"[:120],
+                                    limit=settings.marketing_visitor_clicks_per_hour, window_seconds=3600)
     except TooManyRequests:
         log.warning("marketing_click_flood", channel=str(channel_id))
         return _not_recorded(redirect, currency)

@@ -202,7 +202,8 @@ async def list_clients(uow: UnitOfWork, partner_id: UUID | None = None) -> list[
 def _key_out(r: Any) -> ApiKeyOut:
     status = ("revoked" if r.revoked_at is not None
               else "expired" if r.expires_at is not None and r.expires_at <= datetime.now(UTC) else "active")
-    return ApiKeyOut(id=r.id, name=r.name, prefix=r.prefix, scopes=list(r.scopes), expires_at=r.expires_at,
+    return ApiKeyOut(id=r.id, name=r.name, prefix=r.prefix, environment=r.environment, scopes=list(r.scopes),
+                     expires_at=r.expires_at,
                      last_used_at=r.last_used_at, last_used_ip=str(r.last_used_ip) if r.last_used_ip else None,
                      revoked_at=r.revoked_at, created_at=r.created_at, status=status)
 
@@ -291,7 +292,7 @@ async def create_key(uow: UnitOfWork, client_id: UUID, body: ApiKeyIn) -> ApiKey
                if body.expires_on else None)
     if expires is not None and expires <= datetime.now(UTC):
         raise Unprocessable("The expiry date must be today or later")
-    key, prefix, digest = generate_key()
+    key, prefix, digest = generate_key(body.environment)
     scopes = sorted(set(body.scopes))
     async with uow.system():
         active = (await uow.execute(
@@ -301,12 +302,14 @@ async def create_key(uow: UnitOfWork, client_id: UUID, body: ApiKeyIn) -> ApiKey
             raise Conflict(f"A client can have at most {MAX_ACTIVE_KEYS} active keys; revoke one first",
                            extra={"code": "key_limit"})
         row = (await uow.execute(
-            """insert into public.api_keys (api_client_id, name, prefix, key_hash, scopes, expires_at, created_by)
-               values (:c, :n, :prefix, :h, cast(:scopes as text[]), :exp, :by) returning *""",
+            """insert into public.api_keys
+                 (api_client_id, name, prefix, key_hash, scopes, expires_at, created_by, environment)
+               values (:c, :n, :prefix, :h, cast(:scopes as text[]), :exp, :by, :env) returning *""",
             {"c": client_id, "n": body.name.strip(), "prefix": prefix, "h": digest, "scopes": scopes,
-             "exp": expires, "by": uow.principal.user_id})).one()
+             "exp": expires, "by": uow.principal.user_id, "env": body.environment})).one()
     await audit.record(uow, action="api_key.created", resource_type="api_client", resource_id=client_id,
                        after={"key_id": str(row.id), "prefix": prefix, "scopes": scopes,
+                              "environment": body.environment,
                               "expires_at": expires.isoformat() if expires else None})
     await queue_email(uow, tenant_id=c.tenant_id, template="api_key_created", recipient=str(c.contact_email),
                       payload={"client": c.name, "key_name": row.name, "prefix": prefix, "scopes": ", ".join(scopes),

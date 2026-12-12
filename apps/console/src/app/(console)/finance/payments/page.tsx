@@ -6,7 +6,7 @@ import { CsvLink, RangeForm } from "@/components/finance-ui";
 import { money, when } from "@/lib/format";
 import { permissionCodes, requireMe } from "@/lib/session";
 import { Loading, one, type Query } from "../../desk/ui";
-import { openDispute, resolveDispute } from "../actions";
+import { openDispute, recoverChargeback, resolveDispute } from "../actions";
 
 export default function PaymentsPage({ searchParams }: PageProps<"/finance/payments">) {
   return (
@@ -28,6 +28,7 @@ async function Payments({ searchParams }: { searchParams: Promise<Query> }) {
   ]);
   if (!disputes) return <p className="text-sm text-red-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
   const canManage = permissionCodes(me).includes("refunds.issue");
+  const canRecover = canManage && permissionCodes(me).includes("wallet.manage");
   return (
     <>
       <section className="flex flex-col gap-3">
@@ -64,7 +65,8 @@ async function Payments({ searchParams }: { searchParams: Promise<Query> }) {
                   <td className="pr-4 font-mono"><Link href={`/bookings/${d.booking_id}`} className="text-indigo-600 hover:underline">{d.booking_reference}</Link></td>
                   <td className="pr-4">{d.partner_name ?? "Direct"}</td>
                   <td className="pr-4 text-right">{money(d.amount, d.currency)}</td>
-                  <td className="pr-4">{d.reason_code}{d.provider_reference && <span className="text-slate-500"> · {d.provider_reference}</span>}</td>
+                  <td className="pr-4">{d.reason_code}{d.provider_reference && <span className="text-slate-500"> · {d.provider_reference}</span>}
+                    {d.source === "webhook" && <div className="text-xs text-slate-500">reported by the payment provider</div>}</td>
                   <td className={`pr-4 font-medium ${d.status === "lost" ? "text-red-700" : d.status === "won" ? "text-green-700" : ""}`}>{d.status}</td>
                   <td>
                     {d.status === "open" && canManage ? (
@@ -75,7 +77,14 @@ async function Payments({ searchParams }: { searchParams: Promise<Query> }) {
                         <Submit tone="plain">Close</Submit>
                       </ActionForm>
                     ) : (
-                      <span className="text-slate-600">{d.resolved_at ? `${when(d.resolved_at)} by ${d.resolved_by_name ?? "—"}` : ""} {d.resolution_note}</span>
+                      <span className="text-slate-600">{d.resolved_at ? `${when(d.resolved_at)} by ${d.resolved_by_name ?? "the provider"}` : ""} {d.resolution_note}</span>
+                    )}
+                    {d.recovered_at && <div className="text-xs text-green-700">Charged to the partner {when(d.recovered_at)}</div>}
+                    {d.recoverable && canRecover && (
+                      <ActionForm action={recoverChargeback} className="mt-1 flex items-center gap-2">
+                        <input type="hidden" name="dispute_id" value={d.id} />
+                        <Submit tone="plain">Charge to partner&apos;s wallet</Submit>
+                      </ActionForm>
                     )}
                   </td>
                 </tr>

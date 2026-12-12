@@ -1,9 +1,9 @@
-import { serverApi } from "@flyzenia/web-core/server";
+import { type Schemas, serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { when } from "@/lib/format";
 import { Loading, type Query } from "../../desk/ui";
-import { addDomain, makePrimary, removeDomain, verifyDomain } from "../actions";
+import { addDomain, checkCertificate, makePrimary, removeDomain, verifyDomain } from "../actions";
 import { BrandHeader, brandContext, Hidden, Refused } from "../ui";
 
 export default function DomainsPage({ searchParams }: PageProps<"/brand/domains">) {
@@ -22,7 +22,7 @@ async function Domains({ searchParams }: { searchParams: Promise<Query> }) {
       <p className="max-w-3xl text-slate-600">
         Your storefront always answers on its platform address. To use your own domain, add it, publish the two DNS records
         shown, then check. We look again every few minutes for three days; the certificate is issued automatically on the
-        first visit once the domain is verified.
+        first visit once the domain is verified, and we check it daily so you can see when it is valid until.
         {b.subscription && <> Your plan allows {b.subscription.max_custom_domains} custom domain(s); you have {custom}.</>}
       </p>
       <ActionForm action={addDomain} className="flex items-end gap-3">
@@ -38,9 +38,13 @@ async function Domains({ searchParams }: { searchParams: Promise<Query> }) {
               <span className={`rounded-lg px-1.5 py-0.5 text-xs ${d.status === "verified" ? "bg-green-100 text-green-800" : d.status === "failed" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{d.status}</span>
               {d.is_primary && <span className="rounded-lg bg-slate-900 px-1.5 py-0.5 text-xs text-white">primary</span>}
               {d.kind === "platform" && <span className="text-xs text-slate-500">platform address</span>}
+              {d.certificate !== "not_applicable" && <Certificate d={d} />}
               <div className="ml-auto flex gap-2">
                 {d.status !== "verified" && (
                   <ActionForm action={verifyDomain}><Hidden tenantId={b.id} /><input type="hidden" name="domain_id" value={d.id} /><Submit tone="plain">Check now</Submit></ActionForm>
+                )}
+                {d.kind === "custom" && d.status === "verified" && (
+                  <ActionForm action={checkCertificate}><Hidden tenantId={b.id} /><input type="hidden" name="domain_id" value={d.id} /><Submit tone="plain">Check HTTPS</Submit></ActionForm>
                 )}
                 {d.status === "verified" && !d.is_primary && (
                   <ActionForm action={makePrimary}><Hidden tenantId={b.id} /><input type="hidden" name="domain_id" value={d.id} /><Submit tone="plain">Make primary</Submit></ActionForm>
@@ -60,6 +64,9 @@ async function Domains({ searchParams }: { searchParams: Promise<Query> }) {
                 </tbody>
               </table>
             )}
+            {d.certificate_error && (
+              <p className="mt-2 text-xs text-slate-600">HTTPS check {when(d.certificate_checked_at)}: {d.certificate_error}</p>
+            )}
             {d.last_error && d.status !== "verified" && (
               <p className="mt-2 text-xs text-slate-600">Last check {when(d.last_checked_at)}: {d.last_error}</p>
             )}
@@ -67,5 +74,24 @@ async function Domains({ searchParams }: { searchParams: Promise<Query> }) {
         ))}
       </div>
     </div>
+  );
+}
+
+const CERT: Record<string, [string, string]> = {
+  waiting: ["HTTPS pending", "bg-amber-100 text-amber-800"],
+  active: ["HTTPS active", "bg-green-100 text-green-800"],
+  expiring: ["HTTPS expiring soon", "bg-amber-100 text-amber-800"],
+  error: ["HTTPS problem", "bg-red-100 text-red-800"],
+};
+
+function Certificate({ d }: { d: Schemas["DomainOut"] }) {
+  const [label, tone] = CERT[d.certificate] ?? ["", ""];
+  const title = d.certificate_expires_at
+    ? `Valid until ${d.certificate_expires_at.slice(0, 10)}${d.certificate_issuer ? ` (${d.certificate_issuer})` : ""}`
+    : d.certificate === "waiting" ? "Issued on the first visit after verification" : undefined;
+  return (
+    <span className={`rounded-lg px-1.5 py-0.5 text-xs ${tone}`} title={title}>
+      {label}{d.certificate_expires_at && <> · until {d.certificate_expires_at.slice(0, 10)}</>}
+    </span>
   );
 }

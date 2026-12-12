@@ -407,3 +407,193 @@ async def test_public_openapi_and_docs(client):
     assert docs.status_code == 200 and "swagger" in docs.text.lower()
     res = await client.get("/api/v1/me", headers=api(DEV_KEY))
     assert res.status_code == 200 and res.json()["client_name"] == "Skyline Booking API"
+
+
+# ---------------------------------------------------------------- gaps --
+async def test_sandbox_key_simulates_bookings_without_charging(client, as_user):
+    c = await new_client(client, as_user)
+    cid = c["id"]
+    res = await client.post(f"/v1/api-clients/{cid}/keys", headers=as_user(SKY_OWNER),
+                            json={"name": "Sandbox", "scopes": ALL_SCOPES, "environment": "test"})
+    assert res.status_code == 201 and res.json()["environment"] == "test"
+    k = res.json()["key"]
+    assert k.startswith("fz_test_")
+    live = await new_key(client, as_user, cid)
+    hook = Receiver()
+    try:
+        secret = (await client.post(f"/v1/api-clients/{cid}/webhooks", headers=as_user(SKY_OWNER), json={
+            "url": hook.url, "events": ["booking.confirmed", "booking.ticketed", "booking.cancelled",
+                                        "booking.payment_failed"]})).json()["secret"]
+        me = (await client.get("/api/v1/me", headers=api(k))).json()
+        assert me["sandbox"] is True
+
+        offer = saver((await search(client, k)).json())
+        res = await book(client, k, offer, reference="SBX-1")
+        assert res.status_code == 201, res.json()
+        b = res.json()
+        assert b["reference"].startswith("TEST") and b["status"] == "pending_payment" and b["can_pay"]
+        async with runtime().db.engine.connect() as conn:
+            assert (await conn.execute(text("select count(*) from public.bookings where id = :id"),
+                                       {"id": b["id"]})).scalar_one() == 0
+        assert (await client.get(f"/api/v1/bookings/{b['id']}", headers=api(live))).status_code == 404
+
+        pay = f"/api/v1/bookings/{b['id']}/payments"
+        res = await client.post(pay, headers=api(k, **{"Idempotency-Key": key()}),
+                                json={"method": "card", "payment_token": "tok_decline"})
+        assert res.status_code == 200 and res.json()["status"] == "payment_failed" and res.json()["can_pay"]
+        res = await client.post(pay, headers=api(k, **{"Idempotency-Key": key()}), json={"method": "credit"})
+        assert res.status_code == 200, res.json()
+        b = res.json()
+        assert b["status"] == "ticketed" and b["passengers"][0]["ticket_number"].startswith("999")
+        assert b["payments"][0]["method"] == "credit"
+        res = await client.post(f"/api/v1/bookings/{b['id']}/cancel", headers=api(k, **{"Idempotency-Key": key()}),
+                                json={})
+        assert res.json()["status"] == "cancelled" and res.json()["refund_status"] == "succeeded"
+
+        events = hook.events(secret)
+        assert [e["type"] for e in events] == ["booking.payment_failed", "booking.confirmed", "booking.ticketed",
+                                               "booking.cancelled"]
+        assert all(e["livemode"] is False for e in events)
+        assert [e["sequence"] for e in events] == sorted(e["sequence"] for e in events)
+        assert [x["id"] for x in (await client.get("/api/v1/bookings", headers=api(k))).json()] == [b["id"]]
+        # Nothing metered: the sandbox does not count towards usage or bills.
+        assert (await client.get("/api/v1/me", headers=api(k))).json()["usage_today"]["searches"] == 0
+    finally:
+        hook.server.shutdown()
+
+
+async def test_webhooks_wait_for_earlier_events_and_failing_endpoints_are_disabled(client, as_user):
+    from app.modules.apidist.webhooks import AUTO_DISABLE_AFTER, deliver_due
+
+    c = await new_client(client, as_user)
+    cid = c["id"]
+    res = await client.post(f"/v1/api-clients/{cid}/keys", headers=as_user(SKY_OWNER),
+                            json={"name": "Sandbox", "scopes": ALL_SCOPES, "environment": "test"})
+    k = res.json()["key"]
+    hook = Receiver(status=500)
+    try:
+        ep = (await client.post(f"/v1/api-clients/{cid}/webhooks", headers=as_user(SKY_OWNER), json={
+            "url": hook.url, "events": ["booking.confirmed", "booking.ticketed"]})).json()
+        b = (await book(client, k, saver((await search(client, k)).json()))).json()
+        await client.post(f"/api/v1/bookings/{b['id']}/payments", headers=api(k, **{"Idempotency-Key": key()}),
+                          json={"method": "wallet"})
+        ds = {d["event_type"]: d for d in
+              (await client.get(f"/v1/api-clients/{cid}/deliveries", headers=as_user(SKY_OWNER))).json()}
+        # confirmed was tried (and failed); ticketed waits behind it.
+        assert ds["booking.confirmed"]["attempts"] == 1 and ds["booking.ticketed"]["attempts"] == 0
+        async with runtime().db.engine.begin() as conn:
+            await conn.execute(text("update public.webhook_deliveries set next_attempt_at = now() where id = :id"),
+                               {"id": ds["booking.ticketed"]["id"]})
+        await deliver_due()
+        ds = {d["event_type"]: d for d in
+              (await client.get(f"/v1/api-clients/{cid}/deliveries", headers=as_user(SKY_OWNER))).json()}
+        assert ds["booking.ticketed"]["attempts"] == 0
+
+        # The confirmed delivery fails for good, the endpoint's fifth in a row: it is disabled.
+        async with runtime().db.engine.begin() as conn:
+            await conn.execute(text("update public.webhook_endpoints set consecutive_failures = :n where id = :id"),
+                               {"n": AUTO_DISABLE_AFTER - 1, "id": ep["id"]})
+            await conn.execute(text("update public.webhook_deliveries set attempts = 7, next_attempt_at = now() "
+                                    "where id = :id"), {"id": ds["booking.confirmed"]["id"]})
+        await deliver_due()
+        [e] = (await client.get(f"/v1/api-clients/{cid}/webhooks", headers=as_user(SKY_OWNER))).json()
+        assert e["status"] == "disabled" and e["disabled_reason"] and e["consecutive_failures"] == AUTO_DISABLE_AFTER
+        ds = {d["event_type"]: d for d in
+              (await client.get(f"/v1/api-clients/{cid}/deliveries", headers=as_user(SKY_OWNER))).json()}
+        assert ds["booking.ticketed"]["status"] == "failed" and ds["booking.ticketed"]["last_error"] == \
+            "endpoint disabled"
+        async with runtime().db.engine.connect() as conn:
+            mails = (await conn.execute(text("select count(*) from public.notifications_outbox where "
+                                             "template = 'webhook_disabled' and payload ->> 'url' = :u"),
+                                        {"u": hook.url})).scalar_one()
+        assert mails == 1
+        res = await client.patch(f"/v1/api-clients/{cid}/webhooks/{ep['id']}", headers=as_user(SKY_OWNER),
+                                 json={"status": "active"})
+        assert res.json()["status"] == "active" and res.json()["consecutive_failures"] == 0
+        assert res.json()["disabled_reason"] is None
+    finally:
+        hook.server.shutdown()
+
+
+async def test_partner_asks_for_a_client_and_a_plan_change(client, as_user):
+    owner, staff = as_user(SKY_OWNER), as_user(B2B)
+    plans = (await client.get("/v1/partner/api-plans", headers=owner)).json()
+    assert {"api-basic", "api-pro"} <= {p["code"] for p in plans}
+    assert (await client.get("/v1/partner/api-plans", headers=as_user(SKY_AGENT))).status_code == 403
+
+    name = f"Mobile {uuid.uuid4().hex[:6]}"
+    res = await client.post("/v1/partner/api-requests", headers=owner, json={
+        "kind": "new_client", "plan_code": "api-basic", "client_name": name, "contact_email": "mobile@shop.test",
+        "note": "For our new app"})
+    assert res.status_code == 201, res.json()
+    req = res.json()
+    assert req["status"] == "pending" and req["requested_by_email"] == SKY_OWNER
+    res = await client.post("/v1/partner/api-requests", headers=owner, json={"kind": "new_client",
+                                                                             "plan_code": "api-basic"})
+    assert res.status_code == 422 and res.json()["code"] == "client_details"
+
+    assert req["id"] in [r["id"] for r in (await client.get("/v1/admin/api-requests", headers=staff,
+                                                                    params={"status": "pending"})).json()]
+    assert (await client.get("/v1/admin/api-requests", headers=owner)).status_code == 403
+    res = await client.post(f"/v1/admin/api-requests/{req['id']}/decision", headers=staff, json={"approve": True})
+    assert res.status_code == 200 and res.json()["status"] == "approved", res.json()
+    created = next(x for x in (await client.get("/v1/partner/api-clients", headers=owner)).json() if x["name"] == name)
+    assert created["plan_code"] == "api-basic"
+    res = await client.post(f"/v1/admin/api-requests/{req['id']}/decision", headers=staff, json={"approve": True})
+    assert res.status_code == 409
+
+    # A plan change: one waiting per client; declining needs a reason; approving moves the plan.
+    body = {"kind": "plan_change", "api_client_id": created["id"], "plan_code": "api-pro"}
+    change = (await client.post("/v1/partner/api-requests", headers=owner, json=body)).json()
+    assert change["current_plan_code"] == "api-basic"
+    res = await client.post("/v1/partner/api-requests", headers=owner, json=body)
+    assert res.status_code == 409 and res.json()["code"] == "request_pending"
+    res = await client.post(f"/v1/admin/api-requests/{change['id']}/decision", headers=staff, json={"approve": False})
+    assert res.status_code == 422 and res.json()["code"] == "note_required"
+    res = await client.post(f"/v1/admin/api-requests/{change['id']}/decision", headers=staff,
+                            json={"approve": False, "note": "Talk to your account manager first"})
+    assert res.json()["status"] == "declined"
+    change = (await client.post("/v1/partner/api-requests", headers=owner, json=body)).json()
+    res = await client.post(f"/v1/admin/api-requests/{change['id']}/decision", headers=staff, json={"approve": True})
+    assert res.json()["status"] == "approved"
+    assert next(x for x in (await client.get("/v1/partner/api-clients", headers=owner)).json()
+                if x["id"] == created["id"])["plan_code"] == "api-pro"
+    res = await client.post("/v1/partner/api-requests", headers=owner, json=body)
+    assert res.status_code == 409 and res.json()["code"] == "same_plan"
+    async with runtime().db.engine.connect() as conn:
+        n = (await conn.execute(text("select count(*) from public.notifications_outbox where "
+                                     "template = 'api_access_decided' and recipient = :r and created_at > now() - "
+                                     "interval '1 minute'"), {"r": SKY_OWNER})).scalar_one()
+    assert n >= 3
+
+
+async def test_api_bill_dunning_suspends_and_payment_restores(client, as_user):
+    from app.modules.apidist.billing import bill_dunning
+
+    c = await new_client(client, as_user)
+    cid, finance = c["id"], as_user(FINANCE)
+    last_month_end = date.today().replace(day=1) - timedelta(days=1)
+    async with runtime().db.engine.begin() as conn:
+        await conn.execute(text("update public.api_subscriptions set starts_on = :s where api_client_id = :c"),
+                           {"s": last_month_end.replace(day=1), "c": cid})
+    res = await client.post("/v1/admin/api-bills/run", headers=finance,
+                            json={"month": f"{last_month_end:%Y-%m}", "api_client_id": cid})
+    [bill] = res.json()
+    assert D(bill["total"]) > 0
+    res = await client.get(f"/v1/api-clients/{cid}/bills/{bill['id']}/pdf", headers=as_user(SKY_OWNER))
+    assert res.status_code == 200 and res.content.startswith(b"%PDF-") and b"API USAGE BILL" in res.content
+    assert (await client.get(f"/v1/admin/api-bills/{bill['id']}/pdf", headers=finance)).status_code == 200
+
+    due = date.fromisoformat(bill["due_date"])
+    assert await bill_dunning((due + timedelta(days=7)).isoformat(), cid) == "1 reminders, 0 suspended"
+    assert await bill_dunning((due + timedelta(days=31)).isoformat(), cid) == "0 reminders, 1 suspended"
+    detail = (await client.get(f"/v1/api-clients/{cid}", headers=as_user(B2B))).json()
+    assert detail["status"] == "suspended" and bill["bill_number"] in detail["status_reason"]
+    async with runtime().db.engine.begin() as conn:
+        await conn.execute(text("alter table public.api_bills disable trigger user"))
+        await conn.execute(text("update public.api_bills set issue_date = current_date - 45, "
+                                "due_date = current_date - 31 where id = :id"), {"id": bill["id"]})
+        await conn.execute(text("alter table public.api_bills enable trigger user"))
+    res = await client.post(f"/v1/admin/api-bills/{bill['id']}/paid", headers=finance, json={"reference": "LATE"})
+    assert res.status_code == 200
+    assert (await client.get(f"/v1/api-clients/{cid}", headers=as_user(B2B))).json()["status"] == "active"

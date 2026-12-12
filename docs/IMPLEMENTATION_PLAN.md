@@ -472,15 +472,17 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   - `tests/unit/test_reseller_pricing.py`.
 >   - `test_phase6_resellers.py`, against the live stack.
 >
-> Known gaps / follow-ups:
-> - **Currency.** Every level sells in the same currency.
-> - **Margins.** Upstream markups are a single percent plus fixed amount per relationship. There are no
->   route- or carrier-specific downstream rules and no commission sharing down the chain.
-> - **Settlement.** The platform stays merchant of record and pays upstream partners through earnings payouts.
->   There is no upstream-to-downstream credit or invoicing.
-> - **Corporate clients.** The `corporate_client` relationship type exists, but corporate bookings do not yet carry
->   an upstream agency's markup.
-> - **Staff terms.** Staff cannot edit terms on a partner's behalf; they can only view them.
+> Known gaps / follow-ups (closed 12 Dec 2026 unless marked; migration `20261224000001_phase6_10_gaps.sql`):
+> - **Currency** *(still open)*. Every level sells in the same currency.
+> - ~~**Margins.**~~ **Route and carrier overrides.** Terms carry up to 50 overrides (carrier, origin, destination
+>   or any mix) with their own percent and fixed amount; the most specific match wins. Console syntax:
+>   `[carrier] [ORIG-DEST] pct [+fixed]`, `*` for any airport. *Still open:* commission sharing down the chain.
+> - **Settlement** *(still open)*. The platform stays merchant of record and pays upstream partners through earnings
+>   payouts. There is no upstream-to-downstream credit or invoicing.
+> - ~~**Corporate clients.**~~ A corporate partner linked under an agency (`corporate_client`) carries the
+>   agency's markup on its bookings, overrides included.
+> - ~~**Staff terms.**~~ Staff with `partners.manage` edit terms on a partner's behalf
+>   (`PUT /v1/admin/partners/{id}/relationships/{rel}/terms`, console **Partner → Edit terms**); audited as by staff.
 
 ### Phase 7 — Finance & reporting (blueprint P6) (3 weeks)
 - Migrations 014, 017. Invoices, statements, invoice ageing, refunds/chargebacks views, partner/corporate/supplier reports, CSV export.
@@ -523,12 +525,20 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   - `test_phase7_finance.py`, against the live stack.
 >
 > Known gaps / follow-ups:
-> - **Invoices.** No voiding or manual credit notes (corrections roll into the next invoice), no PDF, no tax/VAT.
-> - **Overdue.** Not enforced: credit is not frozen automatically and there are no dunning reminders.
-> - **Chargebacks.** Disputes are entered by hand (no PSP webhook). A lost chargeback is not recovered from a
->   partner.
-> - **Reports.** Staff reports are platform-wide, with no tenant-scoped view for white-label admins yet. Each
->   report covers at most one year. There are no saved or scheduled reports.
+> Known gaps / follow-ups (closed 12 Dec 2026 unless marked; migration `20261224000001_phase6_10_gaps.sql`):
+> - ~~**Invoices.**~~ **Credit notes and PDF.** `POST /v1/admin/finance/invoices/{id}/credit-notes` issues a
+>   credit note (`CN-nnnnnn`, immutable) for part of what is outstanding, or voids the invoice (no amount; status
+>   `credited`). Ledger: Dr `credit_notes_issued` / Cr `partner_receivable`; the partner is emailed and statements
+>   show it. Invoices download as PDF (staff and partner) from a small built-in PDF writer. *Still open:* tax/VAT.
+> - ~~**Overdue.**~~ Closed by the Phase 4 gap work (overdue credit pause and reminders).
+> - ~~**Chargebacks.**~~ `POST /v1/webhooks/payments/{gateway}` takes signed `dispute.created` / `dispute.closed`
+>   events (`PAYMENT_WEBHOOK_SECRET`; 404 when unset; de-duplicated by event id). A lost chargeback can be
+>   charged to the partner's wallet (`POST /v1/admin/finance/disputes/{id}/recover`, Dr `partner_wallet` /
+>   Cr `chargeback_losses`).
+> - ~~**Reports.**~~ Brand admins have their own sales report (Phase 8) and staff can filter the sales report by
+>   brand. **Saved and scheduled reports** (`/v1/reports/saved`): any report a user can run can be saved with a
+>   relative period and emailed weekly (Mondays) or monthly (the 1st) by the `reports.scheduled` job (07:00 UTC).
+>   *Still open:* reports cover at most one year.
 
 ### Phase 8 — White-label (3 weeks)
 - Migration 013. Tenant onboarding, custom domains (DNS verification + TLS at the edge), theming, brand pricing/currencies/products, brand-scoped users/bookings and routing, subscription billing.
@@ -575,11 +585,18 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >
 > Known gaps / follow-ups:
 > - **Products.** Hotels can be switched on, but there is no hotel supply yet.
-> - **Unpaid bills.** Not enforced: no automatic suspension or reminders. Bills have no PDF and no tax/VAT.
-> - **Cancellations.** Bookings ticketed and later cancelled still count towards the month's bill.
-> - **Domains.** DNS verification is mocked locally. TLS needs the edge proxy, and certificate status is not shown
->   in the console.
-> - **Supplier routing.** Per-brand supplier routing is set by platform staff only.
+> - ~~**Unpaid bills.**~~ The `tenants.bill_dunning` job (daily 06:30 UTC) emails reminders 1, 7 and 14 days after
+>   the due date and suspends the storefront after 30; recording the payment re-activates a brand suspended for
+>   non-payment. Bills download as PDF (brand and staff). *Still open:* tax/VAT.
+> - ~~**Cancellations.**~~ Bookings cancelled before the bill is issued are not billed, and refunds reduce the
+>   sales volume.
+> - **Domains.** DNS verification is still mocked locally. ~~Certificate status~~ is now shown: the edge's TLS
+>   check is recorded, and `tenants.check_certificates` (hourly) connects to each verified custom domain and
+>   records the certificate's expiry and issuer (HTTPS pending / active / expiring within 14 days / problem). Brands
+>   can also check now. *Still open:* real DNS and TLS need production infrastructure.
+> - ~~**Supplier routing.**~~ Brand admins (**My brand → Suppliers**) switch platform-approved white-label
+>   suppliers off for their storefront or re-order them; they cannot switch off the last one, and a tenant setting
+>   made by staff is locked to the brand.
 > - **Email.** Comes from the platform address, with the brand's name and reply-to. There is no sending domain per
 >   brand.
 
@@ -633,12 +650,21 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   - `test_phase9_api_distribution.py`, against the live stack, with a local signed-webhook receiver.
 >
 > Known gaps / follow-ups:
-> - **Sandbox.** No separate test keys or sandbox environment; every key books against the configured suppliers.
-> - **Rate limits.** A fixed one-minute window, so short bursts at a window edge are possible. Usage counted since
->   the last flush is lost if Redis loses data.
-> - **Unpaid bills.** Not enforced: no automatic suspension or dunning, and no PDF or tax.
-> - **Webhooks.** Not ordered across events, and endpoints that keep failing are not disabled automatically.
-> - **Clients.** Partners cannot request a new client or plan change themselves; staff do it.
+> Closed 12 Dec 2026 (migration `20261224000001_phase6_10_gaps.sql`):
+> - ~~**Sandbox.**~~ Keys can be created as `test` (`fz_test_…`). They search the mock supplier only and book into
+>   `api_sandbox_bookings`: paying tickets at once with no money taken (`tok_decline` simulates a declined card),
+>   webhooks carry `"livemode": false`, and nothing is metered or billed.
+> - ~~**Rate limits.**~~ A sliding one-minute window (the previous minute weighted by overlap); rejected requests
+>   do not use up the allowance. Usage is flushed every minute, and a day's counter that Redis lost is re-seeded
+>   from the database on its next use.
+> - ~~**Unpaid bills.**~~ `apidist.bill_dunning` (daily 06:40 UTC): reminders 1, 7 and 14 days overdue, client
+>   suspended after 30, re-activated when paid. PDF bills for staff and the partner. *Still open:* tax/VAT.
+> - ~~**Webhooks.**~~ Every event carries a `sequence`; a booking's events reach an endpoint in order (a later one
+>   waits while an earlier one is pending). After 5 deliveries in a row fail for good the endpoint is disabled,
+>   its waiting deliveries fail and the client is emailed; re-enabling resets the count.
+> - ~~**Clients.**~~ Partner admins ask for a new client or a plan change (`/v1/partner/api-requests`, console
+>   **API access**); staff approve (which creates the client or changes the plan) or decline with a reason under
+>   **API clients**, and the requester is emailed.
 
 ### Phase 10 — Marketing integrations & optimisation (blueprint P7, ongoing)
 - Migration 016. Metasearch feeds/deeplinks with master + scoped toggles (never coupled to inventory providers), attribution events, provider performance-based routing.
@@ -694,15 +720,21 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > - **Tests.** pgTAP `011_marketing`; `tests/unit/test_marketing.py`; `test_phase10_marketing.py`.
 >
 > Known gaps / follow-ups:
-> - **Feed formats.** One JSON feed. No partner-specific formats (XML price feeds, hotel feeds) or push feeds.
-> - **Brand control.** Only platform staff configure channels; brands cannot opt in or out themselves, and see no
->   marketing report.
-> - **Attribution.** Last click only, per browser (no cross-device). Click spam is limited per link, not per
->   visitor, because clicks arrive from the storefront server. CPC billing and partner invoicing are not built:
->   cost is reported, not posted to the ledger.
-> - **Reports in one currency.** Bookings in other currencies are counted but not converted.
-> - **Scoring.** Health logs only (no price competitiveness or look-to-book); scores are global, not per route
->   or channel.
+> Known gaps / follow-ups (closed 12 Dec 2026 unless marked; migration `20261224000001_phase6_10_gaps.sql`):
+> - **Feed formats.** ~~One JSON feed.~~ The feed also answers as XML (`format=xml`). *Still open:* hotel feeds
+>   and push feeds.
+> - ~~**Brand control.**~~ Staff can open a channel to brands (`brand_self_serve`). Brand admins
+>   (**My brand → Marketing**) switch channels off for their storefront, switch open channels on, and see their
+>   own marketing report in their currency. A brand switched off by staff stays off.
+> - **Attribution.** Last click only, per browser *(cross-device still open)*. ~~Click spam~~ is now also limited
+>   per visitor (`MARKETING_VISITOR_CLICKS_PER_HOUR`, 20, per channel, by hashed address). ~~Cost not posted.~~
+>   The `marketing.post_costs` job (daily 02:15 UTC) accrues conversion costs: Dr `marketing_expense` /
+>   Cr `marketing_payable`, once per event. *Still open:* paying or invoicing channels.
+> - ~~**Reports in one currency.**~~ Amounts in other currencies are converted at the latest FX rate;
+>   `unconverted` counts events with no rate.
+> - **Scoring.** Scores now also show price competitiveness (share of contested itineraries won) and
+>   look-to-book (searches per booking); both are informational. *Still open:* scores are global, not per route or
+>   channel.
 
 Hotels/other products can slot in after Phase 3 by adding a hotel adapter — the booking model is product-agnostic (`booking_items.product_type`).
 

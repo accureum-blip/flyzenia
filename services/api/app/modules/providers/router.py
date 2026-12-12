@@ -113,6 +113,11 @@ class ProviderScoreOut(BaseModel):
     score: Decimal | None
     status: str
     computed_at: datetime | None
+    contested_offers: int = Field(0, description="Itineraries also offered by another provider")
+    price_wins: int = Field(0, description="Of those, how many this provider won by being cheapest")
+    price_win_rate: Decimal | None = None
+    bookings: int = 0
+    look_to_book: Decimal | None = Field(None, description="Searches per booking in the window")
 
 
 class ProviderPerformance(BaseModel):
@@ -187,7 +192,7 @@ async def upsert_setting(provider_id: UUID, body: SettingUpsert, principal: Curr
                values (:p, cast(:st as public.provider_scope_type), :sv, :en, :pr, :by)
                on conflict (provider_id, scope_type, scope_value)
                do update set is_enabled = excluded.is_enabled, priority = excluded.priority,
-                             updated_by = excluded.updated_by""",
+                             updated_by = excluded.updated_by, brand_managed = false""",
             {"p": provider_id, "st": body.scope_type, "sv": body.scope_value, "en": body.is_enabled,
              "pr": body.priority, "by": principal.user_id})
     await audit.record(uow, action="provider.routing_changed", resource_type="flight_api_provider",
@@ -462,7 +467,9 @@ async def _performance(uow: Uow) -> ProviderPerformance:
             """select p.id as provider_id, p.code, p.name, p.is_enabled, coalesce(s.calls, 0) as calls,
                       coalesce(s.search_calls, 0) as search_calls, s.search_success,
                       coalesce(s.book_calls, 0) as book_calls, s.book_success, s.success_rate, s.p95_latency_ms,
-                      s.score, coalesce(s.status, 'unknown') as status, s.computed_at
+                      s.score, coalesce(s.status, 'unknown') as status, s.computed_at,
+                      coalesce(s.contested_offers, 0) as contested_offers, coalesce(s.price_wins, 0) as price_wins,
+                      s.price_win_rate, coalesce(s.bookings, 0) as bookings, s.look_to_book
                from public.flight_api_providers p left join public.provider_scores s on s.provider_id = p.id
                order by s.score desc nulls last, p.code""")).mappings().all()
     return ProviderPerformance(settings=RoutingSettingsOut(**st), scores=[ProviderScoreOut(**r) for r in rows])

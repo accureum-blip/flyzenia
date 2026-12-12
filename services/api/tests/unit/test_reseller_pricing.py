@@ -51,3 +51,25 @@ def test_breakdown_round_trips_through_json():
     # Offers cached before Phase 6 have no reseller fields.
     legacy = {k: v for k, v in p.to_json().items() if not k.startswith("reseller")}
     assert PriceBreakdown.from_json(legacy).reseller_markup_amount == 0
+
+
+def test_route_and_carrier_overrides_most_specific_wins():
+    base = term(ROOT, "2")
+    t = ResellerTerm(partner_id=ROOT, relationship_id=uuid4(), terms_id=uuid4(), percent=D("2"), fixed_amount=D(0),
+                     currency="USD", per_passenger=True, overrides=(
+                         {"destination": "JFK", "markup_percent": "5", "markup_fixed": "0"},
+                         {"carrier": "BA", "destination": "JFK", "markup_percent": "7", "markup_fixed": "1"},
+                         {"carrier": "QY", "markup_percent": "3", "markup_fixed": "0"}))
+    partner = uuid4()
+    plain = price(inp(channel="b2b", partner_id=partner, resellers=(base,)), [], {})
+    net = plain.base_amount
+    jfk = price(inp(channel="b2b", partner_id=partner, carrier="AA", resellers=(t,)), [], {})
+    assert D(jfk.reseller_markups[0]["amount"]) == (net * D("0.05")).quantize(D("0.01"))
+    assert jfk.reseller_markups[0]["override"]["destination"] == "JFK"
+    ba = price(inp(channel="b2b", partner_id=partner, carrier="BA", resellers=(t,)), [], {})
+    assert D(ba.reseller_markups[0]["amount"]) == (net * D("0.07")).quantize(D("0.01")) + D(2)   # 1 x 2 passengers
+    other = price(inp(channel="b2b", partner_id=partner, carrier="QY", destination="DXB", resellers=(t,)), [], {})
+    assert D(other.reseller_markups[0]["amount"]) == (net * D("0.03")).quantize(D("0.01"))
+    none = price(inp(channel="b2b", partner_id=partner, carrier="EK", destination="DXB", resellers=(t,)), [], {})
+    assert D(none.reseller_markups[0]["amount"]) == D(plain.reseller_markups[0]["amount"])
+    assert "override" not in none.reseller_markups[0]

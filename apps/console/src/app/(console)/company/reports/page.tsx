@@ -1,5 +1,6 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
+import { SavedReports } from "@/components/saved-reports";
 import { CsvLink, GroupPicker, RangeForm, ReportTable } from "@/components/finance-ui";
 import { Loading, one, type Query } from "../../desk/ui";
 
@@ -33,6 +34,7 @@ async function Report({ searchParams }: { searchParams: Promise<Query> }) {
       <div><CsvLink path="/v1/partner/reports/sales" query={{ group_by: group, ...range }} /></div>
       <ReportTable rows={data} columns={[["sales", "Customers paid"], ["net", "You paid"], ["agency_markup", "Your markup"],
         ["commission", "Commission"], ["refunded", "Refunded"]]} />
+      <SavedReports kind="partner_sales" page="/company/reports" params={{ group_by: group }} />
     </>
   );
 }

@@ -64,9 +64,12 @@ class Settings(BaseSettings):
     marketing_link_secret: SecretStr = SecretStr(DEV_MARKETING_LINK_SECRET)
     # Clicks recorded per visitor address per minute (POST /v1/marketing/clicks).
     marketing_clicks_per_minute: int = 30
+    marketing_visitor_clicks_per_hour: int = 20
 
     offer_ttl_seconds: int = 1200
     payment_gateway: Literal["mock"] = "mock"
+    # Signs the payment provider's webhooks (POST /v1/webhooks/payments/{gateway}); unset disables the endpoint.
+    payment_webhook_secret: SecretStr | None = None
 
     # Malware scanning of uploaded documents: clamd in production, mock (EICAR only) locally.
     document_scanner: Literal["clamd", "mock", "off"] = "mock"

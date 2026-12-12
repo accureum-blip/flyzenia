@@ -14,7 +14,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import NotFound
 from app.core.jobs import enqueue
 from app.modules.agency.bookings import check_account_limits
-from app.modules.apidist import usage
+from app.modules.apidist import sandbox, usage
 from app.modules.apidist.auth import ApiCaller
 from app.modules.apidist.schemas import (
     ApiBooking,
@@ -55,11 +55,13 @@ async def sales_context(uow: UnitOfWork, caller: ApiCaller) -> SalesContext:
         tenant_id=row.tenant_id, tenant_code=row.code, tenant_kind=row.kind, currency=row.currency.strip(),
         channel="api", partner_id=caller.partner_id, partner_type=row.partner_type,
         pricing_profile_id=row.pricing_profile_id, api_client_id=caller.client_id, resellers=resellers,
-        reseller_path=path)
+        reseller_path=path, sandbox=caller.sandbox)
 
 
 async def create(uow: UnitOfWork, caller: ApiCaller, body: ApiBookingCreate) -> ApiBooking:
     ctx = await sales_context(uow, caller)
+    if caller.sandbox:
+        return await sandbox.create(uow, ctx, caller, body)
     offer, _ = await revalidate_offer(uow, ctx, body.offer_id)
     check_price(offer, body.expected_total)
     check_passengers(offer, body.passengers)
@@ -88,6 +90,8 @@ async def _own_locked(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID):
 
 
 async def pay(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID, body: ApiPayment) -> ApiBooking:
+    if caller.sandbox:
+        return await sandbox.pay(uow, caller, booking_id, body)
     b = await _own_locked(uow, caller, booking_id)
     await settle_payment(uow, b, PaymentCreate(method=body.method, payment_token=body.payment_token))
     enqueue(uow, "webhooks.deliver")   # a declined card queues booking.payment_failed
@@ -95,6 +99,8 @@ async def pay(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID, body: ApiPay
 
 
 async def cancel(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID, reason: str | None) -> ApiBooking:
+    if caller.sandbox:
+        return await sandbox.cancel(uow, caller, booking_id, reason)
     b = await _own_locked(uow, caller, booking_id)
     await cancel_locked(uow, b, reason or "cancelled through the API")
     enqueue(uow, "webhooks.deliver")
@@ -102,6 +108,8 @@ async def cancel(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID, reason: s
 
 
 async def get(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID) -> ApiBooking:
+    if caller.sandbox:
+        return await sandbox.get(uow, caller, booking_id)
     async with uow.system():
         owner = (await uow.execute("select api_client_id from public.bookings where id = :id",
                                    {"id": booking_id})).scalar()
@@ -123,6 +131,9 @@ async def get(uow: UnitOfWork, caller: ApiCaller, booking_id: UUID) -> ApiBookin
 
 async def list_bookings(uow: UnitOfWork, caller: ApiCaller, *, client_reference: str | None, status: str | None,
                         before: datetime | None, limit: int) -> list[ApiBookingSummary]:
+    if caller.sandbox:
+        return await sandbox.list_bookings(uow, caller, client_reference=client_reference, status=status,
+                                           before=before, limit=limit)
     async with uow.system():
         rows = (await uow.execute(
             """select id, reference, downstream_reference as client_reference, status::text as status, currency,

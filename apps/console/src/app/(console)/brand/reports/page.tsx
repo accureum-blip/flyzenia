@@ -1,5 +1,6 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
+import { SavedReports } from "@/components/saved-reports";
 import { CsvLink, GroupPicker, RangeForm, ReportTable } from "@/components/finance-ui";
 import { Loading, one, type Query } from "../../desk/ui";
 import { BrandHeader, brandContext, Refused } from "../ui";
@@ -35,6 +36,7 @@ async function Report({ searchParams }: { searchParams: Promise<Query> }) {
         <ReportTable rows={rows} columns={[["sales", "Sales"], ["supplier_cost", "Airline cost"], ["markup", "Markup"], ["fees", "Fees"],
           ["refunded", "Refunded"], ["platform_margin", "Your margin"]]} />
       ) : <Refused error={rerr} />}
+      {rows && <SavedReports kind="brand_sales" page={`/brand/reports${suffix}`} params={{ group_by: group, tenant_id: tenantId }} />}
     </div>
   );
 }

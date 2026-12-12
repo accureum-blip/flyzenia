@@ -14,7 +14,7 @@ export function BillTable({ rows, showBrand = false, action }: {
         <tr className="text-left text-slate-500">
           <th className="pr-4">Bill</th>{showBrand && <th className="pr-4">Brand</th>}<th className="pr-4">Month</th><th className="pr-4">Due</th>
           <th className="pr-4 text-right">Subscription</th><th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Booking fees</th>
-          <th className="pr-4 text-right">Sales fees</th><th className="pr-4 text-right">Total</th><th className="pr-4">Status</th>{action && <th></th>}
+          <th className="pr-4 text-right">Sales fees</th><th className="pr-4 text-right">Total</th><th className="pr-4">Status</th><th className="pr-4"></th>{action && <th></th>}
         </tr>
       </thead>
       <tbody>
@@ -30,6 +30,7 @@ export function BillTable({ rows, showBrand = false, action }: {
             <td className="pr-4 text-right" title={`on ${money(b.sales_volume, b.currency)} of sales`}>{money(b.sales_fees, b.currency)}</td>
             <td className="pr-4 text-right font-medium">{money(b.total, b.currency)}</td>
             <td className={`pr-4 ${tone(b.status)}`}>{b.status}{b.paid_reference && <span className="text-slate-500"> · {b.paid_reference}</span>}</td>
+            <td className="pr-4"><a className="text-blue-700 underline" href={`/export/v1/tenants/${b.tenant_id}/bills/${b.id}/pdf`}>PDF</a></td>
             {action && <td>{action(b)}</td>}
           </tr>
         ))}

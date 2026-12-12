@@ -15,8 +15,11 @@ from app.core.db import Uow
 from app.core.errors import Forbidden
 from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission
-from app.modules.apidist import billing, clients, webhooks
+from app.modules.apidist import billing, clients, requests, webhooks
 from app.modules.apidist.schemas import (
+    AccessDecision,
+    AccessRequestIn,
+    AccessRequestOut,
     ApiBillOut,
     ApiBillPaid,
     ApiBillRun,
@@ -113,6 +116,18 @@ async def run_bills(body: ApiBillRun, principal: CurrentPrincipal, uow: Uow) -> 
     return [b for b in await billing.bills(uow) if b.id in ids]
 
 
+@admin_router.get("/api-bills/{bill_id}/pdf", response_class=Response, summary="An API bill as a PDF",
+                  responses={200: {"content": {"application/pdf": {}}}})
+async def bill_pdf(bill_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Response:
+    await require_permission(uow, "invoices.read")
+    return _bill_pdf(await billing.bill(uow, bill_id))
+
+
+def _bill_pdf(b: ApiBillOut) -> Response:
+    return Response(billing.bill_pdf(b), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{b.bill_number}.pdf"'})
+
+
 @admin_router.post("/api-bills/{bill_id}/paid", response_model=ApiBillOut, summary="Record payment of a bill")
 async def bill_paid(bill_id: UUID, body: ApiBillPaid, principal: CurrentPrincipal, uow: Uow) -> ApiBillOut:
     await require_permission(uow, "invoices.manage")
@@ -126,6 +141,42 @@ async def my_clients(principal: CurrentPrincipal, uow: Uow) -> list[ApiClientSum
     if principal.partner_id is None:
         raise Forbidden("You are not a member of a partner account", extra={"code": "not_partner_member"})
     return await clients.list_clients(uow, principal.partner_id)
+
+
+@partner_router.get("/api-plans", response_model=list[ApiPlanOut], summary="API plans you can ask for")
+async def my_plans(principal: CurrentPrincipal, uow: Uow) -> list[ApiPlanOut]:
+    return await requests.available_plans(uow)
+
+
+@partner_router.get("/api-requests", response_model=list[AccessRequestOut], summary="Your API access requests")
+async def my_requests(principal: CurrentPrincipal, uow: Uow) -> list[AccessRequestOut]:
+    return await requests.mine(uow)
+
+
+@partner_router.post("/api-requests", status_code=201, response_model=AccessRequestOut,
+                     summary="Ask for a new API client or a plan change")
+async def request_access(body: AccessRequestIn, principal: CurrentPrincipal, uow: Uow) -> AccessRequestOut:
+    return await requests.create(uow, body)
+
+
+@partner_router.post("/api-requests/{request_id}/withdraw", response_model=AccessRequestOut,
+                     summary="Withdraw a waiting request")
+async def withdraw_request(request_id: UUID, principal: CurrentPrincipal, uow: Uow) -> AccessRequestOut:
+    return await requests.withdraw(uow, request_id)
+
+
+@admin_router.get("/api-requests", response_model=list[AccessRequestOut], summary="Partners' API access requests")
+async def access_requests(principal: CurrentPrincipal, uow: Uow,
+                          status: Literal["pending", "approved", "declined", "withdrawn"] | None = None,
+                          ) -> list[AccessRequestOut]:
+    return await requests.staff_list(uow, status)
+
+
+@admin_router.post("/api-requests/{request_id}/decision", response_model=AccessRequestOut,
+                   summary="Approve (creates the client or changes the plan) or decline a request")
+async def decide_request(request_id: UUID, body: AccessDecision, principal: CurrentPrincipal,
+                         uow: Uow) -> AccessRequestOut:
+    return await requests.decide(uow, request_id, body)
 
 
 # ========================================================= one client (both) ==
@@ -213,3 +264,10 @@ async def client_bills(client_id: UUID, principal: CurrentPrincipal, uow: Uow, f
     await clients.require_client(uow, client_id)
     rows = await billing.bills(uow, client_id=client_id)
     return csv_response(rows, "api-bills.csv", ApiBillOut) if format == "csv" else rows
+
+
+@client_router.get("/bills/{bill_id}/pdf", response_class=Response, summary="An API bill as a PDF",
+                   responses={200: {"content": {"application/pdf": {}}}})
+async def client_bill_pdf(client_id: UUID, bill_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Response:
+    await clients.require_client(uow, client_id)
+    return _bill_pdf(await billing.bill(uow, bill_id, client_id))

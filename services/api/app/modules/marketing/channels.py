@@ -55,7 +55,7 @@ async def require_marketing(uow: UnitOfWork) -> None:
 
 _CHANNEL_SQL = """
     select c.id, c.code, c.name, c.kind, c.is_enabled, c.feed_token_prefix, c.feed_requests_per_minute, c.max_offers,
-           c.cpa_percent, c.attribution_days, c.notes, c.created_at, c.updated_at,
+           c.cpa_percent, c.attribution_days, c.notes, c.brand_self_serve, c.created_at, c.updated_at,
            (select count(*) from public.marketing_attribution_events e where e.channel_id = c.id
               and e.event_type = 'click' and e.occurred_at > now() - interval '30 days') as clicks_30d,
            (select count(*) from public.marketing_attribution_events e where e.channel_id = c.id
@@ -193,12 +193,19 @@ async def delete_scope(uow: UnitOfWork, channel_id: UUID, scope_id: UUID) -> Cha
     return await get_channel(uow, channel_id)
 
 
-def scope_decision(scopes: list[tuple[str, str, bool]], tenant_id: UUID, airports: tuple[str, ...]) -> str | None:
+def scope_decision(scopes: list[tuple[str, str, bool]], tenant_id: UUID, airports: tuple[str, ...], *,
+                   brand_choice: bool | None = None, self_serve: bool = False) -> str | None:
     """None if the channel may serve this brand and route, else the reason code.
 
-    The brand must be switched on explicitly; any airport switched off excludes the route."""
+    The brand must be switched on explicitly: by staff, or by the brand itself when the channel is open to brands
+    (self-serve). A brand that switched the channel off is never served, and nor is one staff switched off. Any
+    airport switched off excludes the route."""
     tenant_on = [on for t, v, on in scopes if t == "tenant" and v == str(tenant_id)]
-    if not tenant_on or not all(tenant_on):
+    if brand_choice is False:
+        return "brand_opted_out"
+    if tenant_on and not all(tenant_on):
+        return "brand_not_enabled"
+    if not tenant_on and not (self_serve and brand_choice):
         return "brand_not_enabled"
     if any(t == "airport" and v in airports and not on for t, v, on in scopes):
         return "route_excluded"
@@ -210,7 +217,13 @@ async def check_scopes(uow: UnitOfWork, channel_id: UUID, tenant_id: UUID, airpo
         rows = (await uow.execute(
             "select scope_type, scope_value, is_enabled from public.marketing_channel_scopes where channel_id = :c",
             {"c": channel_id})).all()
-    return scope_decision([(r.scope_type, r.scope_value, r.is_enabled) for r in rows], tenant_id, airports)
+        brand = (await uow.execute(
+            """select c.brand_self_serve, b.opted_in from public.marketing_channels c
+               left join public.marketing_brand_choices b on b.channel_id = c.id and b.tenant_id = :t
+               where c.id = :c""", {"c": channel_id, "t": tenant_id})).first()
+    return scope_decision([(r.scope_type, r.scope_value, r.is_enabled) for r in rows], tenant_id, airports,
+                          brand_choice=brand.opted_in if brand else None,
+                          self_serve=bool(brand and brand.brand_self_serve))
 
 
 # --------------------------------------------------------------- campaigns --

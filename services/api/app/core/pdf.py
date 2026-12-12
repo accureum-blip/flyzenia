@@ -1,0 +1,129 @@
+"""A small PDF writer for text documents (invoices, credit notes): A4 pages, Helvetica, no dependencies.
+
+Text is encoded as Windows-1252 (the standard fonts' WinAnsi encoding), so £, € and accented Latin letters
+print; anything else becomes "?". Lines that do not fit are cut with an ellipsis rather than wrapped.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+A4 = (595, 842)
+MARGIN = 50
+# Average Helvetica glyph width as a share of the font size, used to cut text that would overflow.
+_AVG = {"F1": 0.52, "F2": 0.56}
+
+
+@dataclass
+class Page:
+    ops: list[str] = field(default_factory=list)
+
+
+def _esc(text: str) -> bytes:
+    raw = text.replace("\u2192", "-")   # arrows in routes; dashes and dots exist in WinAnsi
+    data = raw.encode("cp1252", errors="replace")
+    return data.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+
+class Document:
+    """Lay text out top to bottom; `text` at an explicit x, `row` for table rows, new pages as needed."""
+
+    def __init__(self, title: str) -> None:
+        self.title = title
+        self.pages: list[Page] = []
+        self.y = 0.0
+        self.new_page()
+
+    def new_page(self) -> None:
+        self.pages.append(Page())
+        self.y = A4[1] - MARGIN
+
+    def ensure(self, height: float) -> None:
+        if self.y - height < MARGIN + 20:
+            self.new_page()
+
+    def text(self, x: float, text: str, *, size: float = 10, bold: bool = False, width: float | None = None,
+             align: str = "left") -> None:
+        font = "F2" if bold else "F1"
+        if width is not None:
+            limit = int(width / (size * _AVG[font]))
+            if len(text) > limit:
+                text = text[: max(limit - 1, 1)] + "..."
+        if align == "right" and width is not None:
+            x = x + width - len(text) * size * _AVG[font]
+        data = _esc(text).decode("latin-1")
+        self.pages[-1].ops.append(f"BT /{font} {size} Tf {x:.1f} {self.y:.1f} Td ({data}) Tj ET")
+
+    def line(self, size: float = 10, gap: float = 4) -> None:
+        self.y -= size + gap
+
+    def rule(self) -> None:
+        self.pages[-1].ops.append(f"0.6 w {MARGIN} {self.y + 4:.1f} m {A4[0] - MARGIN} {self.y + 4:.1f} l S")
+        self.y -= 6
+
+    def row(self, cells: Sequence[tuple[float, float, str, str]], *, size: float = 9, bold: bool = False) -> None:
+        """cells: (x, width, text, align)."""
+        self.ensure(size + 4)
+        for x, width, text, align in cells:
+            self.text(x, text, size=size, bold=bold, width=width, align=align)
+        self.line(size)
+
+    def render(self) -> bytes:
+        objects: list[bytes] = []
+
+        def add(body: bytes) -> int:
+            objects.append(body)
+            return len(objects)
+
+        catalog = add(b"")   # filled in below
+        pages_id = add(b"")
+        f1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+        f2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        kids = []
+        for n, page in enumerate(self.pages, start=1):
+            footer = (f"BT /F1 8 Tf {MARGIN} 30 Td ({_esc(self.title).decode('latin-1')} - page {n} of "
+                      f"{len(self.pages)}) Tj ET")
+            stream = "\n".join([*page.ops, footer]).encode("latin-1")
+            content = add(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+            kids.append(add(
+                f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 {A4[0]} {A4[1]}] /Contents {content} 0 R "
+                f"/Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >> >> >>".encode()))
+        objects[catalog - 1] = f"<< /Type /Catalog /Pages {pages_id} 0 R >>".encode()
+        objects[pages_id - 1] = (f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] "
+                                 f"/Count {len(kids)} >>").encode()
+        out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+        offsets = []
+        for i, body in enumerate(objects, start=1):
+            offsets.append(len(out))
+            out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+        xref = len(out)
+        out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+        out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+        out += (f"trailer\n<< /Size {len(objects) + 1} /Root {catalog} 0 R >>\nstartxref\n{xref}\n%%EOF\n").encode()
+        return bytes(out)
+
+
+def bill_document(*, issuer: str, heading: str, number: str, bill_to: Sequence[str], facts: Sequence[str],
+                  lines: Sequence[tuple[str, str]], total: str, footer: str) -> bytes:
+    """A one-table bill: issuer and heading, bill-to beside the key facts, description/amount lines, a total
+    and a closing status sentence."""
+    doc = Document(f"{issuer} {heading.lower()} {number}")
+    doc.text(MARGIN, issuer, size=16, bold=True)
+    doc.text(360, heading, size=14, bold=True)
+    doc.line(16, 10)
+    left = ["Bill to", *bill_to]
+    for i in range(max(len(left), len(facts))):
+        if i < len(left):
+            doc.text(MARGIN, left[i], width=290, bold=i == 0)
+        if i < len(facts):
+            doc.text(360, facts[i])
+        doc.line()
+    doc.line(4)
+    doc.row([(MARGIN, 370, "Description", "left"), (435, 110, "Amount", "right")], bold=True)
+    doc.rule()
+    for description, amount in lines:
+        doc.row([(MARGIN, 370, description, "left"), (435, 110, amount, "right")])
+    doc.rule()
+    doc.row([(300, 130, "Total", "left"), (435, 110, total, "right")], bold=True)
+    doc.line(10)
+    doc.text(MARGIN, footer, size=10, bold=True)
+    return doc.render()

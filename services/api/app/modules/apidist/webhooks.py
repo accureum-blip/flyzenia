@@ -12,6 +12,13 @@ Receivers should check the signature, reject timestamps older than five minutes,
 `Flyzenia-Delivery` / the event `id` as an idempotency key (a delivery can arrive more than once). Failed
 deliveries are retried with backoff for about two days, then marked failed; they can be redelivered from the
 console. Outside local/test, endpoints must use https and resolve to public addresses only.
+
+Ordering: every event carries a `sequence` number that increases across all events. For one endpoint, an event about
+a booking is not sent while an earlier event about the same booking is still waiting to be delivered, so a
+receiver sees each booking's changes in order (unrelated bookings do not wait for each other).
+
+An endpoint whose deliveries fail for good AUTO_DISABLE_AFTER times in a row is disabled, its waiting deliveries are
+marked failed and the client's contact is told; re-enabling it in the console resets the count.
 """
 
 import asyncio
@@ -39,6 +46,7 @@ from app.core.logging import get_logger
 from app.core.runtime import runtime
 from app.modules.apidist.clients import require_client
 from app.modules.apidist.schemas import DeliveryOut, WebhookCreated, WebhookIn, WebhookOut, WebhookUpdate
+from app.modules.notifications.service import queue_email
 
 log = get_logger(__name__)
 MAX_ENDPOINTS = 5
@@ -46,6 +54,7 @@ MAX_ATTEMPTS = 8
 BACKOFF_SECONDS = (60, 300, 1800, 7200, 21600, 43200, 86400)   # after attempts 1..7 (about 2 days in all)
 TIMEOUT_SECONDS = 10
 USER_AGENT = "Flyzenia-Webhooks/1"
+AUTO_DISABLE_AFTER = 5
 
 
 def signature(secret: str, timestamp: int, body: bytes) -> str:
@@ -109,7 +118,8 @@ def _new_secret() -> str:
 
 # --------------------------------------------------------------- endpoints --
 ENDPOINT_SQL = """
-    select e.id, e.url, e.description, e.events, e.status, e.created_at,
+    select e.id, e.url, e.description, e.events, e.status, e.created_at, e.consecutive_failures,
+           e.disabled_reason, e.disabled_at,
            (select count(*) from public.webhook_deliveries d where d.endpoint_id = e.id
               and d.status = 'pending')::int as pending,
            (select count(*) from public.webhook_deliveries d where d.endpoint_id = e.id
@@ -171,6 +181,8 @@ async def update_endpoint(uow: UnitOfWork, client_id: UUID, endpoint_id: UUID, b
         changes["events"] = sorted(set(changes["events"]))
     if changes:
         sets = ", ".join(f"{k} = cast(:{k} as text[])" if k == "events" else f"{k} = :{k}" for k in changes)
+        if changes.get("status") == "active":
+            sets += ", consecutive_failures = 0, disabled_reason = null, disabled_at = null"
         async with uow.system():
             await uow.execute(f"update public.webhook_endpoints set {sets} where id = :id",
                               {**changes, "id": endpoint_id})
@@ -265,13 +277,22 @@ async def _claim(limit: int) -> list[Any]:
         return list((await uow.execute(
             """update public.webhook_deliveries d set locked_until = now() + interval '2 minutes'
                from public.webhook_events ev, public.webhook_endpoints e
-               where d.id in (select id from public.webhook_deliveries
-                              where status = 'pending' and next_attempt_at <= now()
-                                and (locked_until is null or locked_until < now())
-                              order by next_attempt_at limit :n for update skip locked)
+               where d.id in (select x.id from public.webhook_deliveries x
+                              join public.webhook_events xe on xe.id = x.event_id
+                              where x.status = 'pending' and x.next_attempt_at <= now()
+                                and (x.locked_until is null or x.locked_until < now())
+                                -- an earlier event about the same booking is still waiting for this endpoint
+                                and not exists (
+                                  select 1 from public.webhook_deliveries p
+                                  join public.webhook_events pe on pe.id = p.event_id
+                                  where p.endpoint_id = x.endpoint_id and p.status = 'pending'
+                                    and pe.sequence < xe.sequence
+                                    and coalesce(pe.booking_id, pe.sandbox_booking_id)
+                                        = coalesce(xe.booking_id, xe.sandbox_booking_id))
+                              order by xe.sequence limit :n for update of x skip locked)
                  and ev.id = d.event_id and e.id = d.endpoint_id
-               returning d.id, d.attempts, ev.event_type, ev.payload, e.url, e.secret_enc,
-                         e.status as endpoint_status""",
+               returning d.id, d.attempts, d.endpoint_id, ev.event_type, ev.payload, e.url, e.secret_enc,
+                         e.status as endpoint_status, e.api_client_id""",
             {"n": limit})).all())
 
 
@@ -307,6 +328,35 @@ async def _record(d: Any, ok: bool, code: int | None, error: str | None) -> None
              "status": "delivered" if ok else "failed" if final else "pending",
              "at": datetime.now(UTC) if ok else None,
              "next": datetime.now(UTC) + (timedelta(0) if final else timedelta(seconds=wait))})
+        if ok:
+            await uow.execute("update public.webhook_endpoints set consecutive_failures = 0 "
+                              "where id = :e and consecutive_failures > 0", {"e": d.endpoint_id})
+        elif final and error != "endpoint disabled":
+            await _count_failure(uow, d.endpoint_id)
+
+
+async def _count_failure(uow: UnitOfWork, endpoint_id: UUID) -> None:
+    """A delivery failed for good: disable the endpoint after AUTO_DISABLE_AFTER in a row."""
+    e = (await uow.execute(
+        """update public.webhook_endpoints set consecutive_failures = consecutive_failures + 1
+           where id = :e returning consecutive_failures, status, url, api_client_id""", {"e": endpoint_id})).one()
+    if e.status != "active" or e.consecutive_failures < AUTO_DISABLE_AFTER:
+        return
+    reason = f"Disabled automatically after {e.consecutive_failures} deliveries in a row failed"
+    await uow.execute(
+        """update public.webhook_endpoints set status = 'disabled', disabled_reason = :r, disabled_at = now()
+           where id = :e""", {"e": endpoint_id, "r": reason})
+    await uow.execute(
+        """update public.webhook_deliveries set status = 'failed', last_error = 'endpoint disabled', locked_until = null
+           where endpoint_id = :e and status = 'pending'""", {"e": endpoint_id})
+    c = (await uow.execute("select name, tenant_id, contact_email from public.api_clients where id = :c",
+                           {"c": e.api_client_id})).one()
+    await queue_email(uow, tenant_id=c.tenant_id, template="webhook_disabled", recipient=str(c.contact_email),
+                      payload={"client": c.name, "url": e.url, "failures": str(e.consecutive_failures)},
+                      dedupe_key=f"webhook-disabled:{endpoint_id}:{datetime.now(UTC):%Y%m%d%H%M}")
+    await audit.record(uow, action="webhook.auto_disabled", resource_type="api_client", resource_id=e.api_client_id,
+                       actor_type="system", after={"endpoint_id": str(endpoint_id), "reason": reason})
+    log.warning("webhook_endpoint_disabled", endpoint_id=str(endpoint_id))
 
 
 @job("webhooks.deliver")

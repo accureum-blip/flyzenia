@@ -89,6 +89,30 @@ export async function verifyDomain(_: FormState, form: FormData): Promise<FormSt
   return data.status === "verified" ? { ok: `${data.domain} is verified` } : { error: data.last_error ?? "Not verified yet" };
 }
 
+export async function checkCertificate(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/tenants/{tenant_id}/domains/{domain_id}/certificate", { params: { path: domain(form) } });
+  refresh();
+  if (error || !data) return problem(error);
+  return data.certificate === "active" || data.certificate === "expiring"
+    ? { ok: `Certificate valid until ${data.certificate_expires_at?.slice(0, 10)}` }
+    : { error: data.certificate_error ?? "No certificate yet" };
+}
+
+/** Brand admin: use a platform-approved supplier or not, and in which order. */
+export async function setSupplier(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const priority = text(form, "priority");
+  const reset = form.get("reset") === "1";
+  const { data, error } = await api.PUT("/v1/tenants/{tenant_id}/suppliers/{provider_id}", {
+    params: { path: { ...tenant(form), provider_id: String(form.get("provider_id")) } },
+    body: { enabled: form.get("enabled") === "1", priority: priority ? Number(priority) : null, reset },
+  });
+  refresh();
+  if (error || !data) return problem(error);
+  return { ok: reset ? `${data.name} uses the platform default again` : `${data.name} ${data.enabled ? "is used" : "is switched off"} (priority ${data.priority})` };
+}
+
 export async function makePrimary(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
   const { error } = await api.POST("/v1/tenants/{tenant_id}/domains/{domain_id}/primary", { params: { path: domain(form) } });

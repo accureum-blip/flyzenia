@@ -21,13 +21,15 @@ from app.modules.finance import reports
 from app.modules.finance.schemas import SalesRow
 from app.modules.pricing import profiles
 from app.modules.pricing.schemas import RuleIn, RuleOut
-from app.modules.whitelabel import billing, brands, domains, tenants, users
+from app.modules.whitelabel import billing, brands, domains, suppliers, tenants, users
 from app.modules.whitelabel.schemas import (
     BillOut,
     BillPaid,
     BillRunIn,
     BrandingIn,
     BrandSettings,
+    BrandSupplierIn,
+    BrandSupplierOut,
     BrandUser,
     BrandUserInvite,
     DomainIn,
@@ -130,6 +132,13 @@ async def add_domain(tenant_id: UUID, body: DomainIn, principal: CurrentPrincipa
 async def verify_domain(tenant_id: UUID, domain_id: UUID, principal: CurrentPrincipal, uow: Uow) -> DomainOut:
     await brands.require_brand(uow, tenant_id)
     return await domains.verify_now(uow, tenant_id, domain_id)
+
+
+@brand_router.post("/domains/{domain_id}/certificate", response_model=DomainOut,
+                   summary="Check the domain's HTTPS certificate now")
+async def check_certificate(tenant_id: UUID, domain_id: UUID, principal: CurrentPrincipal, uow: Uow) -> DomainOut:
+    await brands.require_brand(uow, tenant_id)
+    return await domains.check_certificate_now(uow, tenant_id, domain_id)
 
 
 @brand_router.post("/domains/{domain_id}/primary", response_model=list[DomainOut],
@@ -240,6 +249,21 @@ async def brand_subscriptions(tenant_id: UUID, principal: CurrentPrincipal, uow:
     return await billing.subscriptions(uow, tenant_id)
 
 
+@brand_router.get("/suppliers", response_model=list[BrandSupplierOut],
+                  summary="Suppliers the platform allows for white-label, and whether this storefront uses them")
+async def brand_suppliers(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[BrandSupplierOut]:
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
+    return await suppliers.list_suppliers(uow, tenant_id)
+
+
+@brand_router.put("/suppliers/{provider_id}", response_model=BrandSupplierOut,
+                  summary="Switch a supplier on or off for this storefront, or change its priority")
+async def set_brand_supplier(tenant_id: UUID, provider_id: UUID, body: BrandSupplierIn, principal: CurrentPrincipal,
+                             uow: Uow) -> BrandSupplierOut:
+    await brands.require_brand(uow, tenant_id)
+    return await suppliers.set_supplier(uow, tenant_id, provider_id, body)
+
+
 @brand_router.get("/bills", response_model=list[BillOut], summary="Subscription bills from the platform")
 async def brand_bills(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow, format: Format = "json"):
     await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
@@ -251,6 +275,15 @@ async def brand_bills(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow, fo
 async def brand_bill(tenant_id: UUID, bill_id: UUID, principal: CurrentPrincipal, uow: Uow) -> BillOut:
     await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
     return await billing.bill(uow, bill_id, tenant_id)
+
+
+@brand_router.get("/bills/{bill_id}/pdf", response_class=Response, summary="A subscription bill as a PDF",
+                  responses={200: {"content": {"application/pdf": {}}}})
+async def brand_bill_pdf(tenant_id: UUID, bill_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Response:
+    await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
+    b = await billing.bill(uow, bill_id, tenant_id)
+    return Response(billing.bill_pdf(b), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{b.bill_number}.pdf"'})
 
 
 # ==================================================================== staff ==
@@ -333,6 +366,15 @@ async def run_bills(body: BillRunIn, principal: CurrentPrincipal, uow: Uow) -> l
     await require_permission(uow, "invoices.manage")
     ids = await billing.run(uow, body.month, body.tenant_id, principal.user_id)
     return [await billing.bill(uow, i) for i in ids]
+
+
+@admin_router.get("/tenant-bills/{bill_id}/pdf", response_class=Response, summary="A brand's bill as a PDF",
+                  responses={200: {"content": {"application/pdf": {}}}})
+async def bill_pdf(bill_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Response:
+    await require_permission(uow, "tenants.read")
+    b = await billing.bill(uow, bill_id)
+    return Response(billing.bill_pdf(b), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{b.bill_number}.pdf"'})
 
 
 @admin_router.post("/tenant-bills/{bill_id}/paid", response_model=BillOut, summary="Record the brand's payment")

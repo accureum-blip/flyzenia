@@ -36,16 +36,22 @@ celery_app.conf.update(
         "sweep-notifications": {"task": "notifications.sweep", "schedule": 120.0},
         "reconcile-ledger": {"task": "finance.reconcile", "schedule": 3600.0},
         "verify-domains": {"task": "tenants.verify_domains", "schedule": 300.0},
+        "check-certificates": {"task": "tenants.check_certificates", "schedule": 3600.0},
         "deliver-webhooks": {"task": "webhooks.deliver", "schedule": 30.0},
-        "flush-api-usage": {"task": "apidist.flush_usage", "schedule": 300.0},
+        "flush-api-usage": {"task": "apidist.flush_usage", "schedule": 60.0},
         "score-providers": {"task": "providers.score", "schedule": 300.0},
+        "marketing-costs": {"task": "marketing.post_costs", "schedule": crontab(minute=15, hour=2)},
         # ECB reference rates are published ~16:00 CET on working days; 15:30 and 17:30 UTC catch them
         # (the second run is a no-op unless the first missed). Weekends simply find nothing new.
         "fx-rates": {"task": "fx.refresh", "schedule": crontab(minute=30, hour="15,17", day_of_week="1-5")},
         # 1st of the month, 02:00 UTC: invoice last month's credit activity.
         # Daily 08:00 UTC: overdue invoice reminders (1, 7, 14, 30, 60 days).
         "overdue-reminders": {"task": "finance.overdue_reminders", "schedule": crontab(minute=0, hour=8)},
+        "scheduled-reports": {"task": "reports.scheduled", "schedule": crontab(minute=0, hour=7)},
         "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
+        # Daily 06:30 UTC: reminders and suspension for overdue brand and API bills.
+        "tenant-bill-dunning": {"task": "tenants.bill_dunning", "schedule": crontab(minute=30, hour=6)},
+        "api-bill-dunning": {"task": "apidist.bill_dunning", "schedule": crontab(minute=40, hour=6)},
         # 1st of the month, 03:00 UTC: white-label subscription bills for last month.
         "monthly-tenant-bills": {"task": "tenants.monthly_bills",
                                  "schedule": crontab(minute=0, hour=3, day_of_month=1)},

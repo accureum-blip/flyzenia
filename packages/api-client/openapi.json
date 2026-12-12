@@ -2208,6 +2208,128 @@
         }
       }
     },
+    "/v1/admin/partners/{partner_id}/relationships/{relationship_id}/terms": {
+      "get": {
+        "tags": [
+          "partners-admin"
+        ],
+        "summary": "Reseller terms history for a relationship, newest first",
+        "operationId": "relationship_terms_v1_admin_partners__partner_id__relationships__relationship_id__terms_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Relationship Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResellerTermsOut"
+                  },
+                  "title": "Response Relationship Terms V1 Admin Partners  Partner Id  Relationships  Relationship Id  Terms Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "partners-admin"
+        ],
+        "summary": "Set reseller terms on the parent partner's behalf (closes the current terms)",
+        "operationId": "set_relationship_terms_v1_admin_partners__partner_id__relationships__relationship_id__terms_put",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "relationship_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Relationship Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResellerTermsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResellerTermsOut"
+                  },
+                  "title": "Response Set Relationship Terms V1 Admin Partners  Partner Id  Relationships  Relationship Id  Terms Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/partners/{partner_id}/invitations": {
       "post": {
         "tags": [
@@ -6918,7 +7040,8 @@
                     "partially_paid",
                     "open",
                     "overdue",
-                    "credit_note"
+                    "credit_note",
+                    "credited"
                   ],
                   "type": "string"
                 },
@@ -7089,6 +7212,98 @@
                   "$ref": "#/components/schemas/InvoiceDetail"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/invoices/{invoice_id}/credit-notes": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Credit part of an invoice, or void it (no amount: credit everything outstanding)",
+        "operationId": "credit_invoice_v1_admin_finance_invoices__invoice_id__credit_notes_post",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditNoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/finance/invoices/{invoice_id}/pdf": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "The invoice as a PDF",
+        "operationId": "invoice_pdf_v1_admin_finance_invoices__invoice_id__pdf_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
             }
           },
           "422": {
@@ -7549,6 +7764,49 @@
         }
       }
     },
+    "/v1/admin/finance/disputes/{dispute_id}/recover": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Charge a lost chargeback to the selling partner's wallet",
+        "operationId": "recover_dispute_v1_admin_finance_disputes__dispute_id__recover_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/finance/reports/sales": {
       "get": {
         "tags": [
@@ -7644,6 +7902,25 @@
               "default": "json",
               "title": "Format"
             }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One storefront brand only",
+              "title": "Tenant Id"
+            },
+            "description": "One storefront brand only"
           }
         ],
         "responses": {
@@ -7852,6 +8129,45 @@
                   "$ref": "#/components/schemas/InvoiceDetail"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/invoices/{invoice_id}/pdf": {
+      "get": {
+        "tags": [
+          "partner-finance"
+        ],
+        "summary": "My invoice as a PDF",
+        "operationId": "my_invoice_pdf_v1_partner_invoices__invoice_id__pdf_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
             }
           },
           "422": {
@@ -8398,6 +8714,59 @@
         ],
         "summary": "Check the DNS record now",
         "operationId": "verify_domain_v1_tenants__tenant_id__domains__domain_id__verify_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/domains/{domain_id}/certificate": {
+      "post": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Check the domain's HTTPS certificate now",
+        "operationId": "check_certificate_v1_tenants__tenant_id__domains__domain_id__certificate_post",
         "parameters": [
           {
             "name": "tenant_id",
@@ -9089,6 +9458,116 @@
         }
       }
     },
+    "/v1/tenants/{tenant_id}/suppliers": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Suppliers the platform allows for white-label, and whether this storefront uses them",
+        "operationId": "brand_suppliers_v1_tenants__tenant_id__suppliers_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BrandSupplierOut"
+                  },
+                  "title": "Response Brand Suppliers V1 Tenants  Tenant Id  Suppliers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/suppliers/{provider_id}": {
+      "put": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Switch a supplier on or off for this storefront, or change its priority",
+        "operationId": "set_brand_supplier_v1_tenants__tenant_id__suppliers__provider_id__put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "provider_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Provider Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandSupplierIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandSupplierOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tenants/{tenant_id}/bills": {
       "get": {
         "tags": [
@@ -9188,6 +9667,55 @@
                   "$ref": "#/components/schemas/BillOut"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/bills/{bill_id}/pdf": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "A subscription bill as a PDF",
+        "operationId": "brand_bill_pdf_v1_tenants__tenant_id__bills__bill_id__pdf_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
             }
           },
           "422": {
@@ -9718,6 +10246,45 @@
                   "title": "Response Run Bills V1 Admin Tenant Bills Run Post"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/tenant-bills/{bill_id}/pdf": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "A brand's bill as a PDF",
+        "operationId": "bill_pdf_v1_admin_tenant_bills__bill_id__pdf_get",
+        "parameters": [
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
             }
           },
           "422": {
@@ -10275,6 +10842,45 @@
         }
       }
     },
+    "/v1/admin/api-bills/{bill_id}/pdf": {
+      "get": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "An API bill as a PDF",
+        "operationId": "bill_pdf_v1_admin_api_bills__bill_id__pdf_get",
+        "parameters": [
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/api-bills/{bill_id}/paid": {
       "post": {
         "tags": [
@@ -10311,6 +10917,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiBillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/api-requests": {
+      "get": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "Partners' API access requests",
+        "operationId": "access_requests_v1_admin_api_requests_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "declined",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequestOut"
+                  },
+                  "title": "Response Access Requests V1 Admin Api Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/api-requests/{request_id}/decision": {
+      "post": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "Approve (creates the client or changes the plan) or decline a request",
+        "operationId": "decide_request_v1_admin_api_requests__request_id__decision_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
                 }
               }
             }
@@ -11068,6 +11786,55 @@
         }
       }
     },
+    "/v1/api-clients/{client_id}/bills/{bill_id}/pdf": {
+      "get": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "An API bill as a PDF",
+        "operationId": "client_bill_pdf_v1_api_clients__client_id__bills__bill_id__pdf_get",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Client Id"
+            }
+          },
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/partner/api-clients": {
       "get": {
         "tags": [
@@ -11086,6 +11853,138 @@
                   },
                   "type": "array",
                   "title": "Response My Clients V1 Partner Api Clients Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/api-plans": {
+      "get": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "API plans you can ask for",
+        "operationId": "my_plans_v1_partner_api_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApiPlanOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Plans V1 Partner Api Plans Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/api-requests": {
+      "get": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "Your API access requests",
+        "operationId": "my_requests_v1_partner_api_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccessRequestOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Requests V1 Partner Api Requests Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "Ask for a new API client or a plan change",
+        "operationId": "request_access_v1_partner_api_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/api-requests/{request_id}/withdraw": {
+      "post": {
+        "tags": [
+          "api-distribution"
+        ],
+        "summary": "Withdraw a waiting request",
+        "operationId": "withdraw_request_v1_partner_api_requests__request_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -11965,7 +12864,7 @@
         "tags": [
           "marketing"
         ],
-        "summary": "Metasearch feed: priced offers with deeplinks (X-Feed-Token)",
+        "summary": "Metasearch feed: priced offers with deeplinks (X-Feed-Token); JSON or XML",
         "operationId": "meta_flights_meta_v1_flights_get",
         "parameters": [
           {
@@ -12125,6 +13024,20 @@
             }
           },
           {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "xml"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          },
+          {
             "name": "x-feed-token",
             "in": "header",
             "required": false,
@@ -12149,7 +13062,8 @@
                 "schema": {
                   "$ref": "#/components/schemas/FeedResponse"
                 }
-              }
+              },
+              "application/xml": {}
             }
           },
           "422": {
@@ -12189,6 +13103,243 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClickOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/marketing/channels": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Marketing channels that can advertise this storefront",
+        "operationId": "brand_channels_v1_tenants__tenant_id__marketing_channels_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BrandChannelOut"
+                  },
+                  "title": "Response Brand Channels V1 Tenants  Tenant Id  Marketing Channels Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/marketing/channels/{channel_id}": {
+      "put": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Switch a channel on or off for this storefront (null: back to the platform setting)",
+        "operationId": "brand_channel_choice_v1_tenants__tenant_id__marketing_channels__channel_id__put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Channel Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandChannelChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandChannelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/marketing/report": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "This storefront's clicks, bookings, conversions and cost by channel, campaign or day",
+        "operationId": "brand_report_v1_tenants__tenant_id__marketing_report_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "channel",
+                "campaign",
+                "day"
+              ],
+              "type": "string",
+              "default": "channel",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportRow"
+                  },
+                  "title": "Response Brand Report V1 Tenants  Tenant Id  Marketing Report Get"
                 }
               }
             }
@@ -14000,10 +15151,513 @@
           }
         }
       }
+    },
+    "/v1/webhooks/payments/{gateway}": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Payment provider events (chargebacks)",
+        "operationId": "payment_event_v1_webhooks_payments__gateway__post",
+        "parameters": [
+          {
+            "name": "gateway",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gateway"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/saved": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "My saved reports",
+        "operationId": "list_saved_v1_reports_saved_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedReportOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Saved V1 Reports Saved Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Save a report (and optionally schedule it)",
+        "operationId": "create_saved_v1_reports_saved_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/saved/{report_id}": {
+      "patch": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Rename, change the range or schedule",
+        "operationId": "update_saved_v1_reports_saved__report_id__patch",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedReportUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete a saved report",
+        "operationId": "delete_saved_v1_reports_saved__report_id__delete",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/saved/{report_id}/send": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Email the report to me now",
+        "operationId": "send_now_v1_reports_saved__report_id__send_post",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccessDecision": {
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "title": "AccessDecision"
+      },
+      "AccessRequestIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new_client",
+              "plan_change"
+            ],
+            "title": "Kind"
+          },
+          "plan_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "title": "Plan Code"
+          },
+          "api_client_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Client Id",
+            "description": "plan_change: the client to move"
+          },
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name",
+            "description": "new_client: its name"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email",
+            "description": "new_client: technical contact"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "plan_code"
+        ],
+        "title": "AccessRequestIn"
+      },
+      "AccessRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new_client",
+              "plan_change"
+            ],
+            "title": "Kind"
+          },
+          "api_client_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Client Id"
+          },
+          "current_client_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Client Name"
+          },
+          "current_plan_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Plan Code"
+          },
+          "plan_code": {
+            "type": "string",
+            "title": "Plan Code"
+          },
+          "client_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Name"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "requested_by_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "partner_id",
+          "partner_name",
+          "kind",
+          "api_client_id",
+          "current_client_name",
+          "current_plan_code",
+          "plan_code",
+          "client_name",
+          "contact_email",
+          "note",
+          "status",
+          "decision_note",
+          "decided_at",
+          "requested_by_email",
+          "created_at"
+        ],
+        "title": "AccessRequestOut"
+      },
       "Account": {
         "properties": {
           "id": {
@@ -15425,6 +17079,15 @@
             "type": "string",
             "title": "Prefix"
           },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Environment",
+            "default": "live"
+          },
           "scopes": {
             "items": {
               "type": "string"
@@ -15523,6 +17186,16 @@
             "minLength": 2,
             "title": "Name"
           },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Environment",
+            "description": "test: a sandbox key (mock supplier, simulated bookings, nothing charged or billed)",
+            "default": "live"
+          },
           "scopes": {
             "items": {
               "type": "string",
@@ -15572,6 +17245,15 @@
           "prefix": {
             "type": "string",
             "title": "Prefix"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Environment",
+            "default": "live"
           },
           "scopes": {
             "items": {
@@ -18088,6 +19770,117 @@
         "type": "object",
         "title": "BranchUpdate"
       },
+      "BrandChannelChoice": {
+        "properties": {
+          "opted_in": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opted In",
+            "description": "true: on, false: off, null: back to the platform's setting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opted_in"
+        ],
+        "title": "BrandChannelChoice"
+      },
+      "BrandChannelOut": {
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Channel Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "cpa_percent": {
+            "type": "string",
+            "title": "Cpa Percent"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "The channel advertises this brand now"
+          },
+          "staff_setting": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Setting",
+            "description": "Set for this brand by the platform"
+          },
+          "self_serve": {
+            "type": "boolean",
+            "title": "Self Serve"
+          },
+          "brand_choice": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Choice",
+            "description": "The brand's own choice: on, off, or none"
+          },
+          "can_switch_on": {
+            "type": "boolean",
+            "title": "Can Switch On"
+          },
+          "clicks_30d": {
+            "type": "integer",
+            "title": "Clicks 30D"
+          },
+          "bookings_30d": {
+            "type": "integer",
+            "title": "Bookings 30D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel_id",
+          "code",
+          "name",
+          "kind",
+          "cpa_percent",
+          "active",
+          "staff_setting",
+          "self_serve",
+          "brand_choice",
+          "can_switch_on",
+          "clicks_30d",
+          "bookings_30d"
+        ],
+        "title": "BrandChannelOut"
+      },
       "BrandOut": {
         "properties": {
           "id": {
@@ -18248,6 +20041,89 @@
           "customer_signup"
         ],
         "title": "BrandSettings"
+      },
+      "BrandSupplierIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "reset": {
+            "type": "boolean",
+            "title": "Reset",
+            "description": "Remove the brand's setting and use the platform default",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "BrandSupplierIn"
+      },
+      "BrandSupplierOut": {
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Provider Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Used for this storefront"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority",
+            "description": "Lower is tried first"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "description": "Set by the platform; the brand cannot change it"
+          },
+          "customised": {
+            "type": "boolean",
+            "title": "Customised",
+            "description": "The brand (or platform) has a setting for this storefront"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider_id",
+          "code",
+          "name",
+          "product",
+          "enabled",
+          "priority",
+          "locked",
+          "customised"
+        ],
+        "title": "BrandSupplierOut"
       },
       "BrandUser": {
         "properties": {
@@ -18723,6 +20599,11 @@
             ],
             "title": "Notes"
           },
+          "brand_self_serve": {
+            "type": "boolean",
+            "title": "Brand Self Serve",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -18917,6 +20798,11 @@
             ],
             "title": "Notes"
           },
+          "brand_self_serve": {
+            "type": "boolean",
+            "title": "Brand Self Serve",
+            "default": false
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -19073,6 +20959,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "brand_self_serve": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Self Serve",
+            "description": "Brands may switch this channel on for themselves"
           }
         },
         "type": "object",
@@ -19959,6 +21857,106 @@
         },
         "type": "object",
         "title": "CostCentreUpdate"
+      },
+      "CreditNoteIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Leave out to void the invoice: credit everything still outstanding"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason",
+            "description": "Shown to the partner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "CreditNoteIn"
+      },
+      "CreditNoteOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "credit_note_number": {
+            "type": "string",
+            "title": "Credit Note Number"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Invoice Id"
+          },
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "voids_invoice": {
+            "type": "boolean",
+            "title": "Voids Invoice"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "credit_note_number",
+          "invoice_id",
+          "invoice_number",
+          "currency",
+          "amount",
+          "reason",
+          "voids_invoice",
+          "created_by_name",
+          "created_at"
+        ],
+        "title": "CreditNoteOut"
       },
       "CreditOut": {
         "properties": {
@@ -21806,6 +23804,45 @@
               }
             ],
             "title": "Resolution Note"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "webhook"
+            ],
+            "title": "Source",
+            "default": "manual"
+          },
+          "recovered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovered At",
+            "description": "When a lost chargeback was charged to the partner"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "recoverable": {
+            "type": "boolean",
+            "title": "Recoverable",
+            "default": false
           }
         },
         "type": "object",
@@ -21850,6 +23887,12 @@
               }
             ],
             "title": "Note"
+          },
+          "recover_from_partner": {
+            "type": "boolean",
+            "title": "Recover From Partner",
+            "description": "Lost: also charge the amount to the selling partner's wallet (the booking must have been sold by a partner)",
+            "default": false
           }
         },
         "type": "object",
@@ -22117,6 +24160,65 @@
             "type": "array",
             "title": "Dns Records",
             "description": "What the brand must publish (custom domains)"
+          },
+          "certificate": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "waiting",
+              "active",
+              "expiring",
+              "error"
+            ],
+            "title": "Certificate",
+            "description": "HTTPS certificate at the edge (custom domains)",
+            "default": "not_applicable"
+          },
+          "certificate_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Expires At"
+          },
+          "certificate_issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Issuer"
+          },
+          "certificate_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Checked At"
+          },
+          "certificate_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Error"
           }
         },
         "type": "object",
@@ -22289,7 +24391,8 @@
             "type": "string",
             "enum": [
               "sub_agent",
-              "sub_reseller"
+              "sub_reseller",
+              "corporate_client"
             ],
             "title": "Relationship Type"
           },
@@ -24472,6 +26575,12 @@
             "type": "integer",
             "title": "Line Count"
           },
+          "credited": {
+            "type": "string",
+            "title": "Credited",
+            "description": "Credit notes against this invoice",
+            "default": "0"
+          },
           "paid": {
             "type": "string",
             "title": "Paid",
@@ -24488,7 +26597,8 @@
               "partially_paid",
               "open",
               "overdue",
-              "credit_note"
+              "credit_note",
+              "credited"
             ],
             "title": "Status"
           },
@@ -24502,6 +26612,13 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "credit_notes": {
+            "items": {
+              "$ref": "#/components/schemas/CreditNoteOut"
+            },
+            "type": "array",
+            "title": "Credit Notes"
           },
           "bill_to": {
             "type": "string",
@@ -24682,6 +26799,12 @@
             "type": "integer",
             "title": "Line Count"
           },
+          "credited": {
+            "type": "string",
+            "title": "Credited",
+            "description": "Credit notes against this invoice",
+            "default": "0"
+          },
           "paid": {
             "type": "string",
             "title": "Paid",
@@ -24698,7 +26821,8 @@
               "partially_paid",
               "open",
               "overdue",
-              "credit_note"
+              "credit_note",
+              "credited"
             ],
             "title": "Status"
           },
@@ -29678,6 +31802,46 @@
               }
             ],
             "title": "Computed At"
+          },
+          "contested_offers": {
+            "type": "integer",
+            "title": "Contested Offers",
+            "description": "Itineraries also offered by another provider",
+            "default": 0
+          },
+          "price_wins": {
+            "type": "integer",
+            "title": "Price Wins",
+            "description": "Of those, how many this provider won by being cheapest",
+            "default": 0
+          },
+          "price_win_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Win Rate"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings",
+            "default": 0
+          },
+          "look_to_book": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Look To Book",
+            "description": "Searches per booking in the window"
           }
         },
         "type": "object",
@@ -30614,6 +32778,12 @@
               }
             ],
             "title": "Terms Per Passenger"
+          },
+          "terms_overrides": {
+            "type": "integer",
+            "title": "Terms Overrides",
+            "description": "Carrier/route-specific rates in the current terms",
+            "default": 0
           }
         },
         "type": "object",
@@ -30713,6 +32883,12 @@
             ],
             "title": "Conversion Rate",
             "description": "Bookings per click"
+          },
+          "unconverted": {
+            "type": "integer",
+            "title": "Unconverted",
+            "description": "Events in other currencies with no exchange rate, left out of amounts",
+            "default": 0
           }
         },
         "type": "object",
@@ -30779,6 +32955,15 @@
               }
             ],
             "title": "Note"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/TermsOverride-Input"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Overrides",
+            "description": "Carrier- or route-specific rates"
           }
         },
         "type": "object",
@@ -30802,6 +32987,13 @@
           "per_passenger": {
             "type": "boolean",
             "title": "Per Passenger"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/TermsOverride-Output"
+            },
+            "type": "array",
+            "title": "Overrides"
           },
           "currency": {
             "type": "string",
@@ -31639,6 +33831,231 @@
         ],
         "title": "SalesRow"
       },
+      "SavedReportIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "report": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "suppliers",
+              "partner_sales",
+              "brand_sales"
+            ],
+            "title": "Report"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group By",
+            "description": "Grouping, as on the report page"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel",
+            "description": "sales: one channel only"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id",
+            "description": "sales: one brand only; brand_sales: the brand (required)"
+          },
+          "date_range": {
+            "type": "string",
+            "enum": [
+              "last_7_days",
+              "last_30_days",
+              "month_to_date",
+              "last_month"
+            ],
+            "title": "Date Range",
+            "default": "last_month"
+          },
+          "schedule": {
+            "type": "string",
+            "enum": [
+              "none",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Schedule",
+            "default": "none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "report"
+        ],
+        "title": "SavedReportIn"
+      },
+      "SavedReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "report": {
+            "type": "string",
+            "enum": [
+              "sales",
+              "suppliers",
+              "partner_sales",
+              "brand_sales"
+            ],
+            "title": "Report"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "date_range": {
+            "type": "string",
+            "enum": [
+              "last_7_days",
+              "last_30_days",
+              "month_to_date",
+              "last_month"
+            ],
+            "title": "Date Range"
+          },
+          "schedule": {
+            "type": "string",
+            "enum": [
+              "none",
+              "weekly",
+              "monthly"
+            ],
+            "title": "Schedule"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "report",
+          "params",
+          "date_range",
+          "schedule",
+          "last_sent_at",
+          "last_error",
+          "created_at"
+        ],
+        "title": "SavedReportOut"
+      },
+      "SavedReportUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "date_range": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "last_7_days",
+                  "last_30_days",
+                  "month_to_date",
+                  "last_month"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Range"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "weekly",
+                  "monthly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule"
+          }
+        },
+        "type": "object",
+        "title": "SavedReportUpdate"
+      },
       "SavedTravellerRef": {
         "properties": {
           "traveller_id": {
@@ -32258,7 +34675,8 @@
             "type": "string",
             "enum": [
               "invoice",
-              "payment"
+              "payment",
+              "credit_note"
             ],
             "title": "Kind"
           },
@@ -33200,6 +35618,132 @@
         },
         "type": "object",
         "title": "TenantUpdate"
+      },
+      "TermsOverride-Input": {
+        "properties": {
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier",
+            "description": "IATA airline code, e.g. BA"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "markup_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Markup Percent",
+            "default": "0"
+          },
+          "markup_fixed": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Markup Fixed",
+            "default": "0"
+          }
+        },
+        "type": "object",
+        "title": "TermsOverride",
+        "description": "A different rate for one carrier and/or route. The most specific match wins (carrier + origin +\ndestination beats carrier only); trips matching no override use the base rate."
+      },
+      "TermsOverride-Output": {
+        "properties": {
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier",
+            "description": "IATA airline code, e.g. BA"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "markup_percent": {
+            "type": "string",
+            "title": "Markup Percent",
+            "default": "0"
+          },
+          "markup_fixed": {
+            "type": "string",
+            "title": "Markup Fixed",
+            "default": "0"
+          }
+        },
+        "type": "object",
+        "title": "TermsOverride",
+        "description": "A different rate for one carrier and/or route. The most specific match wins (carrier + origin +\ndestination beats carrier only); trips matching no override use the base rate."
       },
       "TicketCounts": {
         "properties": {
@@ -34844,6 +37388,30 @@
         ],
         "title": "WalletOut"
       },
+      "WebhookAck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "WebhookAck"
+      },
       "WebhookCreated": {
         "properties": {
           "id": {
@@ -34893,6 +37461,35 @@
           "failed": {
             "type": "integer",
             "title": "Failed"
+          },
+          "consecutive_failures": {
+            "type": "integer",
+            "title": "Consecutive Failures",
+            "description": "Deliveries in a row that failed for good",
+            "default": 0
+          },
+          "disabled_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled Reason"
+          },
+          "disabled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled At"
           },
           "secret": {
             "type": "string",
@@ -35007,6 +37604,35 @@
           "failed": {
             "type": "integer",
             "title": "Failed"
+          },
+          "consecutive_failures": {
+            "type": "integer",
+            "title": "Consecutive Failures",
+            "description": "Deliveries in a row that failed for good",
+            "default": 0
+          },
+          "disabled_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled Reason"
+          },
+          "disabled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disabled At"
           }
         },
         "type": "object",

@@ -353,6 +353,44 @@ async def settle(uow: UnitOfWork, partner_id: UUID, amount: Decimal, reference: 
     return fid
 
 
+async def recover_chargeback(uow: UnitOfWork, partner_id: UUID, amount: Decimal, *, currency: str, dispute_id: UUID,
+                             booking_reference: str) -> UUID:
+    """A lost card chargeback charged to the selling partner: Dr partner_wallet / Cr chargeback_losses."""
+    ref = await partner_ref(uow, partner_id)
+    if currency != ref.currency:
+        raise Unprocessable(f"The chargeback is in {currency}; the partner's wallet is in {ref.currency}",
+                            extra={"code": "currency_mismatch"})
+    async with uow.system():
+        w = await lock_wallet(uow, ref)
+        if w.balance - w.held < amount:
+            raise Conflict(f"The partner's wallet has only {w.balance - w.held:.2f} {ref.currency} available",
+                           extra={"code": "insufficient_funds"})
+        reason = f"Chargeback recovered on {booking_reference}"
+        txn = await _post(uow, ref, "chargeback_recovery", f"chargeback-recovery:{dispute_id}", reason,
+                          [debit("partner_wallet", amount, partner_id), credit("chargeback_losses", amount)],
+                          metadata={"dispute_id": str(dispute_id)})
+        await uow.execute("update public.b2b_wallets set balance = balance - :a where partner_id = :p",
+                          {"a": amount, "p": partner_id})
+        return await _log(uow, ref, WALLET, "adjustment", -amount, ledger_txn=txn, note=reason)
+
+
+async def credit_note(uow: UnitOfWork, partner_id: UUID, amount: Decimal, *, number: str, reason: str) -> UUID:
+    """A credit note against an invoice: the partner owes less (Dr credit_notes_issued / Cr partner_receivable)."""
+    ref = await partner_ref(uow, partner_id)
+    async with uow.system():
+        c = await lock_credit(uow, partner_id)
+        if c is None:
+            raise NotFound("This partner has no credit account")
+        if amount > c.used:
+            raise Unprocessable(f"Only {c.used} {ref.currency} is owed on credit", extra={"code": "overcredit"})
+        txn = await _post(uow, ref, "credit_note", f"credit-note:{number}", f"Credit note {number}: {reason}",
+                          [debit("credit_notes_issued", amount), credit("partner_receivable", amount, partner_id)],
+                          metadata={"credit_note": number})
+        await uow.execute("update public.b2b_credit_accounts set used = used - :a where partner_id = :p",
+                          {"a": amount, "p": partner_id})
+        return await _log(uow, ref, CREDIT, "credit_note", amount, ledger_txn=txn, reference=number, note=reason)
+
+
 async def set_credit(uow: UnitOfWork, partner_id: UUID, *, credit_limit: Decimal, status: str,
                      payment_terms_days: int, overdue_grace_days: int | None = 7) -> None:
     ref = await partner_ref(uow, partner_id)

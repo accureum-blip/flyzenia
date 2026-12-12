@@ -655,6 +655,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/partners/{partner_id}/relationships/{relationship_id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reseller terms history for a relationship, newest first */
+        get: operations["relationship_terms_v1_admin_partners__partner_id__relationships__relationship_id__terms_get"];
+        /** Set reseller terms on the parent partner's behalf (closes the current terms) */
+        put: operations["set_relationship_terms_v1_admin_partners__partner_id__relationships__relationship_id__terms_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/partners/{partner_id}/invitations": {
         parameters: {
             query?: never;
@@ -2063,6 +2081,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/invoices/{invoice_id}/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Credit part of an invoice, or void it (no amount: credit everything outstanding) */
+        post: operations["credit_invoice_v1_admin_finance_invoices__invoice_id__credit_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/finance/invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The invoice as a PDF */
+        get: operations["invoice_pdf_v1_admin_finance_invoices__invoice_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/ageing": {
         parameters: {
             query?: never;
@@ -2149,6 +2201,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/finance/disputes/{dispute_id}/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Charge a lost chargeback to the selling partner's wallet */
+        post: operations["recover_dispute_v1_admin_finance_disputes__dispute_id__recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/finance/reports/sales": {
         parameters: {
             query?: never;
@@ -2209,6 +2278,23 @@ export interface paths {
         };
         /** An invoice with its lines */
         get: operations["my_invoice_v1_partner_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My invoice as a PDF */
+        get: operations["my_invoice_pdf_v1_partner_invoices__invoice_id__pdf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2349,6 +2435,23 @@ export interface paths {
         put?: never;
         /** Check the DNS record now */
         post: operations["verify_domain_v1_tenants__tenant_id__domains__domain_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/domains/{domain_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the domain's HTTPS certificate now */
+        post: operations["check_certificate_v1_tenants__tenant_id__domains__domain_id__certificate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2510,6 +2613,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suppliers the platform allows for white-label, and whether this storefront uses them */
+        get: operations["brand_suppliers_v1_tenants__tenant_id__suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/suppliers/{provider_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch a supplier on or off for this storefront, or change its priority */
+        put: operations["set_brand_supplier_v1_tenants__tenant_id__suppliers__provider_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/bills": {
         parameters: {
             query?: never;
@@ -2536,6 +2673,23 @@ export interface paths {
         };
         /** A subscription bill */
         get: operations["brand_bill_v1_tenants__tenant_id__bills__bill_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/bills/{bill_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A subscription bill as a PDF */
+        get: operations["brand_bill_pdf_v1_tenants__tenant_id__bills__bill_id__pdf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2699,6 +2853,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/tenant-bills/{bill_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A brand's bill as a PDF */
+        get: operations["bill_pdf_v1_admin_tenant_bills__bill_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/tenant-bills/{bill_id}/paid": {
         parameters: {
             query?: never;
@@ -2854,6 +3025,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/api-bills/{bill_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An API bill as a PDF */
+        get: operations["bill_pdf_v1_admin_api_bills__bill_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/api-bills/{bill_id}/paid": {
         parameters: {
             query?: never;
@@ -2865,6 +3053,40 @@ export interface paths {
         put?: never;
         /** Record payment of a bill */
         post: operations["bill_paid_v1_admin_api_bills__bill_id__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/api-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partners' API access requests */
+        get: operations["access_requests_v1_admin_api_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/api-requests/{request_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve (creates the client or changes the plan) or decline a request */
+        post: operations["decide_request_v1_admin_api_requests__request_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3061,6 +3283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api-clients/{client_id}/bills/{bill_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An API bill as a PDF */
+        get: operations["client_bill_pdf_v1_api_clients__client_id__bills__bill_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/partner/api-clients": {
         parameters: {
             query?: never;
@@ -3072,6 +3311,58 @@ export interface paths {
         get: operations["my_clients_v1_partner_api_clients_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/api-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API plans you can ask for */
+        get: operations["my_plans_v1_partner_api_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/api-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your API access requests */
+        get: operations["my_requests_v1_partner_api_requests_get"];
+        put?: never;
+        /** Ask for a new API client or a plan change */
+        post: operations["request_access_v1_partner_api_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/api-requests/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw a waiting request */
+        post: operations["withdraw_request_v1_partner_api_requests__request_id__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3292,7 +3583,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Metasearch feed: priced offers with deeplinks (X-Feed-Token) */
+        /** Metasearch feed: priced offers with deeplinks (X-Feed-Token); JSON or XML */
         get: operations["meta_flights_meta_v1_flights_get"];
         put?: never;
         post?: never;
@@ -3313,6 +3604,57 @@ export interface paths {
         put?: never;
         /** Record a deeplink/campaign click (called by the storefront's /r/<token> route) */
         post: operations["record_click_v1_marketing_clicks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/marketing/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Marketing channels that can advertise this storefront */
+        get: operations["brand_channels_v1_tenants__tenant_id__marketing_channels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/marketing/channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch a channel on or off for this storefront (null: back to the platform setting) */
+        put: operations["brand_channel_choice_v1_tenants__tenant_id__marketing_channels__channel_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/marketing/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** This storefront's clicks, bookings, conversions and cost by channel, campaign or day */
+        get: operations["brand_report_v1_tenants__tenant_id__marketing_report_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3803,10 +4145,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks/payments/{gateway}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Payment provider events (chargebacks) */
+        post: operations["payment_event_v1_webhooks_payments__gateway__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My saved reports */
+        get: operations["list_saved_v1_reports_saved_get"];
+        put?: never;
+        /** Save a report (and optionally schedule it) */
+        post: operations["create_saved_v1_reports_saved_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/saved/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a saved report */
+        delete: operations["delete_saved_v1_reports_saved__report_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename, change the range or schedule */
+        patch: operations["update_saved_v1_reports_saved__report_id__patch"];
+        trace?: never;
+    };
+    "/v1/reports/saved/{report_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email the report to me now */
+        post: operations["send_now_v1_reports_saved__report_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessDecision */
+        AccessDecision: {
+            /** Approve */
+            approve: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /** AccessRequestIn */
+        AccessRequestIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new_client" | "plan_change";
+            /** Plan Code */
+            plan_code: string;
+            /**
+             * Api Client Id
+             * @description plan_change: the client to move
+             */
+            api_client_id?: string | null;
+            /**
+             * Client Name
+             * @description new_client: its name
+             */
+            client_name?: string | null;
+            /**
+             * Contact Email
+             * @description new_client: technical contact
+             */
+            contact_email?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** AccessRequestOut */
+        AccessRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Name */
+            partner_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new_client" | "plan_change";
+            /** Api Client Id */
+            api_client_id: string | null;
+            /** Current Client Name */
+            current_client_name: string | null;
+            /** Current Plan Code */
+            current_plan_code: string | null;
+            /** Plan Code */
+            plan_code: string;
+            /** Client Name */
+            client_name: string | null;
+            /** Contact Email */
+            contact_email: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "declined" | "withdrawn";
+            /** Decision Note */
+            decision_note: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Requested By Email */
+            requested_by_email: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** Account */
         Account: {
             /** Id */
@@ -4368,6 +4864,12 @@ export interface components {
             name: string;
             /** Prefix */
             prefix: string;
+            /**
+             * Environment
+             * @default live
+             * @enum {string}
+             */
+            environment: "live" | "test";
             /** Scopes */
             scopes: string[];
             /** Expires At */
@@ -4398,6 +4900,13 @@ export interface components {
         ApiKeyIn: {
             /** Name */
             name: string;
+            /**
+             * Environment
+             * @description test: a sandbox key (mock supplier, simulated bookings, nothing charged or billed)
+             * @default live
+             * @enum {string}
+             */
+            environment: "live" | "test";
             /** Scopes */
             scopes: ("search" | "bookings.read" | "bookings.write" | "bookings.cancel")[];
             /**
@@ -4417,6 +4926,12 @@ export interface components {
             name: string;
             /** Prefix */
             prefix: string;
+            /**
+             * Environment
+             * @default live
+             * @enum {string}
+             */
+            environment: "live" | "test";
             /** Scopes */
             scopes: string[];
             /** Expires At */
@@ -5260,6 +5775,53 @@ export interface components {
             /** Status */
             status?: ("active" | "closed") | null;
         };
+        /** BrandChannelChoice */
+        BrandChannelChoice: {
+            /**
+             * Opted In
+             * @description true: on, false: off, null: back to the platform's setting
+             */
+            opted_in: boolean | null;
+        };
+        /** BrandChannelOut */
+        BrandChannelOut: {
+            /**
+             * Channel Id
+             * Format: uuid
+             */
+            channel_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Cpa Percent */
+            cpa_percent: string;
+            /**
+             * Active
+             * @description The channel advertises this brand now
+             */
+            active: boolean;
+            /**
+             * Staff Setting
+             * @description Set for this brand by the platform
+             */
+            staff_setting: ("on" | "off") | null;
+            /** Self Serve */
+            self_serve: boolean;
+            /**
+             * Brand Choice
+             * @description The brand's own choice: on, off, or none
+             */
+            brand_choice: boolean | null;
+            /** Can Switch On */
+            can_switch_on: boolean;
+            /** Clicks 30D */
+            clicks_30d: number;
+            /** Bookings 30D */
+            bookings_30d: number;
+        };
         /** BrandOut */
         BrandOut: {
             /**
@@ -5325,6 +5887,56 @@ export interface components {
             products: string[];
             /** Customer Signup */
             customer_signup: boolean;
+        };
+        /** BrandSupplierIn */
+        BrandSupplierIn: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Priority */
+            priority?: number | null;
+            /**
+             * Reset
+             * @description Remove the brand's setting and use the platform default
+             * @default false
+             */
+            reset: boolean;
+        };
+        /** BrandSupplierOut */
+        BrandSupplierOut: {
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Product */
+            product: string;
+            /**
+             * Enabled
+             * @description Used for this storefront
+             */
+            enabled: boolean;
+            /**
+             * Priority
+             * @description Lower is tried first
+             */
+            priority: number;
+            /**
+             * Locked
+             * @description Set by the platform; the brand cannot change it
+             */
+            locked: boolean;
+            /**
+             * Customised
+             * @description The brand (or platform) has a setting for this storefront
+             */
+            customised: boolean;
         };
         /** BrandUser */
         BrandUser: {
@@ -5479,6 +6091,11 @@ export interface components {
             /** Notes */
             notes: string | null;
             /**
+             * Brand Self Serve
+             * @default false
+             */
+            brand_self_serve: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -5560,6 +6177,11 @@ export interface components {
             /** Notes */
             notes: string | null;
             /**
+             * Brand Self Serve
+             * @default false
+             */
+            brand_self_serve: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -5602,6 +6224,11 @@ export interface components {
             max_offers?: number | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Brand Self Serve
+             * @description Brands may switch this channel on for themselves
+             */
+            brand_self_serve?: boolean | null;
         };
         /** ClickIn */
         ClickIn: {
@@ -5927,6 +6554,51 @@ export interface components {
             name?: string | null;
             /** Status */
             status?: ("active" | "closed") | null;
+        };
+        /** CreditNoteIn */
+        CreditNoteIn: {
+            /**
+             * Amount
+             * @description Leave out to void the invoice: credit everything still outstanding
+             */
+            amount?: number | string | null;
+            /**
+             * Reason
+             * @description Shown to the partner
+             */
+            reason: string;
+        };
+        /** CreditNoteOut */
+        CreditNoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Credit Note Number */
+            credit_note_number: string;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Invoice Number */
+            invoice_number: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /** Reason */
+            reason: string;
+            /** Voids Invoice */
+            voids_invoice: boolean;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CreditOut */
         CreditOut: {
@@ -6543,6 +7215,24 @@ export interface components {
             resolved_by_name: string | null;
             /** Resolution Note */
             resolution_note: string | null;
+            /**
+             * Source
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "webhook";
+            /**
+             * Recovered At
+             * @description When a lost chargeback was charged to the partner
+             */
+            recovered_at?: string | null;
+            /** Partner Id */
+            partner_id?: string | null;
+            /**
+             * Recoverable
+             * @default false
+             */
+            recoverable: boolean;
         };
         /** DisputeResolve */
         DisputeResolve: {
@@ -6553,6 +7243,12 @@ export interface components {
             outcome: "won" | "lost";
             /** Note */
             note?: string | null;
+            /**
+             * Recover From Partner
+             * @description Lost: also charge the amount to the selling partner's wallet (the booking must have been sold by a partner)
+             * @default false
+             */
+            recover_from_partner: boolean;
         };
         /** DnsRecord */
         DnsRecord: {
@@ -6662,6 +7358,21 @@ export interface components {
              * @description What the brand must publish (custom domains)
              */
             dns_records: components["schemas"]["DnsRecord"][];
+            /**
+             * Certificate
+             * @description HTTPS certificate at the edge (custom domains)
+             * @default not_applicable
+             * @enum {string}
+             */
+            certificate: "not_applicable" | "waiting" | "active" | "expiring" | "error";
+            /** Certificate Expires At */
+            certificate_expires_at?: string | null;
+            /** Certificate Issuer */
+            certificate_issuer?: string | null;
+            /** Certificate Checked At */
+            certificate_checked_at?: string | null;
+            /** Certificate Error */
+            certificate_error?: string | null;
         };
         /** DownloadLink */
         DownloadLink: {
@@ -6737,7 +7448,7 @@ export interface components {
              * Relationship Type
              * @enum {string}
              */
-            relationship_type: "sub_agent" | "sub_reseller";
+            relationship_type: "sub_agent" | "sub_reseller" | "corporate_client";
             /** Legal Name */
             legal_name: string;
             /** Trading Name */
@@ -7536,6 +8247,12 @@ export interface components {
             /** Line Count */
             line_count: number;
             /**
+             * Credited
+             * @description Credit notes against this invoice
+             * @default 0
+             */
+            credited: string;
+            /**
              * Paid
              * @description Settlements applied, oldest invoice first
              */
@@ -7546,11 +8263,13 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "paid" | "partially_paid" | "open" | "overdue" | "credit_note";
+            status: "paid" | "partially_paid" | "open" | "overdue" | "credit_note" | "credited";
             /** Days Overdue */
             days_overdue: number;
             /** Lines */
             lines: components["schemas"]["InvoiceLineOut"][];
+            /** Credit Notes */
+            credit_notes?: components["schemas"]["CreditNoteOut"][];
             /** Bill To */
             bill_to: string;
             /** Bill To Address */
@@ -7634,6 +8353,12 @@ export interface components {
             /** Line Count */
             line_count: number;
             /**
+             * Credited
+             * @description Credit notes against this invoice
+             * @default 0
+             */
+            credited: string;
+            /**
              * Paid
              * @description Settlements applied, oldest invoice first
              */
@@ -7644,7 +8369,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "paid" | "partially_paid" | "open" | "overdue" | "credit_note";
+            status: "paid" | "partially_paid" | "open" | "overdue" | "credit_note" | "credited";
             /** Days Overdue */
             days_overdue: number;
         };
@@ -9343,6 +10068,30 @@ export interface components {
             status: string;
             /** Computed At */
             computed_at: string | null;
+            /**
+             * Contested Offers
+             * @description Itineraries also offered by another provider
+             * @default 0
+             */
+            contested_offers: number;
+            /**
+             * Price Wins
+             * @description Of those, how many this provider won by being cheapest
+             * @default 0
+             */
+            price_wins: number;
+            /** Price Win Rate */
+            price_win_rate?: string | null;
+            /**
+             * Bookings
+             * @default 0
+             */
+            bookings: number;
+            /**
+             * Look To Book
+             * @description Searches per booking in the window
+             */
+            look_to_book?: string | null;
         };
         /** ProviderSetting */
         ProviderSetting: {
@@ -9708,6 +10457,12 @@ export interface components {
             terms_markup_fixed?: string | null;
             /** Terms Per Passenger */
             terms_per_passenger?: boolean | null;
+            /**
+             * Terms Overrides
+             * @description Carrier/route-specific rates in the current terms
+             * @default 0
+             */
+            terms_overrides: number;
         };
         /** RelationshipCreate */
         RelationshipCreate: {
@@ -9749,6 +10504,12 @@ export interface components {
              * @description Bookings per click
              */
             conversion_rate: number | null;
+            /**
+             * Unconverted
+             * @description Events in other currencies with no exchange rate, left out of amounts
+             * @default 0
+             */
+            unconverted: number;
         };
         /** ResellerTermsIn */
         ResellerTermsIn: {
@@ -9771,6 +10532,11 @@ export interface components {
             per_passenger: boolean;
             /** Note */
             note?: string | null;
+            /**
+             * Overrides
+             * @description Carrier- or route-specific rates
+             */
+            overrides?: components["schemas"]["TermsOverride-Input"][];
         };
         /** ResellerTermsOut */
         ResellerTermsOut: {
@@ -9785,6 +10551,8 @@ export interface components {
             markup_fixed: string;
             /** Per Passenger */
             per_passenger: boolean;
+            /** Overrides */
+            overrides?: components["schemas"]["TermsOverride-Output"][];
             /** Currency */
             currency: string;
             /** Note */
@@ -10109,6 +10877,90 @@ export interface components {
              */
             platform_margin: string;
         };
+        /** SavedReportIn */
+        SavedReportIn: {
+            /** Name */
+            name: string;
+            /**
+             * Report
+             * @enum {string}
+             */
+            report: "sales" | "suppliers" | "partner_sales" | "brand_sales";
+            /**
+             * Group By
+             * @description Grouping, as on the report page
+             */
+            group_by?: string | null;
+            /**
+             * Channel
+             * @description sales: one channel only
+             */
+            channel?: string | null;
+            /**
+             * Tenant Id
+             * @description sales: one brand only; brand_sales: the brand (required)
+             */
+            tenant_id?: string | null;
+            /**
+             * Date Range
+             * @default last_month
+             * @enum {string}
+             */
+            date_range: "last_7_days" | "last_30_days" | "month_to_date" | "last_month";
+            /**
+             * Schedule
+             * @default none
+             * @enum {string}
+             */
+            schedule: "none" | "weekly" | "monthly";
+        };
+        /** SavedReportOut */
+        SavedReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Report
+             * @enum {string}
+             */
+            report: "sales" | "suppliers" | "partner_sales" | "brand_sales";
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Date Range
+             * @enum {string}
+             */
+            date_range: "last_7_days" | "last_30_days" | "month_to_date" | "last_month";
+            /**
+             * Schedule
+             * @enum {string}
+             */
+            schedule: "none" | "weekly" | "monthly";
+            /** Last Sent At */
+            last_sent_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SavedReportUpdate */
+        SavedReportUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Date Range */
+            date_range?: ("last_7_days" | "last_30_days" | "month_to_date" | "last_month") | null;
+            /** Schedule */
+            schedule?: ("none" | "weekly" | "monthly") | null;
+        };
         /**
          * SavedTravellerRef
          * @description A traveller saved on the customer's profile; the stored passport number is used without being shown.
@@ -10355,7 +11207,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "invoice" | "payment";
+            kind: "invoice" | "payment" | "credit_note";
             /** Reference */
             reference: string;
             /** Description */
@@ -10705,6 +11557,58 @@ export interface components {
             legal_name?: string | null;
             /** Contact Email */
             contact_email?: string | null;
+        };
+        /**
+         * TermsOverride
+         * @description A different rate for one carrier and/or route. The most specific match wins (carrier + origin +
+         *     destination beats carrier only); trips matching no override use the base rate.
+         */
+        "TermsOverride-Input": {
+            /**
+             * Carrier
+             * @description IATA airline code, e.g. BA
+             */
+            carrier?: string | null;
+            /** Origin */
+            origin?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Markup Percent
+             * @default 0
+             */
+            markup_percent: number | string;
+            /**
+             * Markup Fixed
+             * @default 0
+             */
+            markup_fixed: number | string;
+        };
+        /**
+         * TermsOverride
+         * @description A different rate for one carrier and/or route. The most specific match wins (carrier + origin +
+         *     destination beats carrier only); trips matching no override use the base rate.
+         */
+        "TermsOverride-Output": {
+            /**
+             * Carrier
+             * @description IATA airline code, e.g. BA
+             */
+            carrier?: string | null;
+            /** Origin */
+            origin?: string | null;
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Markup Percent
+             * @default 0
+             */
+            markup_percent: string;
+            /**
+             * Markup Fixed
+             * @default 0
+             */
+            markup_fixed: string;
         };
         /** TicketCounts */
         TicketCounts: {
@@ -11240,6 +12144,13 @@ export interface components {
             /** Available */
             available: string;
         };
+        /** WebhookAck */
+        WebhookAck: {
+            /** Status */
+            status: string;
+            /** Detail */
+            detail?: string | null;
+        };
         /** WebhookCreated */
         WebhookCreated: {
             /**
@@ -11267,6 +12178,16 @@ export interface components {
             pending: number;
             /** Failed */
             failed: number;
+            /**
+             * Consecutive Failures
+             * @description Deliveries in a row that failed for good
+             * @default 0
+             */
+            consecutive_failures: number;
+            /** Disabled Reason */
+            disabled_reason?: string | null;
+            /** Disabled At */
+            disabled_at?: string | null;
             /**
              * Secret
              * @description Signing secret. It is shown once; rotate it to get a new one.
@@ -11309,6 +12230,16 @@ export interface components {
             pending: number;
             /** Failed */
             failed: number;
+            /**
+             * Consecutive Failures
+             * @description Deliveries in a row that failed for good
+             * @default 0
+             */
+            consecutive_failures: number;
+            /** Disabled Reason */
+            disabled_reason?: string | null;
+            /** Disabled At */
+            disabled_at?: string | null;
         };
         /** WebhookUpdate */
         WebhookUpdate: {
@@ -12732,6 +13663,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relationship_terms_v1_admin_partners__partner_id__relationships__relationship_id__terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                relationship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerTermsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_relationship_terms_v1_admin_partners__partner_id__relationships__relationship_id__terms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                partner_id: string;
+                relationship_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerTermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerTermsOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -15652,7 +16651,7 @@ export interface operations {
         parameters: {
             query?: {
                 partner_id?: string | null;
-                status?: ("paid" | "partially_paid" | "open" | "overdue" | "credit_note") | null;
+                status?: ("paid" | "partially_paid" | "open" | "overdue" | "credit_note" | "credited") | null;
                 from?: string | null;
                 to?: string | null;
                 format?: "json" | "csv";
@@ -15736,6 +16735,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    credit_invoice_v1_admin_finance_invoices__invoice_id__credit_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invoice_pdf_v1_admin_finance_invoices__invoice_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -15951,6 +17016,37 @@ export interface operations {
             };
         };
     };
+    recover_dispute_v1_admin_finance_disputes__dispute_id__recover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sales_report_v1_admin_finance_reports_sales_get: {
         parameters: {
             query?: {
@@ -15959,6 +17055,8 @@ export interface operations {
                 from?: string | null;
                 to?: string | null;
                 format?: "json" | "csv";
+                /** @description One storefront brand only */
+                tenant_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -16070,6 +17168,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invoice_pdf_v1_partner_invoices__invoice_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -16384,6 +17513,38 @@ export interface operations {
         };
     };
     verify_domain_v1_tenants__tenant_id__domains__domain_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_certificate_v1_tenants__tenant_id__domains__domain_id__certificate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -16776,6 +17937,73 @@ export interface operations {
             };
         };
     };
+    brand_suppliers_v1_tenants__tenant_id__suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandSupplierOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_brand_supplier_v1_tenants__tenant_id__suppliers__provider_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandSupplierIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandSupplierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     brand_bills_v1_tenants__tenant_id__bills_get: {
         parameters: {
             query?: {
@@ -16828,6 +18056,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brand_bill_pdf_v1_tenants__tenant_id__bills__bill_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -17173,6 +18433,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bill_pdf_v1_admin_tenant_bills__bill_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -17541,6 +18832,37 @@ export interface operations {
             };
         };
     };
+    bill_pdf_v1_admin_api_bills__bill_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     bill_paid_v1_admin_api_bills__bill_id__paid_post: {
         parameters: {
             query?: never;
@@ -17563,6 +18885,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiBillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    access_requests_v1_admin_api_requests_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "declined" | "withdrawn") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_request_v1_admin_api_requests__request_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"];
                 };
             };
             /** @description Validation Error */
@@ -18034,6 +19422,38 @@ export interface operations {
             };
         };
     };
+    client_bill_pdf_v1_api_clients__client_id__bills__bill_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_clients_v1_partner_api_clients_get: {
         parameters: {
             query?: never;
@@ -18050,6 +19470,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiClientSummary"][];
+                };
+            };
+        };
+    };
+    my_plans_v1_partner_api_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiPlanOut"][];
+                };
+            };
+        };
+    };
+    my_requests_v1_partner_api_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"][];
+                };
+            };
+        };
+    };
+    request_access_v1_partner_api_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_request_v1_partner_api_requests__request_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -18553,6 +20077,7 @@ export interface operations {
                 site?: string | null;
                 currency?: string | null;
                 campaign?: string | null;
+                format?: "json" | "xml";
             };
             header?: {
                 "x-feed-token"?: string | null;
@@ -18569,6 +20094,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedResponse"];
+                    "application/xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -18602,6 +20128,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClickOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brand_channels_v1_tenants__tenant_id__marketing_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandChannelOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brand_channel_choice_v1_tenants__tenant_id__marketing_channels__channel_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrandChannelChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandChannelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brand_report_v1_tenants__tenant_id__marketing_report_get: {
+        parameters: {
+            query?: {
+                group_by?: "channel" | "campaign" | "day";
+                currency?: string | null;
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRow"][];
                 };
             };
             /** @description Validation Error */
@@ -19681,6 +21311,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporateView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payment_event_v1_webhooks_payments__gateway__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_v1_reports_saved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportOut"][];
+                };
+            };
+        };
+    };
+    create_saved_v1_reports_saved_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_v1_reports_saved__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_saved_v1_reports_saved__report_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedReportUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_now_v1_reports_saved__report_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReportOut"];
                 };
             };
             /** @description Validation Error */

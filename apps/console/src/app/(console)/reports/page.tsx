@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { inputClass } from "@/components/action-form";
 import { CsvLink, GroupPicker, RangeForm, ReportTable } from "@/components/finance-ui";
 import { money } from "@/lib/format";
+import { SavedReports } from "@/components/saved-reports";
 import { Loading, one, type Query } from "../desk/ui";
 
 const GROUPS = [["channel", "Channel"], ["partner", "Partner"], ["provider", "Supplier"], ["day", "Day"], ["month", "Month"]] as [string, string][];
@@ -30,10 +31,12 @@ async function Reports({ searchParams }: { searchParams: Promise<Query> }) {
   const group = (GROUPS.some(([g]) => g === one(q, "group_by")) ? one(q, "group_by") : "channel") as Group;
   const channel = (CHANNELS as readonly string[]).includes(one(q, "channel") ?? "") ? (one(q, "channel") as Channel) : null;
   const range = { from: one(q, "from") ?? null, to: one(q, "to") ?? null };
+  const tenant = one(q, "tenant_id") ?? null;
   const api = await serverApi();
-  const [{ data: sales, error }, { data: suppliers }] = await Promise.all([
-    api.GET("/v1/admin/finance/reports/sales", { params: { query: { group_by: group, channel, ...range } } }),
+  const [{ data: sales, error }, { data: suppliers }, { data: brands }] = await Promise.all([
+    api.GET("/v1/admin/finance/reports/sales", { params: { query: { group_by: group, channel, tenant_id: tenant, ...range } } }),
     api.GET("/v1/admin/finance/reports/suppliers", { params: { query: range } }),
+    api.GET("/v1/admin/tenants"),
   ]);
   if (!sales) return <p className="text-sm text-red-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
   return (
@@ -45,11 +48,18 @@ async function Reports({ searchParams }: { searchParams: Promise<Query> }) {
             <option value="">All</option>
             {CHANNELS.map((c) => <option key={c} value={c}>{c}</option>)}
           </select></label>
+        {brands && (
+          <label className="flex flex-col gap-1"><span className="text-slate-600">Brand</span>
+            <select name="tenant_id" defaultValue={tenant ?? ""} className={inputClass}>
+              <option value="">All</option>
+              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select></label>
+        )}
       </RangeForm>
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline gap-4">
           <h2 className="font-semibold">Sales by {GROUPS.find(([g]) => g === group)?.[1].toLowerCase()}</h2>
-          <CsvLink path="/v1/admin/finance/reports/sales" query={{ group_by: group, channel, ...range }} />
+          <CsvLink path="/v1/admin/finance/reports/sales" query={{ group_by: group, channel, tenant_id: tenant, ...range }} />
         </div>
         <ReportTable rows={sales} columns={[["sales", "Sales"], ["supplier_cost", "Supplier cost"], ["markup", "Markup"], ["fees", "Fees"],
           ["discount", "Discounts"], ["commission", "Commission"], ["reseller_markup", "Reseller markup"], ["agency_markup", "Agency markup"],
@@ -87,6 +97,7 @@ async function Reports({ searchParams }: { searchParams: Promise<Query> }) {
           </table>
         )}
       </section>
+      <SavedReports kind="sales" page="/reports" params={{ group_by: group, channel, tenant_id: tenant }} />
     </>
   );
 }

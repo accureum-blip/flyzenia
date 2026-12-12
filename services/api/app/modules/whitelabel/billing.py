@@ -284,10 +284,12 @@ async def _issue(uow: UnitOfWork, tenant: Any, first: date, last: date, created_
                      and (ends_on is null or ends_on >= :f)""", {"t": tenant.id, "f": first, "l": last})).all()]
     if not subs:
         return None
-    sales = [Sale(day=r.day, currency=r.currency.strip(), total=r.total_amount) for r in (await uow.execute(
-        """select (f.ticketed_at at time zone 'utc')::date as day, f.currency, f.total_amount
+    # Bookings cancelled before the bill is issued are not charged; refunds reduce the sales volume.
+    sales = [Sale(day=r.day, currency=r.currency.strip(), total=r.total) for r in (await uow.execute(
+        """select (f.ticketed_at at time zone 'utc')::date as day, f.currency,
+                  greatest(f.total_amount - f.refunded_amount, 0) as total
            from reporting.booking_facts f
-           where f.tenant_id = :t and f.channel = 'white_label'
+           where f.tenant_id = :t and f.channel = 'white_label' and f.cancelled_at is null
              and f.ticketed_at >= cast(:f as date) and f.ticketed_at < cast(:l as date) + 1""",
         {"t": tenant.id, "f": first, "l": last})).all()]
     fx = {(r.base.strip(), r.quote.strip()): r.rate for r in (await uow.execute(
@@ -373,4 +375,104 @@ async def mark_paid(uow: UnitOfWork, bill_id: UUID, reference: str) -> BillOut:
                where id = :id""", {"ref": reference.strip(), "by": uow.principal.user_id, "id": bill_id})
     await audit.record(uow, action="tenant.bill_paid", resource_type="tenant", resource_id=r.tenant_id,
                        tenant_id=r.tenant_id, after={"bill_number": r.bill_number, "reference": reference})
+    await _lift_unpaid_suspension(uow, r.tenant_id)
     return await bill(uow, bill_id)
+
+
+# ----------------------------------------------------------------- dunning --
+REMINDER_DAYS = (1, 7, 14)     # days overdue on which the brand is reminded
+SUSPEND_AFTER_DAYS = 30        # days overdue after which the storefront is suspended
+UNPAID_REASON = "Unpaid subscription bill"
+
+
+async def _lift_unpaid_suspension(uow: UnitOfWork, tenant_id: UUID) -> None:
+    """Re-activate a brand we suspended for non-payment once nothing is overdue past the limit."""
+    async with uow.system():
+        t = (await uow.execute("select status, status_reason from public.tenants where id = :t",
+                               {"t": tenant_id})).first()
+        if t is None or t.status != "suspended" or not (t.status_reason or "").startswith(UNPAID_REASON):
+            return
+        if (await uow.execute(
+                """select 1 from public.tenant_bills where tenant_id = :t and status = 'open'
+                     and due_date < cast(:d as date) - cast(:n as int)""",
+                {"t": tenant_id, "d": today(), "n": SUSPEND_AFTER_DAYS})).first():
+            return
+        await uow.execute("update public.tenants set status = 'active', status_reason = null where id = :t",
+                          {"t": tenant_id})
+    await audit.record(uow, action="tenant.activated", resource_type="tenant", resource_id=tenant_id,
+                       tenant_id=tenant_id, actor_type="system", after={"reason": "Overdue bills paid"})
+
+
+async def dunning(uow: UnitOfWork, on: date | None = None, tenant_id: UUID | None = None) -> dict[str, int]:
+    """Remind brands about overdue bills and suspend those overdue past the limit. Safe to re-run."""
+    on = on or today()
+    sent = suspended = 0
+    async with uow.system():
+        rows = (await uow.execute(
+            """select b.*, t.name as tenant_name, t.contact_email, t.status as tenant_status
+               from public.tenant_bills b join public.tenants t on t.id = b.tenant_id
+               where b.status = 'open' and b.due_date < :d and (cast(:t as uuid) is null or b.tenant_id = :t)
+               order by b.due_date""", {"d": on, "t": tenant_id})).all()
+    for r in rows:
+        days = (on - r.due_date).days
+        if days in REMINDER_DAYS and r.contact_email:
+            await queue_email(uow, tenant_id=r.tenant_id, template="tenant_bill_overdue",
+                              recipient=str(r.contact_email),
+                              payload={"name": r.tenant_name, "bill_number": r.bill_number, "days": str(days),
+                                       "total": str(r.total), "currency": r.currency.strip(),
+                                       "suspend_on": (r.due_date + timedelta(days=SUSPEND_AFTER_DAYS + 1)).isoformat()},
+                              dedupe_key=f"tenant-bill-overdue:{r.id}:{days}")
+            sent += 1
+        if days > SUSPEND_AFTER_DAYS and r.tenant_status == "active":
+            reason = f"{UNPAID_REASON} {r.bill_number} ({days} days overdue)"
+            async with uow.system():
+                await uow.execute(
+                    "update public.tenants set status = 'suspended', status_reason = :r "
+                    "where id = :t and status = 'active'",
+                    {"r": reason, "t": r.tenant_id})
+            await audit.record(uow, action="tenant.suspended", resource_type="tenant", resource_id=r.tenant_id,
+                               tenant_id=r.tenant_id, actor_type="system", after={"reason": reason})
+            suspended += 1
+    return {"reminders": sent, "suspended": suspended}
+
+
+@job("tenants.bill_dunning")
+async def bill_dunning(on: str | None = None, tenant_id: str | None = None) -> str:
+    """Celery beat, daily: overdue reminders and suspension for unpaid brand bills."""
+    async with runtime().db.unit_of_work(None) as uow:
+        out = await dunning(uow, date.fromisoformat(on) if on else None, UUID(tenant_id) if tenant_id else None)
+    log.info("tenant_bill_dunning", **out)
+    return f"{out['reminders']} reminders, {out['suspended']} suspended"
+
+
+def bill_footer(status: str, total: str, number: str, due: date, paid_reference: str | None) -> str:
+    if status == "paid":
+        return f"Paid{f' ({paid_reference})' if paid_reference else ''}. Thank you."
+    if status == "overdue":
+        return f"Overdue. Please pay {total} now, quoting {number}."
+    return f"Please pay {total} by {due}, quoting {number}."
+
+
+def bill_pdf(b: BillOut, issuer: str = "Flyzenia") -> bytes:
+    """The subscription bill as a PDF."""
+    from app.core.pdf import bill_document
+
+    def amt(v: str | Decimal) -> str:
+        return f"{Decimal(v):,.2f} {b.currency}"
+
+    lines: list[tuple[str, str]] = []
+    for ln in b.details.get("lines", []):
+        lines.append((f"Subscription {ln.get('from')} to {ln.get('to')} ({ln.get('billable_days')} paid days)",
+                      amt(ln.get("fee", "0"))))
+        if Decimal(ln.get("booking_fees", "0")):
+            lines.append((f"Booking fees: {ln.get('billable_bookings')} of {ln.get('bookings')} bookings above "
+                          f"{ln.get('included')} included", amt(ln["booking_fees"])))
+        if Decimal(ln.get("sales_fees", "0")):
+            lines.append((f"{ln.get('sales_percent')}% of sales of {amt(ln.get('sales_volume', '0'))}",
+                          amt(ln["sales_fees"])))
+    return bill_document(
+        issuer=issuer, heading="SUBSCRIPTION BILL", number=b.bill_number, bill_to=[b.tenant_name],
+        facts=[f"Number: {b.bill_number}", f"Issued: {b.issue_date}", f"Due: {b.due_date}",
+               f"Period: {b.period_from} to {b.period_to}"],
+        lines=lines, total=amt(b.total),
+        footer=bill_footer(b.status, amt(b.total), b.bill_number, b.due_date, b.paid_reference))

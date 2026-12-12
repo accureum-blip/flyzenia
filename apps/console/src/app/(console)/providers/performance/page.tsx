@@ -10,7 +10,7 @@ const TONE: Record<string, string> = {
   healthy: "bg-green-100 text-green-800", degraded: "bg-amber-100 text-amber-800",
   paused: "bg-red-100 text-red-800", unknown: "bg-gray-100 text-gray-700",
 };
-const pct = (v: string | null) => (v === null ? "—" : `${(Number(v) * 100).toFixed(1)}%`);
+const pct = (v: string | null | undefined) => (v == null ? "—" : `${(Number(v) * 100).toFixed(1)}%`);
 
 export default function PerformancePage() {
   return (
@@ -41,7 +41,7 @@ async function Performance() {
     <>
       <table className="text-sm">
         <thead>
-          <tr className="text-left text-slate-500"><th className="pr-4">Provider</th><th className="pr-4">Status</th><th className="pr-4 text-right">Score</th><th className="pr-4 text-right">Calls</th><th className="pr-4 text-right">Availability</th><th className="pr-4 text-right">Search</th><th className="pr-4 text-right">Book</th><th className="pr-4 text-right">p95 latency</th><th className="pr-4">Computed</th></tr>
+          <tr className="text-left text-slate-500"><th className="pr-4">Provider</th><th className="pr-4">Status</th><th className="pr-4 text-right">Score</th><th className="pr-4 text-right">Calls</th><th className="pr-4 text-right">Availability</th><th className="pr-4 text-right">Search</th><th className="pr-4 text-right">Book</th><th className="pr-4 text-right">p95 latency</th><th className="pr-4 text-right" title="Of itineraries another provider also offered, the share this one was cheapest for">Price wins</th><th className="pr-4 text-right" title="Searches per booking">Look-to-book</th><th className="pr-4">Computed</th></tr>
         </thead>
         <tbody>
           {data.scores.map((p) => (
@@ -54,6 +54,8 @@ async function Performance() {
               <td className="pr-4 text-right">{pct(p.search_success)} <span className="text-slate-400">({p.search_calls})</span></td>
               <td className="pr-4 text-right">{pct(p.book_success)} <span className="text-slate-400">({p.book_calls})</span></td>
               <td className="pr-4 text-right">{p.p95_latency_ms === null ? "—" : `${p.p95_latency_ms} ms`}</td>
+              <td className="pr-4 text-right">{pct(p.price_win_rate)} <span className="text-slate-400">({p.price_wins}/{p.contested_offers})</span></td>
+              <td className="pr-4 text-right">{p.look_to_book === null || p.look_to_book === undefined ? "—" : `${p.look_to_book}:1`}</td>
               <td className="pr-4 text-slate-500">{p.computed_at ? when(p.computed_at) : "never"}</td>
             </tr>
           ))}

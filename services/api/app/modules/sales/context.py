@@ -30,6 +30,7 @@ class SalesContext:
     api_client_id: UUID | None = None  # Phase 9
     resellers: tuple[ResellerTerm, ...] = ()   # upstream partners' terms, root first (Phase 6)
     reseller_path: tuple[UUID, ...] = ()       # every upstream partner, root first
+    sandbox: bool = False                      # API test key: the mock supplier only (Phase 9)
 
     def as_dict(self) -> dict[str, str | None]:
         return {

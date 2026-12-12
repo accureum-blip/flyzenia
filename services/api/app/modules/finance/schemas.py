@@ -7,12 +7,12 @@ from pydantic import BaseModel, Field
 
 from app.core.money import CurrencyAmounts
 
-InvoiceStatus = Literal["paid", "partially_paid", "open", "overdue", "credit_note"]
+InvoiceStatus = Literal["paid", "partially_paid", "open", "overdue", "credit_note", "credited"]
 
 
 # ------------------------------------------------------------------ invoices --
 class InvoiceSummary(CurrencyAmounts, BaseModel):
-    money_fields: ClassVar[tuple[str, ...]] = ("charges", "credits", "total", "paid", "outstanding")
+    money_fields: ClassVar[tuple[str, ...]] = ("charges", "credits", "total", "credited", "paid", "outstanding")
     id: UUID
     invoice_number: str
     partner_id: UUID
@@ -27,6 +27,7 @@ class InvoiceSummary(CurrencyAmounts, BaseModel):
     credits: Decimal
     total: Decimal
     line_count: int
+    credited: Decimal = Field(Decimal(0), description="Credit notes against this invoice")
     paid: Decimal = Field(description="Settlements applied, oldest invoice first")
     outstanding: Decimal
     status: InvoiceStatus
@@ -45,8 +46,29 @@ class InvoiceLineOut(CurrencyAmounts, BaseModel):
     amount: Decimal
 
 
+class CreditNoteOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("amount",)
+    id: UUID
+    credit_note_number: str
+    invoice_id: UUID
+    invoice_number: str
+    currency: str
+    amount: Decimal
+    reason: str
+    voids_invoice: bool
+    created_by_name: str | None
+    created_at: datetime
+
+
+class CreditNoteIn(BaseModel):
+    amount: Decimal | None = Field(None, gt=0, decimal_places=2,
+                                   description="Leave out to void the invoice: credit everything still outstanding")
+    reason: str = Field(min_length=5, max_length=500, description="Shown to the partner")
+
+
 class InvoiceDetail(InvoiceSummary):
     lines: list[InvoiceLineOut]
+    credit_notes: list[CreditNoteOut] = Field(default_factory=list)
     bill_to: str
     bill_to_address: dict[str, str | None]
     payment_terms_days: int
@@ -87,7 +109,7 @@ class AgeingRow(CurrencyAmounts, BaseModel):
 class StatementEntry(CurrencyAmounts, BaseModel):
     money_fields: ClassVar[tuple[str, ...]] = ("debit", "credit", "balance")
     date: date
-    kind: Literal["invoice", "payment"]
+    kind: Literal["invoice", "payment", "credit_note"]
     reference: str
     description: str
     invoice_id: UUID | None
@@ -138,6 +160,8 @@ class DisputeIn(BaseModel):
 class DisputeResolve(BaseModel):
     outcome: Literal["won", "lost"]
     note: str | None = Field(None, max_length=1000)
+    recover_from_partner: bool = Field(False, description="Lost: also charge the amount to the selling partner's "
+                                                          "wallet (the booking must have been sold by a partner)")
 
 
 class DisputeOut(CurrencyAmounts, BaseModel):
@@ -158,6 +182,10 @@ class DisputeOut(CurrencyAmounts, BaseModel):
     resolved_at: datetime | None
     resolved_by_name: str | None
     resolution_note: str | None
+    source: Literal["manual", "webhook"] = "manual"
+    recovered_at: datetime | None = Field(None, description="When a lost chargeback was charged to the partner")
+    partner_id: UUID | None = None
+    recoverable: bool = False
 
 
 # ------------------------------------------------------------------- reports --

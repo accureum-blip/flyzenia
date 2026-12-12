@@ -277,6 +277,7 @@ class Relationship(BaseModel):
     terms_markup_percent: Decimal | None = Field(None, description="Current reseller terms set by the parent")
     terms_markup_fixed: Decimal | None = None
     terms_per_passenger: bool | None = None
+    terms_overrides: int = Field(0, description="Carrier/route-specific rates in the current terms")
 
 
 class OnboardingStep(BaseModel):

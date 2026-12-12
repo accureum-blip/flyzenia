@@ -132,7 +132,8 @@ async def relationships(uow: UnitOfWork, partner_id: UUID) -> list[Relationship]
         select r.id, r.parent_partner_id, pp.legal_name as parent_name, r.child_partner_id,
                cp.legal_name as child_name, r.relationship_type, r.status::text as status, r.created_at,
                r.account_reference, t.markup_percent as terms_markup_percent,
-               t.markup_fixed as terms_markup_fixed, t.per_passenger as terms_per_passenger
+               t.markup_fixed as terms_markup_fixed, t.per_passenger as terms_per_passenger,
+               coalesce(jsonb_array_length(t.overrides), 0) as terms_overrides
         from public.b2b_partner_relationships r
         left join public.b2b_reseller_terms t on t.relationship_id = r.id and t.effective_to is null
         join public.b2b_partners pp on pp.id = r.parent_partner_id

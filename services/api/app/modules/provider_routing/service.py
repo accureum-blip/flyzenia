@@ -90,7 +90,13 @@ def decide(settings: list[dict[str, Any]]) -> tuple[bool, int]:
     return True, most_specific["priority"]
 
 
+SANDBOX_PROVIDER = "mock"
+
+
 async def resolve_providers(uow: UnitOfWork, ctx: SalesContext, product: str = "flight") -> list[ProviderConfig]:
+    if ctx.sandbox:
+        mock = await provider_by_code(uow, SANDBOX_PROVIDER)
+        return [mock] if mock is not None and product == "flight" else []
     scopes = applicable_scopes(ctx)
     async with uow.system():
         rows = (await uow.execute(

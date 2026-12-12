@@ -8,6 +8,9 @@ Every supplier call is logged in provider_health_logs (app.modules.provider_rout
 * p95 latency, compared with the latency target: latency_factor = min(1, target / p95).
 * score = 100 * (0.8 * availability + 0.2 * latency_factor); null while a provider has fewer than `min_calls` calls.
 * status: unknown (too little data), paused (availability < pause_below), degraded (< degraded_below), healthy.
+* price competitiveness (informational): of the itineraries offered by more than one provider in the window's
+  searches, the share this provider won by being cheapest (search_requests.providers).
+* look-to-book (informational): searches per booking made with this provider in the window.
 
 In "performance" mode, routing (resolve_providers) skips paused providers, unless that would leave none, in which
 case the best paused provider is kept, and ranks the rest by status, then score, then configured priority. In
@@ -63,6 +66,11 @@ class Score:
     p95_latency_ms: int | None
     score: Decimal | None
     status: str
+    contested_offers: int = 0
+    price_wins: int = 0
+    price_win_rate: Decimal | None = None
+    bookings: int = 0
+    look_to_book: Decimal | None = None
 
 
 def _ratio(ok: int, total: int) -> Decimal | None:
@@ -88,7 +96,12 @@ def score_provider(provider_id: UUID, stats: dict[str, Any], s: RoutingSettings)
         search_success=_ratio(int(stats.get("search_ok") or 0), int(stats.get("search_calls") or 0)),
         book_calls=int(stats.get("book_calls") or 0),
         book_success=_ratio(int(stats.get("book_ok") or 0), int(stats.get("book_calls") or 0)),
-        success_rate=rate, p95_latency_ms=p95, score=score, status=status)
+        success_rate=rate, p95_latency_ms=p95, score=score, status=status,
+        contested_offers=int(stats.get("contested") or 0), price_wins=int(stats.get("won") or 0),
+        price_win_rate=_ratio(int(stats.get("won") or 0), int(stats.get("contested") or 0)),
+        bookings=int(stats.get("bookings") or 0),
+        look_to_book=(Decimal(int(stats.get("search_calls") or 0)) / int(stats["bookings"])).quantize(Decimal("0.1"))
+        if stats.get("bookings") else None)
 
 
 def rank_providers[P: Routable](providers: list[P], scores: dict[UUID, tuple[str, Decimal | None]],
@@ -137,7 +150,15 @@ _STATS_SQL = """
            count(l.id) filter (where l.operation = 'book') as book_calls,
            count(l.id) filter (where l.operation = 'book' and (l.success or l.error_code = any(:rejections)))
              as book_ok,
-           percentile_disc(0.95) within group (order by l.latency_ms) as p95_latency_ms
+           percentile_disc(0.95) within group (order by l.latency_ms) as p95_latency_ms,
+           (select count(*) from public.bookings b where b.provider_id = p.id
+              and b.created_at > now() - make_interval(mins => :window)) as bookings,
+           (select coalesce(sum((x ->> 'contested')::int), 0) from public.search_requests s,
+                   jsonb_array_elements(s.providers) x
+             where s.created_at > now() - make_interval(mins => :window) and x ->> 'code' = p.code) as contested,
+           (select coalesce(sum((x ->> 'won')::int), 0) from public.search_requests s,
+                   jsonb_array_elements(s.providers) x
+             where s.created_at > now() - make_interval(mins => :window) and x ->> 'code' = p.code) as won
     from public.flight_api_providers p
     left join public.provider_health_logs l
       on l.provider_id = p.id and l.occurred_at > now() - make_interval(mins => :window)
@@ -155,15 +176,20 @@ async def compute_scores(uow: UnitOfWork) -> list[Score]:
             await uow.execute(
                 """insert into public.provider_scores
                      (provider_id, window_minutes, calls, search_calls, search_success, book_calls, book_success,
-                      success_rate, p95_latency_ms, score, status, computed_at)
+                      success_rate, p95_latency_ms, score, status, computed_at, contested_offers, price_wins,
+                      price_win_rate, bookings, look_to_book)
                    values (:provider_id, :window, :calls, :search_calls, :search_success, :book_calls, :book_success,
-                           :success_rate, :p95_latency_ms, :score, :status, now())
+                           :success_rate, :p95_latency_ms, :score, :status, now(), :contested_offers, :price_wins,
+                           :price_win_rate, :bookings, :look_to_book)
                    on conflict (provider_id) do update set
                      window_minutes = excluded.window_minutes, calls = excluded.calls,
                      search_calls = excluded.search_calls, search_success = excluded.search_success,
                      book_calls = excluded.book_calls, book_success = excluded.book_success,
                      success_rate = excluded.success_rate, p95_latency_ms = excluded.p95_latency_ms,
-                     score = excluded.score, status = excluded.status, computed_at = excluded.computed_at""",
+                     score = excluded.score, status = excluded.status, computed_at = excluded.computed_at,
+                     contested_offers = excluded.contested_offers, price_wins = excluded.price_wins,
+                     price_win_rate = excluded.price_win_rate, bookings = excluded.bookings,
+                     look_to_book = excluded.look_to_book""",
                 {**sc.__dict__, "window": settings.window_minutes})
     changed = [s for s in scores if s.status in ("paused", "degraded")]
     if changed:

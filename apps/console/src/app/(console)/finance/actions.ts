@@ -49,6 +49,28 @@ export async function rejectBankTransfer(_: FormState, form: FormData): Promise<
   return error ? problem(error) : { ok: "Transfer rejected; the partner was told" };
 }
 
+/** Finance: a credit note against an invoice; no amount voids what is outstanding. */
+export async function creditInvoice(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const amount = text(form, "amount");
+  const { error } = await api.POST("/v1/admin/finance/invoices/{invoice_id}/credit-notes", {
+    params: { path: { invoice_id: String(form.get("invoice_id")) } },
+    body: { amount: amount ?? null, reason: required(form, "reason") ?? "" },
+  });
+  refresh();
+  return error ? problem(error) : { ok: amount ? "Credit note issued" : "Invoice voided" };
+}
+
+/** Finance: charge a lost chargeback to the selling partner's wallet. */
+export async function recoverChargeback(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/admin/finance/disputes/{dispute_id}/recover", {
+    params: { path: { dispute_id: String(form.get("dispute_id")) } },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Charged to the partner's wallet" };
+}
+
 /** Finance: credit (positive) or debit (negative) a partner wallet. */
 export async function adjustWallet(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
@@ -137,7 +159,7 @@ export async function resolveDispute(_: FormState, form: FormData): Promise<Form
   const outcome = String(form.get("outcome")) as "won" | "lost";
   const { error } = await api.POST("/v1/admin/finance/disputes/{dispute_id}/resolve", {
     params: { path: { dispute_id: String(form.get("dispute_id")) } },
-    body: { outcome, note: text(form, "note") ?? null },
+    body: { outcome, note: text(form, "note") ?? null, recover_from_partner: false },
   });
   refresh();
   return error ? problem(error) : { ok: outcome === "won" ? "Marked won" : "Marked lost and posted to the ledger" };

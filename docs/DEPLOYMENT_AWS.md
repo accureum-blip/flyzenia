@@ -343,6 +343,7 @@ goes in a task definition or an image.
 | `SUPABASE_SECRET_KEY` | api, worker | §4.1 |
 | `PII_ENCRYPTION_KEY` | api, worker | `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `MARKETING_LINK_SECRET` | api, worker | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `PAYMENT_WEBHOOK_SECRET` | api | shared with the payment provider; signs `/v1/webhooks/payments/{gateway}` (endpoint is off while unset) |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | api, worker | §7 (after gap G1) |
 
 **`PII_ENCRYPTION_KEY` encrypts passport numbers. If you lose it, that data is unreadable.** Keep a copy in a
@@ -777,6 +778,8 @@ All settings are in `services/api/app/core/config.py`; names are case-insensitiv
 | `PII_ENCRYPTION_KEY` | dev key | secret; required outside local/test |
 | `MARKETING_LINK_SECRET` | dev value | secret; required outside local/test |
 | `MARKETING_CLICKS_PER_MINUTE` | `30` | per link |
+| `MARKETING_VISITOR_CLICKS_PER_HOUR` | `20` | per visitor and channel |
+| `PAYMENT_WEBHOOK_SECRET` | unset | secret; enables the chargeback webhook |
 | `OFFER_TTL_SECONDS` | `1200` | |
 | `PAYMENT_GATEWAY` | `mock` | only `mock` exists today (§14) |
 | `DOCUMENT_SCANNER`, `CLAMD_HOST`, `CLAMD_PORT` | `mock`, `127.0.0.1`, `3310` | `clamd` in production; `mock` only rejects the EICAR test file |

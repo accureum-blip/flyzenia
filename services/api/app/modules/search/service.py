@@ -52,6 +52,27 @@ def dedupe[T](priced: list[tuple[int, SupplierOffer, Decimal, T]]) -> list[T]:
     return [payload for i, (_, _, _, payload) in enumerate(priced) if i in keep]
 
 
+def price_competition(priced: list[tuple[int, SupplierOffer, Decimal, CachedOffer]],
+                      kept: list[CachedOffer]) -> tuple[dict[UUID, int], dict[UUID, int]]:
+    """For itineraries offered by more than one provider: per provider, how many it competed for and how many it
+    won (its offer was the one shown). Feeds price competitiveness in provider scores."""
+    by_itinerary: dict[tuple[Any, ...], set[UUID]] = {}
+    for _, supplier_offer, _, offer in priced:
+        by_itinerary.setdefault(itinerary_key(supplier_offer), set()).add(offer.provider_id)
+    kept_by_itinerary = {itinerary_key(o.supplier): o.provider_id for o in kept}
+    contested: dict[UUID, int] = {}
+    wins: dict[UUID, int] = {}
+    for k, provider_ids in by_itinerary.items():
+        if len(provider_ids) < 2:
+            continue
+        for pid in provider_ids:
+            contested[pid] = contested.get(pid, 0) + 1
+        winner = kept_by_itinerary.get(k)
+        if winner is not None:
+            wins[winner] = wins.get(winner, 0) + 1
+    return contested, wins
+
+
 async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRequest, *,
                          marketing_channel_id: UUID | None = None) -> FlightSearchResponse:
     """Search every eligible provider. Identical itineraries offered by several providers are shown once."""
@@ -84,6 +105,10 @@ async def search_flights(uow: UnitOfWork, ctx: SalesContext, req: FlightSearchRe
                             criteria=req.model_dump(mode="json"), provider_name=config.name)
         priced.append((rank[config.id], supplier_offer, offer.price.total_amount, offer))
     cached = dedupe(priced)
+    contested, wins = price_competition(priced, cached)
+    for entry, config in zip(per_provider, providers, strict=True):
+        entry["contested"] = contested.get(config.id, 0)
+        entry["won"] = wins.get(config.id, 0)
     for offer in cached:
         await save_offer(rt.redis, offer, rt.settings.offer_ttl_seconds)
     cached.sort(key=lambda o: (o.price.total_amount, o.supplier.journeys[0].departure_at))

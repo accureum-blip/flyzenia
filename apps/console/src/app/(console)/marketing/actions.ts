@@ -34,6 +34,7 @@ export async function updateChannel(_: FormState, form: FormData): Promise<FormS
       name: text(form, "name") ?? undefined, cpa_percent: text(form, "cpa_percent") ?? undefined,
       attribution_days: num(form, "attribution_days"), feed_requests_per_minute: num(form, "feed_requests_per_minute"),
       max_offers: num(form, "max_offers"), notes: text(form, "notes"),
+      brand_self_serve: form.get("brand_self_serve") === "1",
     },
   });
   refresh();
@@ -127,4 +128,16 @@ export async function makeLink(_: FormState, form: FormData): Promise<FormState>
   });
   if (error || !data) return problem(error);
   return { ok: "Link created", link: data.url };
+}
+
+/** Brand admin: switch a marketing channel on or off for their storefront (or back to the platform setting). */
+export async function setBrandChannel(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const choice = String(form.get("choice"));
+  const { data, error } = await api.PUT("/v1/tenants/{tenant_id}/marketing/channels/{channel_id}", {
+    params: { path: { tenant_id: String(form.get("tenant_id")), channel_id: String(form.get("channel_id")) } },
+    body: { opted_in: choice === "on" ? true : choice === "off" ? false : null },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `${data.name} is ${data.active ? "advertising" : "not advertising"} your storefront` };
 }

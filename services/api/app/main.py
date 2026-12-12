@@ -29,6 +29,8 @@ from app.modules.customers.my_travellers import router as my_travellers_router
 from app.modules.customers.router import router as customers_admin_router
 from app.modules.finance.router import admin_router as finance_admin_router
 from app.modules.finance.router import partner_router as finance_partner_router
+from app.modules.finance.saved_reports import router as saved_reports_router
+from app.modules.finance.webhooks import router as payment_webhooks_router
 from app.modules.funds.bank_transfers import admin_router as bank_transfers_admin_router
 from app.modules.funds.bank_transfers import partner_router as bank_transfers_partner_router
 from app.modules.funds.router import admin_router as funds_admin_router
@@ -37,6 +39,7 @@ from app.modules.health.router import router as health_router
 from app.modules.identity.account import router as account_router
 from app.modules.identity.router import router as identity_router
 from app.modules.marketing.router import admin_router as marketing_admin_router
+from app.modules.marketing.router import brand_router as marketing_brand_router
 from app.modules.marketing.router import public_router as marketing_public_router
 from app.modules.partners.router import admin_router as partners_admin_router
 from app.modules.partners.router import portal_router as partner_portal_router
@@ -95,11 +98,12 @@ def create_app() -> FastAPI:
                    pricing_admin_router, pricing_partner_router, corporate_router, reseller_router,
                    finance_admin_router, finance_partner_router, brand_router, tenants_admin_router,
                    api_admin_router, api_client_router, api_partner_router, distribution_router,
-                   marketing_admin_router, marketing_public_router, customers_admin_router,
+                   marketing_admin_router, marketing_public_router, marketing_brand_router, customers_admin_router,
                    support_router, users_admin_router, settings_admin_router,
                    account_router, dashboard_router, my_travellers_router,
                    bank_transfers_partner_router, bank_transfers_admin_router, corporate_delegations_router,
-                   partner_view_router):
+                   partner_view_router, payment_webhooks_router,
+                   saved_reports_router):
         app.include_router(router)
     api_docs.install(app)
     return app

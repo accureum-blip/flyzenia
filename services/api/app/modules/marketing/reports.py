@@ -1,7 +1,8 @@
 """Marketing report: clicks → bookings → conversions (ticketed) and cost, by channel, campaign, brand or day.
 
-Counts include every currency. Amounts (booked, converted, cost) are summed in one currency, by default the
-platform's; bookings in other currencies are counted but not added up (choose their currency to see them).
+Counts include every currency. Amounts (booked, converted, cost) are shown in one currency, by default the
+platform's: amounts in other currencies are converted at the latest exchange rate. Events in a currency with no rate
+are counted but left out of the amounts (`unconverted` says how many).
 """
 
 from datetime import date
@@ -31,7 +32,7 @@ async def platform_currency(uow: UnitOfWork) -> str:
 
 
 async def report(uow: UnitOfWork, group_by: Group, date_from: date, date_to: date, *, currency: str | None = None,
-                 channel_id: UUID | None = None) -> list[ReportRow]:
+                 channel_id: UUID | None = None, tenant_id: UUID | None = None) -> list[ReportRow]:
     currency = currency or await platform_currency(uow)
     key, label = _KEYS[group_by]
     async with uow.system():
@@ -42,21 +43,29 @@ async def report(uow: UnitOfWork, group_by: Group, date_from: date, date_to: dat
                    count(*) filter (where e.event_type = 'booking') as bookings,
                    count(*) filter (where e.event_type = 'conversion') as conversions,
                    count(*) filter (where e.event_type = 'cancellation') as cancellations,
-                   coalesce(sum(e.amount) filter (where e.event_type = 'booking' and e.currency = :cur), 0)
+                   round(coalesce(sum(e.amount * fx.rate) filter (where e.event_type = 'booking'), 0), 2)
                      as booked_amount,
-                   coalesce(sum(e.amount) filter (where e.event_type = 'conversion' and e.currency = :cur), 0)
+                   round(coalesce(sum(e.amount * fx.rate) filter (where e.event_type = 'conversion'), 0), 2)
                      as converted_amount,
-                   coalesce(sum(e.cost) filter (where e.event_type = 'conversion' and e.currency = :cur), 0) as cost
+                   round(coalesce(sum(e.cost * fx.rate) filter (where e.event_type = 'conversion'), 0), 2) as cost,
+                   count(*) filter (where e.amount is not null and e.event_type <> 'click' and fx.rate is null)
+                     as unconverted
             from public.marketing_attribution_events e
             join public.marketing_channels c on c.id = e.channel_id
             join public.tenants t on t.id = e.tenant_id
             left join public.marketing_campaigns k on k.id = e.campaign_id
+            left join lateral (
+              select case when trim(e.currency) = :cur then 1::numeric else (
+                select r.rate from public.fx_rates r where trim(r.base) = trim(e.currency) and trim(r.quote) = :cur
+                  and r.valid_from <= now() order by r.valid_from desc limit 1) end as rate) fx on true
             where e.occurred_at >= :from and e.occurred_at < (cast(:to as date) + 1)
               and (cast(:channel as uuid) is null or e.channel_id = :channel)
+              and (cast(:tenant as uuid) is null or e.tenant_id = :tenant)
             group by 1, 2
             order by {"1" if group_by == "day" else "3 desc, 2"}
             """,
-            {"cur": currency, "from": date_from, "to": date_to, "channel": channel_id})).mappings().all()
+            {"cur": currency, "from": date_from, "to": date_to, "channel": channel_id,
+             "tenant": tenant_id})).mappings().all()
     return [ReportRow(**r, currency=currency,
                       conversion_rate=round(r["bookings"] / r["clicks"], 4) if r["clicks"] else None)
             for r in rows]

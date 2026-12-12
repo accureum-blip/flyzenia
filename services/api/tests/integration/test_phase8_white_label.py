@@ -301,3 +301,92 @@ async def test_subscription_bills_posting_and_payment(client, as_user):
     assert res.status_code == 404
     res = await client.get("/v1/admin/tenant-bills", headers=finance, params={"tenant_id": tid, "format": "csv"})
     assert res.status_code == 200 and bill["bill_number"] in res.text
+
+
+# ---------------------------------------------------------------- gaps --
+async def test_overdue_bill_reminders_suspension_and_pdf(client, as_user):
+    from app.modules.whitelabel.billing import bill_dunning
+
+    brand = await new_brand(client, as_user, plan="growth")
+    tid, staff, finance = brand["id"], as_user(B2B), as_user(FINANCE)
+    last_month_end = date.today().replace(day=1) - timedelta(days=1)
+    async with runtime().db.engine.begin() as conn:
+        await conn.execute(text("update public.tenant_subscriptions set starts_on = :s where tenant_id = :t"),
+                           {"s": last_month_end.replace(day=1) - timedelta(days=40), "t": tid})
+    assert (await client.post(f"/v1/admin/tenants/{tid}/activate", headers=staff)).status_code == 200
+    [bill] = (await client.post("/v1/admin/tenant-bills/run", headers=finance,
+                                json={"month": f"{last_month_end:%Y-%m}", "tenant_id": tid})).json()
+    due = date.fromisoformat(bill["due_date"])
+
+    # The bill as a PDF, for staff and for the brand.
+    res = await client.get(f"/v1/admin/tenant-bills/{bill['id']}/pdf", headers=finance)
+    assert res.status_code == 200 and res.headers["content-type"] == "application/pdf"
+    assert res.content.startswith(b"%PDF-") and bill["bill_number"].encode() in res.content
+    res = await client.get(f"/v1/tenants/{tid}/bills/{bill['id']}/pdf", headers=staff)
+    assert res.status_code == 200 and b"SUBSCRIPTION BILL" in res.content
+    res = await client.get(f"/v1/tenants/{DEMO}/bills/{bill['id']}/pdf", headers=as_user(BRAND_ADMIN))
+    assert res.status_code == 404
+
+    async def reminders() -> int:
+        async with runtime().db.engine.connect() as conn:
+            return (await conn.execute(text(
+                "select count(*) from public.notifications_outbox where template = 'tenant_bill_overdue' "
+                "and payload ->> 'bill_number' = :n"), {"n": bill["bill_number"]})).scalar_one()
+
+    assert await bill_dunning((due + timedelta(days=1)).isoformat(), tid) == "1 reminders, 0 suspended"
+    await bill_dunning((due + timedelta(days=1)).isoformat(), tid)          # re-run: the email is de-duplicated
+    assert await reminders() == 1
+    await bill_dunning((due + timedelta(days=5)).isoformat(), tid)          # not a reminder day
+    assert await reminders() == 1
+    assert await bill_dunning((due + timedelta(days=31)).isoformat(), tid) == "0 reminders, 1 suspended"
+    detail = (await client.get(f"/v1/tenants/{tid}", headers=staff)).json()
+    assert detail["status"] == "suspended" and bill["bill_number"] in detail["status_reason"]
+
+    # Paying lifts a suspension we imposed for non-payment.
+    async with runtime().db.engine.begin() as conn:   # make the bill look 31 days overdue for real
+        await conn.execute(text("alter table public.tenant_bills disable trigger user"))
+        await conn.execute(text("update public.tenant_bills set issue_date = current_date - 45, due_date = current_date - 31 where id = :id"),
+                           {"id": bill["id"]})
+        await conn.execute(text("alter table public.tenant_bills enable trigger user"))
+    res = await client.post(f"/v1/admin/tenant-bills/{bill['id']}/paid", headers=finance, json={"reference": "LATE-1"})
+    assert res.status_code == 200
+    assert (await client.get(f"/v1/tenants/{tid}", headers=staff)).json()["status"] == "active"
+
+
+async def test_certificate_status_and_brand_supplier_choice(client, as_user):
+    brand = await new_brand(client, as_user)
+    tid, staff = brand["id"], as_user(B2B)
+    good = f"shop.{brand['code']}.test"
+    d = (await client.post(f"/v1/tenants/{tid}/domains", headers=staff, json={"domain": good})).json()
+    assert d["certificate"] == "not_applicable"
+    res = await client.post(f"/v1/tenants/{tid}/domains/{d['id']}/certificate", headers=staff)
+    assert res.status_code == 409 and res.json()["code"] == "not_verified"
+    d = (await client.post(f"/v1/tenants/{tid}/domains/{d['id']}/verify", headers=staff)).json()
+    assert d["status"] == "verified" and d["certificate"] == "waiting"
+    d = (await client.post(f"/v1/tenants/{tid}/domains/{d['id']}/certificate", headers=staff)).json()
+    assert d["certificate"] == "active" and d["certificate_issuer"] == "Mock CA" and d["certificate_expires_at"]
+    async with runtime().db.engine.begin() as conn:
+        await conn.execute(text("update public.tenant_domains set cert_expires_at = now() + interval '3 days' "
+                                "where id = :id"), {"id": d["id"]})
+    [d] = [x for x in (await client.get(f"/v1/tenants/{tid}/domains", headers=staff)).json() if x["id"] == d["id"]]
+    assert d["certificate"] == "expiring"
+
+    # Suppliers: the brand sees the platform-approved ones and can re-order them, but not switch off the last one.
+    rows = (await client.get(f"/v1/tenants/{tid}/suppliers", headers=staff)).json()
+    mock = next(r for r in rows if r["code"] == "mock")
+    assert mock["enabled"] and not mock["customised"] and not mock["locked"]
+    url = f"/v1/tenants/{tid}/suppliers/{mock['provider_id']}"
+    res = await client.put(url, headers=staff, json={"enabled": True, "priority": 5})
+    assert res.status_code == 200 and res.json()["priority"] == 5 and res.json()["customised"]
+    res = await client.put(url, headers=staff, json={"enabled": False})
+    assert res.status_code == 409 and res.json()["code"] == "last_supplier"
+    res = await client.put(url, headers=as_user(BRAND_ADMIN), json={"enabled": True})
+    assert res.status_code == 403                                             # another brand's admin
+    # A setting made by platform staff locks the supplier for the brand.
+    res = await client.put(f"/v1/admin/providers/{mock['provider_id']}/settings",
+                           headers=as_user("admin@flyzenia.local"), json={"scope_type": "tenant", "scope_value": tid, "is_enabled": True, "priority": 7})
+    assert res.status_code == 200, res.json()
+    res = await client.put(url, headers=staff, json={"enabled": True, "priority": 3})
+    assert res.status_code == 409 and res.json()["code"] == "set_by_platform"
+    assert next(r for r in (await client.get(f"/v1/tenants/{tid}/suppliers", headers=staff)).json()
+                if r["code"] == "mock")["locked"]

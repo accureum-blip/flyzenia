@@ -20,6 +20,7 @@ from app.modules.finance.schemas import (
     AgeingRow,
     BillingRunIn,
     BillingRunOut,
+    CreditNoteIn,
     DisputeIn,
     DisputeOut,
     DisputeResolve,
@@ -81,6 +82,29 @@ async def get_invoice(invoice_id: UUID, principal: CurrentPrincipal, uow: Uow, f
     return csv_response(inv.lines, f"{inv.invoice_number}.csv", InvoiceLineOut) if format == "csv" else inv
 
 
+@admin_router.post("/invoices/{invoice_id}/credit-notes", status_code=201, response_model=InvoiceDetail,
+                   summary="Credit part of an invoice, or void it (no amount: credit everything outstanding)")
+async def credit_invoice(invoice_id: UUID, body: CreditNoteIn, principal: CurrentPrincipal, uow: Uow) -> InvoiceDetail:
+    await require_permission(uow, "invoices.manage")
+    return await invoicing.issue_credit_note(uow, invoice_id, body)
+
+
+@admin_router.get("/invoices/{invoice_id}/pdf", response_class=Response, summary="The invoice as a PDF",
+                  responses={200: {"content": {"application/pdf": {}}}})
+async def invoice_pdf(invoice_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Response:
+    await require_permission(uow, "invoices.read")
+    return await _pdf(uow, await invoicing.invoice_detail(uow, invoice_id, partner_id=None))
+
+
+async def _pdf(uow: Uow, inv: InvoiceDetail) -> Response:
+    async with uow.system():
+        issuer = (await uow.execute(
+            "select coalesce(t.name, 'Flyzenia') from public.invoices i join public.tenants t on t.id = i.tenant_id "
+            "where i.id = :id", {"id": inv.id})).scalar_one()
+    return Response(invoicing.invoice_pdf(inv, issuer), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{inv.invoice_number}.pdf"'})
+
+
 @admin_router.get("/ageing", response_model=list[AgeingRow], summary="Outstanding invoices by age, per partner")
 async def ageing(principal: CurrentPrincipal, uow: Uow, format: Format = "json"):
     await require_permission(uow, "invoices.read")
@@ -133,13 +157,22 @@ async def resolve_dispute(dispute_id: UUID, body: DisputeResolve, principal: Cur
     return await payments.resolve_dispute(uow, dispute_id, body)
 
 
+@admin_router.post("/disputes/{dispute_id}/recover", response_model=DisputeOut,
+                   summary="Charge a lost chargeback to the selling partner's wallet")
+async def recover_dispute(dispute_id: UUID, principal: CurrentPrincipal, uow: Uow) -> DisputeOut:
+    await require_permission(uow, "refunds.issue")
+    await require_permission(uow, "wallet.manage")
+    return await payments.recover_from_partner(uow, dispute_id)
+
+
 @admin_router.get("/reports/sales", response_model=list[SalesRow],
                   summary="Sales by channel, partner, supplier or date")
 async def sales_report(principal: CurrentPrincipal, uow: Uow, group_by: SalesGroup = "channel",
                        channel: Channel | None = None, date_from: date | None = Query(None, alias="from"),
-                       date_to: date | None = Query(None, alias="to"), format: Format = "json"):
+                       date_to: date | None = Query(None, alias="to"), format: Format = "json",
+                       tenant_id: UUID | None = Query(None, description="One storefront brand only")):
     await require_permission(uow, "reports.read")
-    rows = await reports.sales(uow, group_by, *_period(date_from, date_to), channel=channel)
+    rows = await reports.sales(uow, group_by, *_period(date_from, date_to), channel=channel, tenant_id=tenant_id)
     return _out(rows, format, f"sales-by-{group_by}.csv", SalesRow)
 
 
@@ -169,6 +202,13 @@ async def my_invoice(invoice_id: UUID, principal: CurrentPrincipal, uow: Uow, fo
     agent = await _invoice_reader(uow)
     inv = await invoicing.invoice_detail(uow, invoice_id, partner_id=agent.partner_id)
     return csv_response(inv.lines, f"{inv.invoice_number}.csv", InvoiceLineOut) if format == "csv" else inv
+
+
+@partner_router.get("/invoices/{invoice_id}/pdf", response_class=Response, summary="My invoice as a PDF",
+                    responses={200: {"content": {"application/pdf": {}}}})
+async def my_invoice_pdf(invoice_id: UUID, principal: CurrentPrincipal, uow: Uow) -> Response:
+    agent = await _invoice_reader(uow)
+    return await _pdf(uow, await invoicing.invoice_detail(uow, invoice_id, partner_id=agent.partner_id))
 
 
 @partner_router.get("/statement", response_model=AccountStatement, summary="My statement of account and ageing")

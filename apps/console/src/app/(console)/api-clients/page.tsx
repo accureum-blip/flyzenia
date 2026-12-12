@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { ClientStatus } from "@/components/api-client-ui";
 import { Loading } from "../desk/ui";
-import { createClient } from "./actions";
+import { when } from "@/lib/format";
+import { createClient, decideApiRequest } from "./actions";
 
 export default function ApiClientsPage() {
   return (
@@ -18,8 +19,50 @@ export default function ApiClientsPage() {
           <Link href="/api-clients/plans" className="text-indigo-600 hover:underline">Plans</Link>
         </p>
       </header>
+      <Suspense fallback={<Loading />}><Requests /></Suspense>
       <Suspense fallback={<Loading />}><Clients /></Suspense>
     </div>
+  );
+}
+
+async function Requests() {
+  const api = await serverApi();
+  const { data } = await api.GET("/v1/admin/api-requests", { params: { query: { status: "pending" } } });
+  if (!data || data.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2 text-sm">
+      <h2 className="font-semibold">Requests from partners ({data.length})</h2>
+      <table>
+        <thead><tr className="text-left text-slate-500"><th className="pr-4">Asked</th><th className="pr-4">Partner</th><th className="pr-4">Request</th><th className="pr-4">Note</th><th></th></tr></thead>
+        <tbody>
+          {data.map((r) => (
+            <tr key={r.id} className="border-t align-top">
+              <td className="py-1.5 pr-4">{when(r.created_at)}<div className="text-xs text-slate-500">{r.requested_by_email}</div></td>
+              <td className="pr-4">{r.partner_name}</td>
+              <td className="pr-4">
+                {r.kind === "new_client"
+                  ? <>New client <span className="font-medium">{r.client_name}</span> on {r.plan_code}<div className="text-xs text-slate-500">{r.contact_email}</div></>
+                  : <>Move <span className="font-medium">{r.current_client_name}</span> from {r.current_plan_code ?? "no plan"} to {r.plan_code}</>}
+              </td>
+              <td className="max-w-64 pr-4 text-slate-600">{r.note}</td>
+              <td>
+                <div className="flex flex-wrap items-end gap-2">
+                  <ActionForm action={decideApiRequest}>
+                    <input type="hidden" name="request_id" value={r.id} /><input type="hidden" name="approve" value="1" />
+                    <Submit>Approve</Submit>
+                  </ActionForm>
+                  <ActionForm action={decideApiRequest} className="flex items-end gap-2">
+                    <input type="hidden" name="request_id" value={r.id} /><input type="hidden" name="approve" value="0" />
+                    <Field label="Reason"><input name="note" required maxLength={500} className={inputClass} /></Field>
+                    <Submit tone="danger">Decline</Submit>
+                  </ActionForm>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

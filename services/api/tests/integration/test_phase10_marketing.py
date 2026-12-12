@@ -297,4 +297,115 @@ async def test_dedupe_and_performance_routing(client, as_user, second_provider):
     assert res["providers_queried"] == 2
     got = (await client.get("/v1/admin/providers/performance", headers=as_user(BRAND_ADMIN)))
     assert got.status_code == 403
-    assert (await client.post("/v1/admin/providers/performance/refresh", headers=admin)).status_code == 200
+    refreshed = await client.post("/v1/admin/providers/performance/refresh", headers=admin)
+    assert refreshed.status_code == 200
+    # Price competitiveness: both offered the same itineraries; mock_two won the ones it was preferred for.
+    two = next(s for s in refreshed.json()["scores"] if s["provider_id"] == str(second_provider))
+    assert two["contested_offers"] >= 6 and two["price_wins"] >= 6 and D(two["price_win_rate"]) > 0
+
+
+# -------------------------------------------------------------------- gaps --
+async def test_xml_feed(client):
+    import xml.etree.ElementTree as ET
+
+    res = await feed(client, format="xml")
+    assert res.status_code == 200 and res.headers["content-type"].startswith("application/xml")
+    root = ET.fromstring(res.content)  # noqa: S314
+    assert root.tag == "feed" and root.findtext("channel") == "demo-meta" and root.findtext("currency")
+    offers = root.findall("offers/offer")
+    assert offers and offers[0].findtext("deeplink").startswith("http://localhost:3000/r/")
+    assert offers[0].find("price/total_amount") is not None
+
+
+async def test_brands_opt_in_and_out_and_see_their_report(client, as_user):
+    m, admin = as_user(MARKETING), as_user(BRAND_ADMIN)
+    ch = await new_channel(client, as_user)
+    token = (await client.post(f"/v1/admin/marketing/channels/{ch['id']}/feed-token", headers=m)).json()["feed_token"]
+    await client.put(f"/v1/admin/marketing/channels/{ch['id']}/enabled", headers=m, json={"is_enabled": True})
+    url = f"/v1/tenants/{DEMO}/marketing/channels"
+    assert ch["id"] not in [c["channel_id"] for c in (await client.get(url, headers=admin)).json()]
+
+    # Staff switch the brand on: the brand sees it and can switch it off for itself, and back.
+    await client.put(f"/v1/admin/marketing/channels/{ch['id']}/scopes", headers=m,
+                     json={"scope_type": "tenant", "scope_value": DEMO, "is_enabled": True})
+    mine = next(c for c in (await client.get(url, headers=admin)).json() if c["channel_id"] == ch["id"])
+    assert mine["active"] and mine["staff_setting"] == "on" and mine["brand_choice"] is None
+    res = await client.put(f"{url}/{ch['id']}", headers=admin, json={"opted_in": False})
+    assert res.status_code == 200 and not res.json()["active"]
+    assert (await feed(client, token=token, site="demo.localhost")).json()["code"] == "brand_opted_out"
+    res = await client.put(f"{url}/{ch['id']}", headers=admin, json={"opted_in": None})
+    assert res.json()["active"]
+    assert (await feed(client, token=token, site="demo.localhost")).status_code == 200
+
+    # Staff switching the brand off wins; the brand cannot switch it back on.
+    await client.put(f"/v1/admin/marketing/channels/{ch['id']}/scopes", headers=m,
+                     json={"scope_type": "tenant", "scope_value": DEMO, "is_enabled": False})
+    res = await client.put(f"{url}/{ch['id']}", headers=admin, json={"opted_in": True})
+    assert res.status_code == 409 and res.json()["code"] == "not_self_serve"
+
+    # A self-serve channel the brand switches on itself.
+    open_ch = await new_channel(client, as_user)
+    t2 = (await client.post(f"/v1/admin/marketing/channels/{open_ch['id']}/feed-token", headers=m)).json()["feed_token"]
+    await client.put(f"/v1/admin/marketing/channels/{open_ch['id']}/enabled", headers=m, json={"is_enabled": True})
+    res = await client.patch(f"/v1/admin/marketing/channels/{open_ch['id']}", headers=m,
+                             json={"brand_self_serve": True})
+    assert res.json()["brand_self_serve"] is True
+    mine = next(c for c in (await client.get(url, headers=admin)).json() if c["channel_id"] == open_ch["id"])
+    assert not mine["active"] and mine["can_switch_on"] and mine["self_serve"]
+    assert (await feed(client, token=t2, site="demo.localhost")).json()["code"] == "brand_not_enabled"
+    assert (await client.put(f"{url}/{open_ch['id']}", headers=admin, json={"opted_in": True})).json()["active"]
+    assert (await feed(client, token=t2, site="demo.localhost")).status_code == 200
+
+    # Brands see their own marketing report (in their currency); not another brand's.
+    res = await client.get(f"/v1/tenants/{DEMO}/marketing/report", headers=admin)
+    assert res.status_code == 200 and all(r["currency"] == "EUR" for r in res.json())
+    assert (await client.get(f"/v1/tenants/{PLATFORM}/marketing/report", headers=admin)).status_code == 403
+    assert (await client.put(f"/v1/tenants/{PLATFORM}/marketing/channels/{ch['id']}", headers=admin,
+                             json={"opted_in": False})).status_code == 403
+
+
+async def test_report_converts_currencies(client, as_user):
+    params = {"group_by": "channel"}
+    eur = next(r for r in (await client.get("/v1/admin/marketing/report", headers=as_user(MARKETING),
+                                            params=params | {"currency": "EUR"})).json() if r["key"] == CHANNEL)
+    gbp = next(r for r in (await client.get("/v1/admin/marketing/report", headers=as_user(MARKETING),
+                                            params=params | {"currency": "GBP"})).json() if r["key"] == CHANNEL)
+    assert eur["bookings"] == gbp["bookings"] and gbp["unconverted"] == 0
+    if D(eur["booked_amount"]) > 0:   # EUR bookings exist: they now count in a GBP report too
+        assert D(gbp["booked_amount"]) > 0
+
+
+async def test_one_visitor_clicking_many_links_is_not_recorded(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "marketing_visitor_clicks_per_hour", 2)
+    ip = f"198.51.100.{uuid.uuid4().int % 250 + 1}"
+    links = [o["deeplink"] for o in (await feed(client, site="demo.localhost")).json()["offers"][:3]]
+    recorded = []
+    for link in links:
+        res = await client.post("/v1/marketing/clicks", headers={"X-Storefront-Host": "demo.localhost"},
+                                json={"token": link.rsplit("/r/", 1)[1], "visitor_ip": ip, "user_agent": "pytest"})
+        recorded.append(res.json()["recorded"])
+        assert res.json()["redirect"].startswith("/")
+    assert recorded == [True, True, False]
+
+
+async def test_conversion_costs_are_posted_to_the_ledger():
+    from app.modules.marketing.costs import post_costs
+
+    async with runtime().db.unit_of_work(None) as uow:
+        await post_costs(uow)
+    async with runtime().db.unit_of_work(None) as uow:
+        assert await post_costs(uow) == 0           # everything is posted once
+    async with runtime().db.engine.connect() as conn:
+        unposted = (await conn.execute(text(
+            """select count(*) from public.marketing_attribution_events e
+               left join public.marketing_cost_postings p on p.event_id = e.id
+               where e.event_type = 'conversion' and e.cost > 0 and p.event_id is null"""))).scalar_one()
+        posted, expense = (await conn.execute(text(
+            """select (select coalesce(sum(e.cost), 0) from public.marketing_cost_postings p
+                       join public.marketing_attribution_events e on e.id = p.event_id where e.currency = 'EUR'),
+                      (select coalesce(sum(le.amount), 0) from public.ledger_entries le
+                       join public.ledger_accounts a on a.id = le.account_id
+                       where a.code = 'marketing_expense' and a.currency = 'EUR')"""))).one()
+    assert unposted == 0 and posted == expense

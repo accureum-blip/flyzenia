@@ -36,12 +36,16 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "partner_earnings_payable": ("credit", "Commission and agency markup owed to the partner"),
     # Phase 7: chargebacks
     "chargeback_losses": ("debit", "Card chargebacks lost to the payment provider"),
+    "credit_notes_issued": ("debit", "Credit notes given to partners against invoices"),
     # Phase 8: white-label subscriptions (platform tenant's books)
     "tenant_receivable": ("debit", "Subscription fees billed to a white-label brand, awaiting payment"),
     "subscription_revenue": ("credit", "White-label subscription revenue"),
     # Phase 9: API distribution (platform tenant's books)
     "api_receivable": ("debit", "API usage billed to an API client, awaiting payment"),
     "api_revenue": ("credit", "API subscription and usage revenue"),
+    # Phase 10: marketing channel costs (CPA), accrued
+    "marketing_expense": ("debit", "Marketing channel costs (CPA on ticketed bookings)"),
+    "marketing_payable": ("credit", "Marketing channel costs owed to channels"),
 }
 PARTNER_ACCOUNTS = frozenset({"partner_wallet", "partner_wallet_held", "partner_receivable", "partner_credit_held",
                               "partner_earnings_payable"})

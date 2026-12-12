@@ -8,11 +8,12 @@ import { InviteForm } from "@/components/invite-form";
 import { AddressFields, Checklist, PartnerStatusBadge, ROLE_LABELS } from "@/components/partner-ui";
 import { EarningsStatement, FundsCards, RulesTable, TransactionsTable } from "@/components/funds-ui";
 import { when } from "@/lib/format";
+import { TermsFields } from "../../reseller/ui";
 import { permissionCodes, requireMe } from "@/lib/session";
 import { adjustWallet, payOutEarnings, setCredit, settleCredit } from "../../finance/actions";
 import { assignProfile } from "../../pricing/actions";
 import {
-  addRelationship, removeRelationship, reviewDocument, staffInvitationAction, staffInvite, staffMemberStatus,
+  addRelationship, removeRelationship, reviewDocument, staffSetTerms, staffInvitationAction, staffInvite, staffMemberStatus,
   transition, updatePartner, updateSettings,
 } from "../actions";
 
@@ -291,6 +292,27 @@ function Organisation({ p }: { p: Partner }) {
   );
 }
 
+/** Staff edit of a relationship's reseller terms (the parent's markup on the child's sales). */
+async function StaffTerms({ partnerId, relationshipId }: { partnerId: string; relationshipId: string }) {
+  const [me, api] = await Promise.all([requireMe(), serverApi()]);
+  if (!permissionCodes(me).includes("partners.manage")) return null;
+  const { data } = await api.GET("/v1/admin/partners/{partner_id}/relationships/{relationship_id}/terms", {
+    params: { path: { partner_id: partnerId, relationship_id: relationshipId } },
+  });
+  const current = data?.find((t) => !t.effective_to) ?? null;
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-indigo-600">Edit terms</summary>
+      <ActionForm action={staffSetTerms} className="mt-2 flex flex-wrap items-end gap-3 rounded-lg border p-3">
+        <input type="hidden" name="partner_id" value={partnerId} />
+        <input type="hidden" name="relationship_id" value={relationshipId} />
+        <TermsFields t={current} />
+        <Submit>Save terms</Submit>
+      </ActionForm>
+    </details>
+  );
+}
+
 function Relationships({ p }: { p: Partner }) {
   return (
     <section className="flex flex-col gap-2">
@@ -298,12 +320,14 @@ function Relationships({ p }: { p: Partner }) {
       {p.relationships.length === 0 ? <p className="text-sm text-slate-500">No parent or downstream partners.</p> : (
         <ul className="flex flex-col gap-1 text-sm">
           {p.relationships.map((r) => (
-            <li key={r.id} className="flex items-center gap-3">
+            <li key={r.id} className="flex flex-wrap items-center gap-3">
               {r.parent_partner_id === p.id
                 ? <span>Parent of <Link className="font-medium text-indigo-600 hover:underline" href={`/partners/${r.child_partner_id}`}>{r.child_name}</Link> ({r.relationship_type.replace("_", " ")})
                     {r.account_reference ? ` · ref ${r.account_reference}` : ""}
-                    {r.terms_markup_percent != null ? ` · terms ${Number(r.terms_markup_percent)} %${Number(r.terms_markup_fixed) > 0 ? ` + ${Number(r.terms_markup_fixed).toFixed(2)}${r.terms_per_passenger ? " per passenger" : " per booking"}` : ""}` : " · no terms"}</span>
+                    {r.terms_markup_percent != null ? ` · terms ${Number(r.terms_markup_percent)} %${Number(r.terms_markup_fixed) > 0 ? ` + ${Number(r.terms_markup_fixed).toFixed(2)}${r.terms_per_passenger ? " per passenger" : " per booking"}` : ""}` : " · no terms"}
+                    {r.terms_overrides > 0 && ` · ${r.terms_overrides} carrier/route rate${r.terms_overrides > 1 ? "s" : ""}`}</span>
                 : <span>Child of <Link className="font-medium text-indigo-600 hover:underline" href={`/partners/${r.parent_partner_id}`}>{r.parent_name}</Link> ({r.relationship_type.replace("_", " ")})</span>}
+              {r.parent_partner_id === p.id && <Suspense><StaffTerms partnerId={p.id} relationshipId={r.id} /></Suspense>}
               {r.parent_partner_id === p.id && (
                 <ActionForm action={removeRelationship}>
                   <input type="hidden" name="partner_id" value={p.id} />

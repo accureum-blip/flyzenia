@@ -26,7 +26,18 @@ from app.modules.apidist import usage
 from app.modules.apidist.schemas import ApiBillOut
 from app.modules.ledger.service import credit, debit, post
 from app.modules.notifications.service import queue_email
-from app.modules.whitelabel.billing import PAYMENT_DAYS, PLATFORM_TENANT, ZERO, money, month_bounds, today
+from app.modules.whitelabel.billing import (
+    PAYMENT_DAYS,
+    PLATFORM_TENANT,
+    REMINDER_DAYS,
+    SUSPEND_AFTER_DAYS,
+    UNPAID_REASON,
+    ZERO,
+    bill_footer,
+    money,
+    month_bounds,
+    today,
+)
 
 log = get_logger(__name__)
 
@@ -223,4 +234,93 @@ async def mark_paid(uow: UnitOfWork, bill_id: UUID, reference: str) -> ApiBillOu
         row = (await uow.execute(BILL_SQL + " where b.id = :id", {"id": bill_id})).one()
     await audit.record(uow, action="api_client.bill_paid", resource_type="api_client", resource_id=r.api_client_id,
                        after={"bill_number": r.bill_number, "reference": reference})
+    await _lift_unpaid_suspension(uow, r.api_client_id)
     return _bill(row)
+
+
+async def bill(uow: UnitOfWork, bill_id: UUID, client_id: UUID | None = None) -> ApiBillOut:
+    async with uow.system():
+        r = (await uow.execute(BILL_SQL + " where b.id = :id", {"id": bill_id})).first()
+    if r is None or (client_id is not None and r.api_client_id != client_id):
+        raise NotFound("Bill not found")
+    return _bill(r)
+
+
+# ----------------------------------------------------------------- dunning --
+async def _lift_unpaid_suspension(uow: UnitOfWork, client_id: UUID) -> None:
+    """Re-activate a client we suspended for non-payment once nothing is overdue past the limit."""
+    async with uow.system():
+        c = (await uow.execute("select status, status_reason from public.api_clients where id = :c",
+                               {"c": client_id})).first()
+        if c is None or c.status != "suspended" or not (c.status_reason or "").startswith(UNPAID_REASON):
+            return
+        if (await uow.execute(
+                """select 1 from public.api_bills where api_client_id = :c and status = 'open'
+                     and due_date < cast(:d as date) - cast(:n as int)""",
+                {"c": client_id, "d": today(), "n": SUSPEND_AFTER_DAYS})).first():
+            return
+        await uow.execute("update public.api_clients set status = 'active', status_reason = null where id = :c",
+                          {"c": client_id})
+    await audit.record(uow, action="api_client.activated", resource_type="api_client", resource_id=client_id,
+                       actor_type="system", after={"reason": "Overdue bills paid"})
+
+
+async def dunning(uow: UnitOfWork, on: date | None = None, client_id: UUID | None = None) -> dict[str, int]:
+    """Remind API clients about overdue bills and suspend their keys past the limit. Safe to re-run."""
+    on = on or today()
+    sent = suspended = 0
+    async with uow.system():
+        rows = (await uow.execute(
+            """select b.*, c.name as client_name, c.contact_email, c.tenant_id, c.status as client_status
+               from public.api_bills b join public.api_clients c on c.id = b.api_client_id
+               where b.status = 'open' and b.due_date < :d and (cast(:c as uuid) is null or b.api_client_id = :c)
+               order by b.due_date""", {"d": on, "c": client_id})).all()
+    for r in rows:
+        days = (on - r.due_date).days
+        if days in REMINDER_DAYS and r.contact_email:
+            await queue_email(uow, tenant_id=r.tenant_id, template="api_bill_overdue", recipient=str(r.contact_email),
+                              payload={"client": r.client_name, "bill_number": r.bill_number, "days": str(days),
+                                       "total": str(r.total), "currency": r.currency.strip(),
+                                       "suspend_on": (r.due_date + timedelta(days=SUSPEND_AFTER_DAYS + 1)).isoformat()},
+                              dedupe_key=f"api-bill-overdue:{r.id}:{days}")
+            sent += 1
+        if days > SUSPEND_AFTER_DAYS and r.client_status == "active":
+            reason = f"{UNPAID_REASON} {r.bill_number} ({days} days overdue)"
+            async with uow.system():
+                await uow.execute(
+                    "update public.api_clients set status = 'suspended', status_reason = :r "
+                    "where id = :c and status = 'active'", {"r": reason, "c": r.api_client_id})
+            await audit.record(uow, action="api_client.suspended", resource_type="api_client",
+                               resource_id=r.api_client_id, actor_type="system", after={"reason": reason})
+            suspended += 1
+    return {"reminders": sent, "suspended": suspended}
+
+
+@job("apidist.bill_dunning")
+async def bill_dunning(on: str | None = None, client_id: str | None = None) -> str:
+    """Celery beat, daily: overdue reminders and suspension for unpaid API bills."""
+    async with runtime().db.unit_of_work(None) as uow:
+        out = await dunning(uow, date.fromisoformat(on) if on else None, UUID(client_id) if client_id else None)
+    log.info("api_bill_dunning", **out)
+    return f"{out['reminders']} reminders, {out['suspended']} suspended"
+
+
+def bill_pdf(b: ApiBillOut, issuer: str = "Flyzenia") -> bytes:
+    """The API usage bill as a PDF."""
+    from app.core.pdf import bill_document
+
+    def amt(v: Decimal) -> str:
+        return f"{v:,.2f} {b.currency}"
+
+    lines = [(f"API subscription {b.period_from} to {b.period_to}", amt(b.subscription_fee))]
+    if b.request_fees:
+        lines.append((f"Requests above the allowance: {b.billable_requests:,} of {b.requests:,}", amt(b.request_fees)))
+    if b.booking_fees:
+        lines.append((f"Booking fees: {b.bookings} bookings", amt(b.booking_fees)))
+    return bill_document(
+        issuer=issuer, heading="API USAGE BILL", number=b.bill_number,
+        bill_to=[b.partner_name, f"Client: {b.client_name}"],
+        facts=[f"Number: {b.bill_number}", f"Issued: {b.issue_date}", f"Due: {b.due_date}",
+               f"Period: {b.period_from} to {b.period_to}"],
+        lines=lines, total=amt(b.total),
+        footer=bill_footer(b.status, amt(b.total), b.bill_number, b.due_date, b.paid_reference))

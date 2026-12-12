@@ -101,14 +101,15 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
         )}
       </Section>
 
-      <Section title="Keys" note="Send a key in the X-API-Key header. The full key is shown once when it is created; only its prefix is kept. Revoking works at once.">
+      <Section title="Keys" note="Send a key in the X-API-Key header. The full key is shown once when it is created; only its prefix is kept. Revoking works at once. Sandbox keys (fz_test_…) search a test supplier and simulate bookings: paying tickets at once with no money taken (card token tok_decline simulates a decline), webhooks carry livemode false, and nothing is metered or billed.">
         {c.keys.length === 0 ? <p className="text-slate-500">No keys yet.</p> : (
           <table>
-            <thead><tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Prefix</th><th className="pr-4">Scopes</th><th className="pr-4">Expires</th><th className="pr-4">Last used</th><th className="pr-4">Status</th><th></th></tr></thead>
+            <thead><tr className="text-left text-slate-500"><th className="pr-4">Name</th><th className="pr-4">Mode</th><th className="pr-4">Prefix</th><th className="pr-4">Scopes</th><th className="pr-4">Expires</th><th className="pr-4">Last used</th><th className="pr-4">Status</th><th></th></tr></thead>
             <tbody>
               {c.keys.map((k) => (
                 <tr key={k.id} className="border-t">
                   <td className="py-1.5 pr-4">{k.name}</td>
+                  <td className="pr-4">{k.environment === "test" ? <span className="rounded-lg bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">sandbox</span> : "live"}</td>
                   <td className="pr-4 font-mono">{k.prefix}…</td>
                   <td className="pr-4">{k.scopes.join(", ")}</td>
                   <td className="pr-4">{k.expires_at ? when(k.expires_at) : "never"}</td>
@@ -128,6 +129,12 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
             <div className="flex flex-wrap items-end gap-3">
               <Field label="Key name"><input name="name" required minLength={2} maxLength={60} placeholder="Production server" className={inputClass} /></Field>
               <Field label="Last valid day (optional)"><input name="expires_on" type="date" className={inputClass} /></Field>
+              <Field label="Mode">
+                <select name="environment" defaultValue="live" className={inputClass}>
+                  <option value="live">Live: real bookings, charged and billed</option>
+                  <option value="test">Sandbox: test supplier, simulated bookings, nothing charged</option>
+                </select>
+              </Field>
             </div>
             <fieldset className="flex flex-wrap gap-4">
               {SCOPES.map(([s, label]) => (
@@ -150,14 +157,16 @@ export async function ClientView({ id, staff }: { id: string; staff: boolean }) 
         </ActionForm>
       </Section>
 
-      <Section title="Webhooks" note={<>Booking events are POSTed as JSON, signed with <code>Flyzenia-Signature: t=…,v1=HMAC-SHA256(secret, &quot;t.body&quot;)</code>. Failed deliveries are retried for about two days.</>}>
+      <Section title="Webhooks" note={<>Booking events are POSTed as JSON, signed with <code>Flyzenia-Signature: t=…,v1=HMAC-SHA256(secret, &quot;t.body&quot;)</code>. Failed deliveries are retried for about two days. Each event has a <code>sequence</code> number, and a booking&apos;s events are delivered in order. An endpoint is disabled after five deliveries in a row fail for good.</>}>
         {(hooks ?? []).map((h) => (
           <div key={h.id} className="flex flex-col gap-1 rounded-lg border p-3">
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-mono">{h.url}</span><ClientStatus status={h.status} />
               {h.pending > 0 && <span className="text-amber-700">{h.pending} pending</span>}
               {h.failed > 0 && <span className="text-red-700">{h.failed} failed</span>}
+              {h.status === "active" && h.consecutive_failures > 0 && <span className="text-amber-700">{h.consecutive_failures} failed in a row</span>}
             </div>
+            {h.disabled_reason && <p className="text-xs text-red-700">{h.disabled_reason}{h.disabled_at && ` (${when(h.disabled_at)})`}. Fix the endpoint, then enable it again.</p>}
             <p className="text-xs text-slate-600">{h.events.join(", ")}{h.description && ` · ${h.description}`}</p>
             <div className="flex flex-wrap gap-2">
               {(h.status === "active" ? ["test", "rotate", "disable", "delete"] : ["enable", "delete"]).map((op) => (
@@ -247,7 +256,7 @@ export function ApiBillTable({ rows, showClient = false, action }: {
         <tr className="text-left text-slate-500">
           <th className="pr-4">Bill</th>{showClient && <th className="pr-4">Client</th>}<th className="pr-4">Month</th><th className="pr-4">Due</th>
           <th className="pr-4 text-right">Subscription</th><th className="pr-4 text-right">Requests</th><th className="pr-4 text-right">Request fees</th>
-          <th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Booking fees</th><th className="pr-4 text-right">Total</th><th className="pr-4">Status</th>{action && <th></th>}
+          <th className="pr-4 text-right">Bookings</th><th className="pr-4 text-right">Booking fees</th><th className="pr-4 text-right">Total</th><th className="pr-4">Status</th><th className="pr-4"></th>{action && <th></th>}
         </tr>
       </thead>
       <tbody>
@@ -264,6 +273,7 @@ export function ApiBillTable({ rows, showClient = false, action }: {
             <td className="pr-4 text-right">{money(b.booking_fees, b.currency)}</td>
             <td className="pr-4 text-right font-medium">{money(b.total, b.currency)}</td>
             <td className={`pr-4 ${tone(b.status)}`}>{b.status}{b.paid_reference && <span className="text-slate-500"> · {b.paid_reference}</span>}</td>
+            <td className="pr-4"><a className="text-blue-700 underline" href={`/export/v1/api-clients/${b.api_client_id}/bills/${b.id}/pdf`}>PDF</a></td>
             {action && <td>{action(b)}</td>}
           </tr>
         ))}

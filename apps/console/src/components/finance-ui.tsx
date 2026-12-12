@@ -38,6 +38,7 @@ const STATUS_TONE: Record<string, string> = {
   open: "bg-gray-100 text-gray-800",
   overdue: "bg-red-100 text-red-800",
   credit_note: "bg-blue-100 text-blue-800",
+  credited: "bg-slate-200 text-slate-700",
 };
 
 export function InvoiceStatus({ i }: { i: Pick<Invoice, "status" | "days_overdue"> }) {
@@ -75,13 +76,14 @@ export function InvoiceTable({ rows, href, showPartner = false }: { rows: Invoic
   );
 }
 
-export function InvoiceView({ inv, bookingHref, csvPath }: { inv: Schemas["InvoiceDetail"]; bookingHref: (id: string) => string; csvPath: string }) {
+export function InvoiceView({ inv, bookingHref, csvPath, children }: { inv: Schemas["InvoiceDetail"]; bookingHref: (id: string) => string; csvPath: string; children?: ReactNode }) {
   const addr = Object.values(inv.bill_to_address).filter(Boolean).join(", ");
   return (
     <div className="flex flex-col gap-6 text-sm">
       <header className="flex flex-wrap items-baseline gap-3">
         <h1 className="font-mono text-2xl font-semibold">{inv.invoice_number}</h1>
         <InvoiceStatus i={inv} />
+        <a href={`/export${csvPath}/pdf`} className="text-sm text-indigo-600 hover:underline" download>Download PDF</a>
         <CsvLink path={csvPath}>Lines as CSV</CsvLink>
       </header>
       <div className="grid max-w-4xl grid-cols-2 gap-6">
@@ -118,12 +120,35 @@ export function InvoiceView({ inv, bookingHref, csvPath }: { inv: Schemas["Invoi
           <tr className="border-t"><td colSpan={3} className="pt-2 pr-4 text-right text-slate-500">Charges</td><td className="pt-2 text-right">{money(inv.charges, inv.currency)}</td></tr>
           <tr><td colSpan={3} className="pr-4 text-right text-slate-500">Refunds</td><td className="text-right">{money(`-${inv.credits}`, inv.currency)}</td></tr>
           <tr><td colSpan={3} className="pr-4 text-right font-semibold">Total</td><td className="text-right font-semibold">{money(inv.total, inv.currency)}</td></tr>
+          {Number(inv.credited) > 0 && (
+            <tr><td colSpan={3} className="pr-4 text-right text-slate-500">Credit notes</td><td className="text-right">{money(`-${inv.credited}`, inv.currency)}</td></tr>
+          )}
           <tr><td colSpan={3} className="pr-4 text-right text-slate-500">Paid</td><td className="text-right">{money(inv.paid, inv.currency)}</td></tr>
           <tr><td colSpan={3} className="pr-4 text-right font-semibold">Outstanding</td><td className="text-right font-semibold">{money(inv.outstanding, inv.currency)}</td></tr>
         </tfoot>
       </table>
+      {(inv.credit_notes ?? []).length > 0 && (
+        <section className="max-w-5xl">
+          <h2 className="mb-1 font-semibold">Credit notes</h2>
+          <table>
+            <tbody>
+              {(inv.credit_notes ?? []).map((n) => (
+                <tr key={n.id} className="border-t">
+                  <td className="py-1.5 pr-4 font-mono">{n.credit_note_number}</td>
+                  <td className="pr-4 text-slate-500">{when(n.created_at)}</td>
+                  <td className="pr-4">{n.voids_invoice && <span className="mr-1 font-medium">Void:</span>}{n.reason}</td>
+                  <td className="pr-4 text-slate-500">{n.created_by_name ?? ""}</td>
+                  <td className="text-right">{money(`-${n.amount}`, n.currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {children}
       <p className="max-w-3xl text-slate-500">
-        Payments are matched to the oldest invoice first. Invoices cannot be changed; corrections appear on a later invoice.
+        Payments are matched to the oldest invoice first, after any credit notes against the invoice itself. Invoices
+        cannot be changed: finance corrects them with a credit note, and other corrections appear on a later invoice.
       </p>
     </div>
   );

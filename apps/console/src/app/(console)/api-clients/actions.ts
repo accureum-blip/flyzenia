@@ -115,7 +115,7 @@ export async function createKey(_: FormState, form: FormData): Promise<FormState
   const { data, error } = await api.POST("/v1/api-clients/{client_id}/keys", {
     params: { path: client(form) },
     body: { name: String(form.get("name") ?? ""), scopes: form.getAll("scopes").map(String) as Scope[],
-            expires_on: expires || null },
+            expires_on: expires || null, environment: form.get("environment") === "test" ? "test" : "live" },
   });
   refresh();
   return error || !data ? problem(error) : { ok: `Key ${data.prefix}… created`, secret: data.key };
@@ -174,4 +174,42 @@ export async function retryDelivery(_: FormState, form: FormData): Promise<FormS
   });
   refresh();
   return error ? problem(error) : { ok: "Queued again" };
+}
+
+// --------------------------------------------------------------- requests --
+/** Partner admin: ask for a new API client or a plan change. */
+export async function requestApiAccess(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const kind = String(form.get("kind")) as "new_client" | "plan_change";
+  const { error } = await api.POST("/v1/partner/api-requests", {
+    body: {
+      kind, plan_code: String(form.get("plan_code") ?? ""), note: text(form, "note") ?? null,
+      api_client_id: kind === "plan_change" ? String(form.get("api_client_id")) : null,
+      client_name: kind === "new_client" ? text(form, "client_name") ?? null : null,
+      contact_email: kind === "new_client" ? text(form, "contact_email") ?? null : null,
+    },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Request sent. We will email you when it has been decided." };
+}
+
+export async function withdrawApiRequest(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/partner/api-requests/{request_id}/withdraw", {
+    params: { path: { request_id: String(form.get("request_id")) } },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Request withdrawn" };
+}
+
+/** Staff: approve (creates the client or changes the plan) or decline. */
+export async function decideApiRequest(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const approve = form.get("approve") === "1";
+  const { data, error } = await api.POST("/v1/admin/api-requests/{request_id}/decision", {
+    params: { path: { request_id: String(form.get("request_id")) } },
+    body: { approve, note: text(form, "note") ?? null },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `Request ${data.status}` };
 }
