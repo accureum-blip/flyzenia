@@ -94,3 +94,39 @@ async def storage_signed_url(bucket: str, path: str, *, expires_in: int = 300, d
     if download_name:
         url += f"&download={quote(download_name)}"
     return url
+
+
+async def verify_password(email: str, password: str) -> bool:
+    """Check a user's current password with a password grant, then end the session that the check created."""
+    res = await _post("/auth/v1/token?grant_type=password", json={"email": email, "password": password})
+    if res.status_code >= 500:
+        log.warning("password_check_failed", status=res.status_code)
+        raise ServiceUnavailable("Could not check the password")
+    if res.status_code != 200:
+        return False
+    token = res.json().get("access_token")
+    if token:
+        headers = _headers() | {"Authorization": f"Bearer {token}"}
+        try:
+            await _post("/auth/v1/logout?scope=local", headers=headers)
+        except ServiceUnavailable:
+            log.warning("password_check_logout_failed")
+    return True
+
+
+async def set_password(user_id: UUID, password: str) -> None:
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            res = await client.put(_url(f"/auth/v1/admin/users/{user_id}"), json={"password": password},
+                                   headers=_headers())
+    except httpx.HTTPError as exc:
+        raise ServiceUnavailable("Supabase is unreachable") from exc
+    if res.status_code == 422:
+        raise PasswordRejected(res.json().get("msg") or "The new password was rejected")
+    if res.status_code >= 400:
+        log.warning("set_password_failed", status=res.status_code, body=res.text[:300])
+        raise ServiceUnavailable("Could not change the password")
+
+
+class PasswordRejected(AppError):
+    status_code, code, title = 422, "weak_password", "The new password was rejected"

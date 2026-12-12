@@ -130,7 +130,7 @@ class RoleCatalogue(BaseModel):
     permissions: list[PermissionOut]
 
 
-_SCOPE_LABEL = """
+SCOPE_LABEL_SQL = """
     case a.scope_type
       when 'platform' then 'Platform'
       when 'tenant' then (select name from public.tenants where id = a.scope_id)
@@ -151,7 +151,7 @@ _ROW_SQL = f"""
            coalesce((select jsonb_agg(jsonb_build_object(
                        'assignment_id', a.id, 'role_code', r.code, 'role_name', r.name,
                        'scope_type', a.scope_type, 'scope_id', a.scope_id,
-                       'scope_label', coalesce({_SCOPE_LABEL}, 'Unknown scope'))
+                       'scope_label', coalesce({SCOPE_LABEL_SQL}, 'Unknown scope'))
                      order by a.scope_type, r.name)
                      from public.user_role_assignments a join public.roles r on r.id = a.role_id
                      where a.user_id = u.id and a.revoked_at is null
@@ -273,7 +273,7 @@ async def get_user(user_id: UUID, principal: CurrentPrincipal, uow: Uow) -> User
         history = (await uow.execute(
             f"""select a.id as assignment_id, r.code as role_code, r.name as role_name,
                        a.scope_type::text as scope_type, a.scope_id,
-                       coalesce({_SCOPE_LABEL}, 'Unknown scope') as scope_label, a.granted_at, a.expires_at,
+                       coalesce({SCOPE_LABEL_SQL}, 'Unknown scope') as scope_label, a.granted_at, a.expires_at,
                        a.revoked_at, g.full_name as granted_by_name, v.full_name as revoked_by_name
                 from public.user_role_assignments a join public.roles r on r.id = a.role_id
                 left join public.user_profiles g on g.id = a.granted_by

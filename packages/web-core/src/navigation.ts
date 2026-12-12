@@ -130,7 +130,7 @@ export const consoleNavigation: NavGroup[] = [
       { label: "Users & roles", href: "/users", anyOf: ["users.read"], audience: "internal" },
       { label: "Platform settings", href: "/settings", anyOf: ["platform.settings_manage"], audience: "internal" },
       { label: "Audit log", href: "/audit", anyOf: ["audit.read"] },
-      { label: "Account security", href: "/account/security", anyOf: [] },
+      { label: "Account & security", href: "/account/security", anyOf: [] },
     ],
   },
 ];

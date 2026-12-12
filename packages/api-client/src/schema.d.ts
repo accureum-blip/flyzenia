@@ -52,7 +52,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update your name and phone number */
+        patch: operations["update_profile_v1_me_patch"];
         trace?: never;
     };
     "/v1/tenants/resolve": {
@@ -3475,10 +3476,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your profile, roles and recent changes */
+        get: operations["get_account_v1_me_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change your password (needs the current one) */
+        post: operations["change_password_v1_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Account */
+        Account: {
+            /** Id */
+            id: unknown;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Actor Type */
+            actor_type: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Partner Name */
+            partner_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /**
+             * Password Changed At
+             * @description Last change made from this page
+             */
+            password_changed_at: string | null;
+            /** Mfa Factors */
+            mfa_factors: number;
+            /** Roles */
+            roles: components["schemas"]["MyRole"][];
+            /**
+             * Recent Changes
+             * @description The latest changes you made, newest first
+             */
+            recent_changes: components["schemas"]["MyChange"][];
+        };
         /** AccountStatement */
         AccountStatement: {
             /**
@@ -7051,6 +7124,22 @@ export interface components {
              */
             created_at: string;
         };
+        /** MyChange */
+        MyChange: {
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Action */
+            action: string;
+            /** Resource Type */
+            resource_type: string;
+            /** Resource Id */
+            resource_id: string | null;
+            /** Ip Address */
+            ip_address: string | null;
+        };
         /**
          * MyPartner
          * @description The caller's own partner, as the partner sees it (no internal notes or risk rating).
@@ -7111,6 +7200,24 @@ export interface components {
             can_manage_organisation: boolean;
             /** Can Manage Users */
             can_manage_users: boolean;
+        };
+        /** MyRole */
+        MyRole: {
+            /** Role Name */
+            role_name: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Label */
+            scope_label: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Permissions */
+            permissions: string[];
         };
         /** NetworkOut */
         NetworkOut: {
@@ -7711,6 +7818,13 @@ export interface components {
             /** Ticket Number */
             ticket_number: string | null;
         };
+        /** PasswordIn */
+        PasswordIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
         /** PaymentCreate */
         PaymentCreate: {
             /**
@@ -8129,13 +8243,6 @@ export interface components {
              * @description null: the partner gets platform default B2B pricing
              */
             pricing_profile_id: string | null;
-        };
-        /** ProfileIn */
-        ProfileIn: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -10248,6 +10355,20 @@ export interface components {
             /** Cabin */
             cabin: string;
         };
+        /** ProfileIn */
+        app__modules__identity__account__ProfileIn: {
+            /** Full Name */
+            full_name: string;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** ProfileIn */
+        app__modules__pricing__schemas__ProfileIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+        };
         /** SegmentOut */
         app__modules__search__schemas__SegmentOut: {
             /** Carrier */
@@ -10342,6 +10463,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    update_profile_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__identity__account__ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -13144,7 +13298,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProfileIn"];
+                "application/json": components["schemas"]["app__modules__pricing__schemas__ProfileIn"];
             };
         };
         responses: {
@@ -17873,6 +18027,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SettingsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_account_v1_me_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    change_password_v1_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

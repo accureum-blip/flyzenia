@@ -88,6 +88,10 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                                "Hi {name},\n\nThanks for contacting us. Your request {reference} is logged and our "
                                "support team will reply within {sla}.\n\nYou can reply to this ticket from your "
                                "account at any time.\n\n{brand}"),
+    "password_changed": ("Your password was changed",
+                         "Hi {name},\n\nThe password for {email} was changed on {when}.\n\n"
+                         "If this wasn't you, reset your password from the sign-in page straight away and tell "
+                         "your administrator.\n\n{brand}"),
     "support_reply": ("[{reference}] Re: {subject}",
                       "Hi {name},\n\n{message}\n\n-\nTicket {reference} is now {status}. Reply from your account "
                       "to continue the conversation.\n\n{brand}"),
