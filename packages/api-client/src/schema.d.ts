@@ -3407,6 +3407,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform settings, exchange rates and deployment configuration */
+        get: operations["get_platform_settings_v1_admin_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settings/platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update the main storefront's settings */
+        put: operations["update_platform_v1_admin_settings_platform_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settings/fx-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set an exchange rate from now on */
+        put: operations["set_fx_rate_v1_admin_settings_fx_rates_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4944,6 +4995,17 @@ export interface components {
             /** Can Approve */
             can_approve: boolean;
         };
+        /** ConfigItem */
+        ConfigItem: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Warning */
+            warning?: string | null;
+        };
         /** ConnectionCreate */
         ConnectionCreate: {
             /** Code */
@@ -6367,6 +6429,44 @@ export interface components {
             /** Created By Name */
             created_by_name: string | null;
         };
+        /** FxRate */
+        FxRate: {
+            /** Base */
+            base: string;
+            /** Quote */
+            quote: string;
+            /** Rate */
+            rate: string;
+            /** Source */
+            source: string;
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /** Previous Rate */
+            previous_rate: string | null;
+            /**
+             * Used By Storefront
+             * @description The pair converts into a currency a storefront sells in
+             */
+            used_by_storefront: boolean;
+        };
+        /** FxRateIn */
+        FxRateIn: {
+            /** Base */
+            base: string;
+            /** Quote */
+            quote: string;
+            /** Rate */
+            rate: number | string;
+            /**
+             * Set Inverse
+             * @description Also set quote→base to 1/rate
+             * @default true
+             */
+            set_inverse: boolean;
+        };
         /** GrantHistory */
         GrantHistory: {
             /**
@@ -7716,6 +7816,48 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** PlatformSettings */
+        PlatformSettings: {
+            /** Name */
+            name: string;
+            /** Default Locale */
+            default_locale: string;
+            /** Default Currency */
+            default_currency: string;
+            /** Currencies */
+            currencies: string[];
+            /** Products */
+            products: string[];
+            /** Customer Signup */
+            customer_signup: boolean;
+            /** Domains */
+            domains: components["schemas"]["StorefrontDomain"][];
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By Name */
+            updated_by_name: string | null;
+        };
+        /** PlatformSettingsIn */
+        PlatformSettingsIn: {
+            /** Default Currency */
+            default_currency: string;
+            /**
+             * Currencies
+             * @description Selling currencies, default included
+             */
+            currencies: string[];
+            /** Products */
+            products: ("flights" | "hotels")[];
+            /**
+             * Customer Signup
+             * @default true
+             */
+            customer_signup: boolean;
+            /** Name */
+            name: string;
+            /** Default Locale */
+            default_locale: string;
+        };
         /** PolicyCheckIn */
         PolicyCheckIn: {
             /**
@@ -8949,6 +9091,13 @@ export interface components {
              */
             customer_signup: boolean;
         };
+        /** SettingsOut */
+        SettingsOut: {
+            platform: components["schemas"]["PlatformSettings"];
+            /** Fx Rates */
+            fx_rates: components["schemas"]["FxRate"][];
+            system: components["schemas"]["SystemConfig"];
+        };
         /** SettlementCreate */
         SettlementCreate: {
             /** Amount */
@@ -9157,6 +9306,15 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** StorefrontDomain */
+        StorefrontDomain: {
+            /** Domain */
+            domain: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Status */
+            status: string;
+        };
         /** SubscriptionChange */
         SubscriptionChange: {
             /** Plan Code */
@@ -9259,6 +9417,13 @@ export interface components {
             supplier_cost: string;
             /** Refunded */
             refunded: string;
+        };
+        /** SystemConfig */
+        SystemConfig: {
+            /** Environment */
+            environment: string;
+            /** Items */
+            items: components["schemas"]["ConfigItem"][];
         };
         /** Team */
         Team: {
@@ -17543,6 +17708,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleCatalogue"];
+                };
+            };
+        };
+    };
+    get_platform_settings_v1_admin_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+        };
+    };
+    update_platform_v1_admin_settings_platform_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_fx_rate_v1_admin_settings_fx_rates_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

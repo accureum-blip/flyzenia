@@ -43,6 +43,16 @@ async def offer(client, headers, **criteria):
     return saver((await search(client, headers, **criteria))["offers"])
 
 
+async def cheap_business(client, headers, below=Decimal("1900")):
+    for days in range(60, 120):
+        day = (datetime.now(UTC).date() + timedelta(days=days)).isoformat()
+        offers = (await search(client, headers, cabin="business", departure_date=day))["offers"]
+        o = min(offers, key=lambda x: Decimal(x["price"]["total_amount"]))
+        if Decimal(o["price"]["total_amount"]) < below:
+            return o
+    raise AssertionError("no business fare under the threshold")
+
+
 async def check(client, headers, offer_id, employee_id=None):
     res = await client.post("/v1/corporate/policy-check", headers=headers,
                             json={"offer_id": offer_id, "employee_id": employee_id})
@@ -182,7 +192,9 @@ async def test_in_policy_trip_is_paid_on_account(client, as_user):
 
 async def test_out_of_policy_trip_goes_to_the_line_manager(client, as_user):
     tom, alex = as_user(TOM), as_user(APPROVER)
-    o = await offer(client, tom, cabin="business")
+    # Mock fares vary with the date: take a business fare below the seeded 2000 "Big-ticket trips" threshold so
+    # that only the out-of-policy rule applies.
+    o = await cheap_business(client, tom)
     c = await check(client, tom, o["id"])
     assert not c["in_policy"] and "cabin" in {v["code"] for v in c["violations"]}
     assert c["approval_required"] and c["approval_rule"] == "Out of policy" and c["approver_name"] == "Alex Approver"

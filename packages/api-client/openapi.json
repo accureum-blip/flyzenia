@@ -12799,6 +12799,109 @@
           }
         }
       }
+    },
+    "/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Platform settings, exchange rates and deployment configuration",
+        "operationId": "get_platform_settings_v1_admin_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/settings/platform": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Update the main storefront's settings",
+        "operationId": "update_platform_v1_admin_settings_platform_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/settings/fx-rates": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Set an exchange rate from now on",
+        "operationId": "set_fx_rate_v1_admin_settings_fx_rates_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxRateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17105,6 +17208,40 @@
         "title": "CompanyUser",
         "description": "A company user who can be named as an approver."
       },
+      "ConfigItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "value"
+        ],
+        "title": "ConfigItem"
+      },
       "ConnectionCreate": {
         "properties": {
           "code": {
@@ -21265,6 +21402,98 @@
         ],
         "title": "FundsTransactionOut"
       },
+      "FxRate": {
+        "properties": {
+          "base": {
+            "type": "string",
+            "title": "Base"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid From"
+          },
+          "previous_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Rate"
+          },
+          "used_by_storefront": {
+            "type": "boolean",
+            "title": "Used By Storefront",
+            "description": "The pair converts into a currency a storefront sells in"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base",
+          "quote",
+          "rate",
+          "source",
+          "valid_from",
+          "previous_rate",
+          "used_by_storefront"
+        ],
+        "title": "FxRate"
+      },
+      "FxRateIn": {
+        "properties": {
+          "base": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Base"
+          },
+          "quote": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Quote"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "set_inverse": {
+            "type": "boolean",
+            "title": "Set Inverse",
+            "description": "Also set quote\u2192base to 1/rate",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "base",
+          "quote",
+          "rate"
+        ],
+        "title": "FxRateIn"
+      },
       "GrantHistory": {
         "properties": {
           "assignment_id": {
@@ -25104,6 +25333,139 @@
         "type": "object",
         "title": "PlanUpdate"
       },
+      "PlatformSettings": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "default_locale": {
+            "type": "string",
+            "title": "Default Locale"
+          },
+          "default_currency": {
+            "type": "string",
+            "title": "Default Currency"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "customer_signup": {
+            "type": "boolean",
+            "title": "Customer Signup"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/StorefrontDomain"
+            },
+            "type": "array",
+            "title": "Domains"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "default_locale",
+          "default_currency",
+          "currencies",
+          "products",
+          "customer_signup",
+          "domains",
+          "updated_at",
+          "updated_by_name"
+        ],
+        "title": "PlatformSettings"
+      },
+      "PlatformSettingsIn": {
+        "properties": {
+          "default_currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Default Currency"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Currencies",
+            "description": "Selling currencies, default included"
+          },
+          "products": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "flights",
+                "hotels"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Products"
+          },
+          "customer_signup": {
+            "type": "boolean",
+            "title": "Customer Signup",
+            "default": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "default_locale": {
+            "type": "string",
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+            "title": "Default Locale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "default_currency",
+          "currencies",
+          "products",
+          "name",
+          "default_locale"
+        ],
+        "title": "PlatformSettingsIn"
+      },
       "PolicyCheckIn": {
         "properties": {
           "offer_id": {
@@ -28343,6 +28705,30 @@
         ],
         "title": "SettingsIn"
       },
+      "SettingsOut": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/PlatformSettings"
+          },
+          "fx_rates": {
+            "items": {
+              "$ref": "#/components/schemas/FxRate"
+            },
+            "type": "array",
+            "title": "Fx Rates"
+          },
+          "system": {
+            "$ref": "#/components/schemas/SystemConfig"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "fx_rates",
+          "system"
+        ],
+        "title": "SettingsOut"
+      },
       "SettlementCreate": {
         "properties": {
           "amount": {
@@ -28922,6 +29308,29 @@
         "type": "object",
         "title": "StatusChange"
       },
+      "StorefrontDomain": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "is_primary",
+          "status"
+        ],
+        "title": "StorefrontDomain"
+      },
       "SubscriptionChange": {
         "properties": {
           "plan_code": {
@@ -29183,6 +29592,27 @@
           "refunded"
         ],
         "title": "SupplierRow"
+      },
+      "SystemConfig": {
+        "properties": {
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment",
+          "items"
+        ],
+        "title": "SystemConfig"
       },
       "Team": {
         "properties": {
