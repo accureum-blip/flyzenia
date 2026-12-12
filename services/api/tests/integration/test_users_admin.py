@@ -135,3 +135,38 @@ async def test_last_super_admin_is_kept(client, as_user, cleanup):
     async with runtime().db.unit_of_work(None) as uow:
         with pytest.raises(Conflict):
             await keep_a_super_admin(uow, excluding=uuid.UUID(me["id"]))
+
+
+async def test_audit_log_filters_names_and_facets(client, as_user):
+    admin = as_user(ADMIN)
+    me = (await client.get("/v1/me", headers=admin)).json()
+    logs = (await client.get("/v1/admin/audit-logs", headers=admin, params={"actor_user_id": me["id"]})).json()
+    assert logs and all(e["actor_user_id"] == me["id"] and e["actor_name"] == "Platform Admin" for e in logs)
+
+    some = logs[0]
+    prefix = some["action"].split(".")[0] + "."
+    by_prefix = (await client.get("/v1/admin/audit-logs", headers=admin, params={"action": prefix})).json()
+    assert by_prefix and all(e["action"].startswith(prefix) for e in by_prefix)
+    exact = (await client.get("/v1/admin/audit-logs", headers=admin, params={"action": some["action"]})).json()
+    assert {e["action"] for e in exact} == {some["action"]}
+    day = some["occurred_at"][:10]
+    dated = (await client.get("/v1/admin/audit-logs", headers=admin, params={"from": day, "to": day})).json()
+    assert any(e["id"] == some["id"] for e in dated) and all(e["occurred_at"][:10] == day for e in dated)
+    older = (await client.get("/v1/admin/audit-logs", headers=admin, params={"before_id": some["id"], "limit": 5})).json()
+    assert all(e["id"] < some["id"] for e in older)
+    if some["correlation_id"]:
+        found = (await client.get("/v1/admin/audit-logs", headers=admin, params={"q": some["correlation_id"]})).json()
+        assert any(e["id"] == some["id"] for e in found)
+
+    facets = (await client.get("/v1/admin/audit-logs/facets", headers=admin)).json()
+    assert any(f["resource_type"] == "user" and "role.assigned" in f["actions"] for f in facets["resource_types"])
+    assert facets["tenants"]
+
+    # A brand admin sees only the brand's entries, and no staff names.
+    brand = as_user("brandadmin@demo.local")
+    mine = (await client.get("/v1/admin/audit-logs", headers=brand, params={"limit": 200})).json()
+    assert all(e["tenant_id"] == "00000000-0000-0000-0000-0000000000b1" for e in mine)
+    assert all(e["actor_name"] is None for e in mine if e["actor_type"] == "platform_staff")
+    bf = (await client.get("/v1/admin/audit-logs/facets", headers=brand)).json()
+    assert [t["name"] for t in bf["tenants"]] in ([], ["Demo Travel Brand"])
+    assert (await client.get("/v1/admin/audit-logs/facets", headers=as_user(CUSTOMER))).status_code == 403

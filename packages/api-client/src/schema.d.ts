@@ -243,6 +243,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/audit-logs/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resource types, actions and brands to filter by */
+        get: operations["audit_facets_v1_admin_audit_logs_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/bookings": {
         parameters: {
             query?: never;
@@ -4200,6 +4217,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** AuditFacet */
+        AuditFacet: {
+            /** Resource Type */
+            resource_type: string;
+            /** Entries */
+            entries: number;
+            /** Actions */
+            actions: string[];
+        };
+        /** AuditFacets */
+        AuditFacets: {
+            /** Resource Types */
+            resource_types: components["schemas"]["AuditFacet"][];
+            /** Tenants */
+            tenants: components["schemas"]["AuditTenant"][];
+        };
         /** AuditLogEntry */
         AuditLogEntry: {
             /** Id */
@@ -4231,6 +4264,31 @@ export interface components {
             metadata: {
                 [key: string]: unknown;
             };
+            /** Ip Address */
+            ip_address?: string | null;
+            /** User Agent */
+            user_agent?: string | null;
+            /** Actor Api Client Id */
+            actor_api_client_id?: string | null;
+            /**
+             * Actor Name
+             * @description Only when the caller may see the actor's profile
+             */
+            actor_name?: string | null;
+            /** Actor Email */
+            actor_email?: string | null;
+            /** Tenant Name */
+            tenant_name?: string | null;
+        };
+        /** AuditTenant */
+        AuditTenant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** BillOut */
         BillOut: {
@@ -10663,6 +10721,15 @@ export interface operations {
             query?: {
                 resource_type?: string | null;
                 resource_id?: string | null;
+                /** @description Exact action, or a prefix ending in '.' */
+                action?: string | null;
+                actor_user_id?: string | null;
+                tenant_id?: string | null;
+                /** @description Action, resource id or correlation id contains */
+                q?: string | null;
+                from?: string | null;
+                /** @description Inclusive */
+                to?: string | null;
                 /** @description Keyset pagination: return entries with id < before_id */
                 before_id?: number | null;
                 limit?: number;
@@ -10689,6 +10756,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_facets_v1_admin_audit_logs_facets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditFacets"];
                 };
             };
         };

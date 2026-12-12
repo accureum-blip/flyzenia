@@ -45,3 +45,25 @@ class AuditLogEntry(BaseModel):
     before_data: Any | None
     after_data: Any | None
     metadata: dict[str, Any]
+    ip_address: str | None = None
+    user_agent: str | None = None
+    actor_api_client_id: UUID | None = None
+    actor_name: str | None = Field(None, description="Only when the caller may see the actor's profile")
+    actor_email: str | None = None
+    tenant_name: str | None = None
+
+
+class AuditFacet(BaseModel):
+    resource_type: str
+    entries: int
+    actions: list[str]
+
+
+class AuditTenant(BaseModel):
+    id: UUID
+    name: str
+
+
+class AuditFacets(BaseModel):
+    resource_types: list[AuditFacet]
+    tenants: list[AuditTenant]
