@@ -160,3 +160,70 @@ class FlightProvider(Protocol):
     async def check(self) -> str:
         """Connection test for the console: a short human-readable result, or raise SupplierError."""
         ...
+
+
+# ---------------------------------------------------------------- extras (seats and bags)
+ExtraKind = Literal["bag", "seat"]
+
+
+@dataclass(frozen=True)
+class ExtraService:
+    """One purchasable extra for one passenger, priced per unit in the supplier's currency.
+
+    Passengers are identified by type and their position within that type ("adult 2"), matching the order the
+    booking lists them in. Indexes are 0-based: journey_index is the outbound/return journey, segment_index the
+    flight within it (seats only; a bag with no segment covers the whole journey)."""
+
+    id: str
+    kind: ExtraKind
+    passenger_type: PassengerType
+    passenger_number: int
+    amount: Decimal
+    currency: str
+    description: str
+    max_quantity: int = 1
+    journey_index: int | None = None
+    segment_index: int | None = None
+    seat: str | None = None
+
+
+@dataclass(frozen=True)
+class SeatMap:
+    """Cabin layout for one flight: rows of seat designators left to right; None is an aisle or no seat.
+
+    A seat can be chosen by a passenger only if an ExtraService of kind "seat" exists for it."""
+
+    journey_index: int
+    segment_index: int
+    rows: list[list[str | None]]
+
+
+@dataclass(frozen=True)
+class OfferExtras:
+    services: list[ExtraService] = field(default_factory=list)
+    seat_maps: list[SeatMap] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class SelectedService:
+    """An extra chosen at checkout, with the unit price the customer agreed to (supplier currency)."""
+
+    id: str
+    kind: ExtraKind
+    quantity: int
+    amount: Decimal
+    currency: str
+
+
+class ExtrasProvider(FlightProvider, Protocol):
+    """Optional capability: suppliers that sell seats and bags with the booking."""
+
+    async def extras(self, offer_ref: str) -> OfferExtras: ...
+
+    async def book(self, offer_ref: str, passengers: list[BookingPassenger], contact_email: str,
+                   client_reference: str, contact_phone: str | None = None,
+                   services: list[SelectedService] | None = None) -> SupplierBooking: ...
+
+
+def supports_extras(provider: FlightProvider) -> bool:
+    return callable(getattr(provider, "extras", None))

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { bookAndPay, type BookState } from "./actions";
+import { type Extras, ExtrasPicker, type Selection, type Slot, selectionTotal } from "./extras-picker";
 
 interface Props {
   offerId: string;
@@ -13,16 +14,29 @@ interface Props {
   actionKey: string;
   saved: { id: string; label: string }[];
   guest: boolean;
+  extras: Extras | null;
+  journeys: number;
 }
 
 const input = "rounded-lg border px-3 py-2 w-full";
 
-export function BookingForm({ offerId, total, currency, passengers, email, actionKey, saved, guest }: Props) {
+export function BookingForm({ offerId, total, currency, passengers, email, actionKey, saved, guest, extras, journeys }: Props) {
   const [state, action, pending] = useActionState<BookState, FormData>(bookAndPay, {});
   // Which saved traveller fills each passenger slot ("" = typed in by hand).
   const [chosen, setChosen] = useState<Record<number, string>>({});
   const list = (["adult", "child", "infant"] as const).flatMap((t) => Array(passengers[t] ?? 0).fill(t) as string[]);
-  const expected = state.newTotal ?? total;
+  const [selection, setSelection] = useState<Selection>({});
+  const slots: Slot[] = [];
+  const seen: Record<string, number> = {};
+  list.forEach((type, index) => {
+    seen[type] = (seen[type] ?? 0) + 1;
+    slots.push({ index, type, number: seen[type], label: `Passenger ${index + 1} (${type})` });
+  });
+  // The fare total, possibly re-quoted by the airline (state.newTotal), plus the extras chosen now.
+  const fare = Number(state.newTotal ?? total);
+  const extrasTotal = extras ? selectionTotal(extras, selection) : 0;
+  const expected = ((Math.round(fare * 100) + Math.round(extrasTotal * 100)) / 100).toFixed(2);
+  const chosenExtras = Object.entries(selection).map(([service_id, quantity]) => ({ service_id, quantity }));
   const fmt = (v: string) => new Intl.NumberFormat("en", { style: "currency", currency }).format(Number(v));
 
   return (
@@ -31,6 +45,8 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
       <input type="hidden" name="action_key" value={actionKey} />
       <input type="hidden" name="expected_total" value={expected} />
       <input type="hidden" name="passenger_count" value={list.length} />
+      <input type="hidden" name="extras" value={JSON.stringify(chosenExtras)} />
+      <input type="hidden" name="extras_total" value={extrasTotal.toFixed(2)} />
 
       {list.map((type, i) => {
         const pick = chosen[i] ?? "";
@@ -89,6 +105,8 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
         </label>
       )}
 
+      {extras && <ExtrasPicker extras={extras} slots={slots} journeys={journeys} selection={selection} onChange={setSelection} />}
+
       <fieldset className="grid gap-3 card p-5 md:grid-cols-2">
         <legend className="px-1 text-sm font-semibold">Contact</legend>
         <input name="email" type="email" required defaultValue={email} placeholder="Email for your confirmation" className={input} />
@@ -105,6 +123,11 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
         <p className="text-xs text-slate-500">Development payment gateway. No real card is charged.</p>
       </fieldset>
 
+      {extrasTotal > 0 && (
+        <p className="-mb-3 self-end text-sm text-slate-600">
+          Fare {fmt(String(fare))} + seats and bags {fmt(String(extrasTotal))}
+        </p>
+      )}
       {state.error && <p role="alert" className="text-red-600">{state.error}</p>}
       <button disabled={pending} className="self-end rounded-lg bg-brand px-6 py-3 font-medium text-white disabled:opacity-50">
         {pending ? "Booking…" : state.newTotal ? `Accept ${fmt(expected)} and pay` : `Pay ${fmt(expected)}`}

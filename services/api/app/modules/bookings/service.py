@@ -33,6 +33,7 @@ from app.modules.customers.travellers import resolve_passengers, save_new_travel
 from app.modules.funds import accounts as funds
 from app.modules.payments.gateway import get_gateway
 from app.modules.sales.context import SalesContext
+from app.modules.search.extras import ResolvedExtra, cached_extras, extras_total, resolve_extras
 from app.modules.search.offers import CachedOffer
 from app.modules.search.service import revalidate_offer
 
@@ -52,11 +53,12 @@ class Attribution:
     downstream_reference: str | None = None   # the selling partner's own file reference (Phase 6)
 
 
-def check_price(offer: CachedOffer, expected_total: Decimal) -> None:
+def check_price(offer: CachedOffer, expected_total: Decimal, extras: list[ResolvedExtra] | None = None) -> None:
     price = offer.price
-    if price.total_amount != expected_total:
+    total = price.total_amount + extras_total(extras or [])
+    if total != expected_total:
         raise Conflict("The price has changed", extra={
-            "code": "price_changed", "new_total": str(price.total_amount), "currency": price.currency})
+            "code": "price_changed", "new_total": str(total), "currency": price.currency})
 
 
 def check_passengers(offer: CachedOffer, passengers: list[PassengerIn]) -> None:
@@ -76,22 +78,26 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
         raise Forbidden("Partner users book through the agent desk (/v1/partner/bookings)")
 
     offer, _ = await revalidate_offer(uow, ctx, body.offer_id)
-    check_price(offer, body.expected_total)
     passengers = await resolve_passengers(uow, await self_customer_id(uow, ctx), body.passengers)
     check_passengers(offer, passengers)
+    extras = resolve_extras(offer, await cached_extras(offer.id) if body.extras else None,
+                            [(e.service_id, e.quantity) for e in body.extras],
+                            [px.passenger_type for px in passengers])
+    check_price(offer, body.expected_total, extras)
     lead = next(px for px in passengers if px.passenger_type == "adult")
     customer_id = await ensure_self_customer(
         uow, ctx, full_name=f"{lead.given_name} {lead.family_name}", email=body.contact.email,
         phone=body.contact.phone)
     if body.save_travellers:
         await save_new_travellers(uow, customer_id, [e for e in body.passengers if isinstance(e, PassengerIn)])
-    booking_id = await insert_booking(uow, ctx, offer, passengers, body.contact, customer_id, Attribution())
+    booking_id = await insert_booking(uow, ctx, offer, passengers, body.contact, customer_id, Attribution(),
+                                      extras=extras)
     return await queries.get_booking(uow, booking_id)
 
 
 async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer, passengers: list[PassengerIn],
                          contact: ContactIn, customer_id: UUID, who: Attribution, *,
-                         status: str = "pending_payment") -> UUID:
+                         status: str = "pending_payment", extras: list[ResolvedExtra] | None = None) -> UUID:
     """Write booking, items, passengers and the commercial snapshot; audit it. Caller has authorised.
 
     status 'pending_approval' (corporate) holds the booking until the airline's offer expires, so approvers have
@@ -99,6 +105,9 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
     assert uow.principal is not None or ctx.api_client_id is not None
     assert status in ("pending_payment", "pending_approval")
     price = offer.price
+    extras = extras or []
+    extras_amount = extras_total(extras)
+    total = price.total_amount + extras_amount
     expires_at = (offer.supplier.expires_at if status == "pending_approval"
                   else min(offer.supplier.expires_at, datetime.now(UTC) + PAYMENT_WINDOW))
 
@@ -122,7 +131,7 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
              "branch": who.branch_id, "team": who.team_id, "quote": who.quote_id,
              "employee": who.corporate_employee_id, "status": status, "provider": offer.provider_id,
              "provider_code": offer.supplier.provider_code, "offer_ref": offer.supplier.offer_ref,
-             "currency": price.currency, "total": price.total_amount, "email": contact.email,
+             "currency": price.currency, "total": total, "email": contact.email,
              "phone": contact.phone, "expires": expires_at,
              "path": [str(x) for x in ctx.reseller_path], "dref": who.downstream_reference},
         )).scalar_one()
@@ -163,22 +172,38 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
                  (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
                   selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
                   discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs,
-                  reseller_markup_amount, reseller_markups)
+                  reseller_markup_amount, reseller_markups, extras_amount)
                values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
                        :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb),
-                       :reseller, cast(:reseller_lines as jsonb))""",
+                       :reseller, cast(:reseller_lines as jsonb), :extras)""",
             {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
              "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
              "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
-             "fees": price.fees_amount, "total": price.total_amount,
+             "fees": price.fees_amount, "total": total, "extras": extras_amount,
              "disc": price.discount_amount, "agency": price.agency_markup_amount, "profile": ctx.pricing_profile_id,
              "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs),
              "reseller": price.reseller_markup_amount, "reseller_lines": json.dumps(price.reseller_markups)},
         )
 
+        for x in extras:
+            await uow.execute(
+                """insert into public.booking_extras
+                     (booking_id, passenger_id, kind, supplier_service_id, description, journey_index, segment_index,
+                      seat, quantity, supplier_currency, supplier_unit_amount, currency, unit_amount, amount)
+                   select :b, p.id, :kind, :sid, :descr, :j, :s, :seat, :q, :sc, :su, :cur, :unit, :amount
+                   from public.booking_passengers p where p.booking_id = :b and p.sequence = :seq""",
+                {"b": booking_id, "seq": x.passenger_sequence, "kind": x.kind, "sid": x.service_id,
+                 "descr": x.description, "j": x.journey_index, "s": x.segment_index, "seat": x.seat,
+                 "q": x.quantity, "sc": x.supplier_currency, "su": x.supplier_unit_amount, "cur": x.currency,
+                 "unit": x.unit_amount, "amount": x.amount},
+            )
+
     await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,
                        tenant_id=ctx.tenant_id,
-                       after={"total": str(price.total_amount), "currency": price.currency, "channel": ctx.channel,
+                       after={"total": str(total), "currency": price.currency, "channel": ctx.channel,
+                              "extras": [{"kind": x.kind, "description": x.description,
+                                          "passenger": x.passenger_sequence, "quantity": x.quantity,
+                                          "amount": str(x.amount)} for x in extras] or None,
                               "provider": offer.supplier.provider_code,
                               "partner_id": str(who.partner_id) if who.partner_id else None,
                               "quote_id": str(who.quote_id) if who.quote_id else None,

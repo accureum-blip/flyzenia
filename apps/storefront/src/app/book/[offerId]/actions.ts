@@ -6,6 +6,7 @@ import { currentTenant } from "@/lib/tenant";
 
 export interface BookState {
   error?: string;
+  /** The airline's new fare total (extras excluded) after a price change. */
   newTotal?: string;
 }
 
@@ -58,12 +59,19 @@ export async function bookAndPay(_: BookState, form: FormData): Promise<BookStat
       passengers: passengersFrom(form),
       contact: { email: String(form.get("email")), phone: String(form.get("phone") || "") || null },
       save_travellers: form.get("save_travellers") === "on",
+      extras: JSON.parse(String(form.get("extras") || "[]")) as Schemas["ExtraSelection"][],
     },
   });
   if (created.error || !created.data) {
     const problem = created.error as ApiProblem | undefined;
     if (problem?.code === "price_changed") {
-      return { newTotal: String(problem.new_total), error: "The airline changed the price. Please review and confirm." };
+      // new_total includes the extras sent; keep the fare part so extras can still be changed.
+      const extrasCents = Math.round(Number(form.get("extras_total") || 0) * 100);
+      const fare = ((Math.round(Number(problem.new_total) * 100) - extrasCents) / 100).toFixed(2);
+      return { newTotal: fare, error: "The airline changed the price. Please review and confirm." };
+    }
+    if (problem?.code === "extras_expired") {
+      return { error: "Seat and bag prices have expired. Please reload the page to choose them again." };
     }
     return { error: describe(problem) };
   }

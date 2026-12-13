@@ -20,9 +20,10 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
   const { data: me } = await api.GET("/v1/me");
   if (!me) return <SignInOrGuest offerId={offerId} />;
 
-  const [{ data: offer }, { data: saved }] = await Promise.all([
+  const [{ data: offer }, { data: saved }, { data: extras }] = await Promise.all([
     api.GET("/v1/flights/offers/{offer_id}", { params: { path: { offer_id: offerId } } }),
     api.GET("/v1/me/travellers"),
+    api.GET("/v1/flights/offers/{offer_id}/extras", { params: { path: { offer_id: offerId } } }),
   ]);
   if (!offer) {
     return (
@@ -54,6 +55,7 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
       </section>
       <BookingForm offerId={offer.id} total={offer.price.total_amount} currency={offer.price.currency}
                    passengers={offer.passengers} email={me.email ?? ""} actionKey={newActionKey()} guest={me.is_guest}
+                   extras={extras ?? null} journeys={offer.journeys.length}
                    saved={(saved ?? []).map((t) => ({
                      id: t.id,
                      label: `${t.given_name} ${t.family_name}${t.date_of_birth ? ` · born ${t.date_of_birth}` : ""}${t.document_number_masked ? ` · passport ${t.document_number_masked}` : ""}`,

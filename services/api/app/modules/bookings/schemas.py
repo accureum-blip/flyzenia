@@ -54,11 +54,20 @@ class SavedTravellerRef(BaseModel):
     passenger_type: Literal["adult", "child", "infant"]
 
 
+class ExtraSelection(BaseModel):
+    """A seat or bag from GET /v1/flights/offers/{offer_id}/extras."""
+    service_id: str = Field(min_length=1, max_length=200)
+    quantity: int = Field(1, ge=1, le=9)
+
+
 class BookingCreate(BaseModel):
     offer_id: UUID
-    expected_total: Decimal = Field(description="Total the customer agreed to; a different current price is rejected")
+    expected_total: Decimal = Field(description="Total the customer agreed to, extras included; a different "
+                                                "current price is rejected")
     passengers: list[PassengerIn | SavedTravellerRef] = Field(min_length=1, max_length=9)
     contact: ContactIn
+    extras: list[ExtraSelection] = Field(default_factory=list, max_length=60,
+                                         description="Seats and bags to buy with the flight")
     save_travellers: bool = Field(False, description="Save newly entered passengers to my account for next time")
 
 
@@ -115,6 +124,19 @@ class PassengerOut(BaseModel):
     ticket_number: str | None
 
 
+class ExtraOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("amount",)
+    kind: Literal["bag", "seat"]
+    passenger_id: UUID
+    description: str
+    journey_index: int | None
+    segment_index: int | None
+    seat: str | None
+    quantity: int
+    currency: str
+    amount: Decimal
+
+
 class PaymentOut(CurrencyAmounts, BaseModel):
     money_fields: ClassVar[tuple[str, ...]] = ("amount", "captured_amount", "refunded_amount")
     id: UUID
@@ -151,6 +173,7 @@ class CommercialOut(BaseModel):
     commission_amount: Decimal
     applied_rules: list[dict[str, Any]]
     reseller_markup_amount: Decimal = Decimal(0)
+    extras_amount: Decimal = Decimal(0)
 
 
 class BookingSummary(CurrencyAmounts, BaseModel):
@@ -243,6 +266,7 @@ class BookingOut(CurrencyAmounts, BaseModel):
     customer_refund_amount: Decimal | None
     items: list[ItemOut]
     passengers: list[PassengerOut]
+    extras: list[ExtraOut] = Field(default_factory=list, description="Seats and bags bought with the booking")
     payments: list[PaymentOut]
     history: list[HistoryOut]
     commercial: CommercialOut | None

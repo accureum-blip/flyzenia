@@ -74,6 +74,11 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
               <tr key={p.id} className="border-t">
                 <td className="py-2">{p.given_name} {p.family_name} <span className="text-slate-500">({p.passenger_type})</span></td>
                 <td className="text-slate-500">{p.document_number_masked ?? ""}</td>
+                <td className="text-slate-500">
+                  {(b.extras ?? []).filter((x) => x.passenger_id === p.id)
+                    .map((x) => `${x.description}${x.quantity > 1 ? ` × ${x.quantity}` : ""}${x.journey_index === 1 ? " (return)" : ""}`)
+                    .join(" · ")}
+                </td>
                 <td className="text-right font-mono">{p.ticket_number ? `e-ticket ${p.ticket_number}` : "—"}</td>
               </tr>
             ))}

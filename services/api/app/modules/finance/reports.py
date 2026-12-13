@@ -34,7 +34,8 @@ async def sales(uow: UnitOfWork, group_by: str, date_from: date, date_to: date,
         rows = await uow.execute(
             f"""
             select {key} as key, min({label}) as label, f.currency, count(*) as bookings,
-                   sum(f.passengers) as passengers, sum(f.total_amount) as sales, sum(f.base_amount) as supplier_cost,
+                   sum(f.passengers) as passengers, sum(f.total_amount) as sales,
+                   sum(f.base_amount + f.extras_amount) as supplier_cost,
                    sum(f.discount_amount) as discount, sum(f.markup_amount) as markup, sum(f.fees_amount) as fees,
                    sum(f.reseller_markup_amount) as reseller_markup, sum(f.agency_markup_amount) as agency_markup,
                    sum(f.commission_amount) as commission, sum(f.refunded_amount) as refunded,
@@ -57,7 +58,8 @@ async def suppliers(uow: UnitOfWork, date_from: date, date_to: date) -> list[Sup
                    count(*) filter (where f.status = 'supplier_failed') as supplier_failed,
                    count(*) filter (where f.status = 'cancelled') as cancelled,
                    count(*) filter (where f.status = 'expired') as expired,
-                   coalesce(sum(f.base_amount) filter (where f.ticketed_at is not null), 0) as supplier_cost,
+                   coalesce(sum(f.base_amount + f.extras_amount) filter (where f.ticketed_at is not null), 0)
+                     as supplier_cost,
                    sum(f.refunded_amount) as refunded
             from reporting.booking_facts f
             where f.created_at >= cast(:f as date) and f.created_at < cast(:t as date) + 1

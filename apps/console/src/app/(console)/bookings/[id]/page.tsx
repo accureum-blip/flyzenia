@@ -75,6 +75,20 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           <div key={p.id}>{p.given_name} {p.family_name} ({p.passenger_type}) {p.document_number_masked ?? ""} {p.ticket_number ?? ""}</div>
         ))}
       </section>
+      {(b.extras ?? []).length > 0 && (
+        <section>
+          <h2 className="mb-2 font-semibold">Seats and bags</h2>
+          {(b.extras ?? []).map((x, i) => {
+            const p = b.passengers.find((q) => q.id === x.passenger_id);
+            const item = x.journey_index === null ? "all flights" : b.items[x.journey_index]
+              ? `${b.items[x.journey_index].origin}→${b.items[x.journey_index].destination}` : "";
+            return (
+              <div key={i}>{p ? `${p.given_name} ${p.family_name}` : "—"} · {x.description}{x.quantity > 1 ? ` × ${x.quantity}` : ""}
+                {" "}· {item} · {money(x.amount, x.currency)}</div>
+            );
+          })}
+        </section>
+      )}
       <section>
         <h2 className="mb-2 font-semibold">Payments</h2>
         {b.payments.map((p) => (

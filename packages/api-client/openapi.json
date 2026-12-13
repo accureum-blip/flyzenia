@@ -283,6 +283,49 @@
         }
       }
     },
+    "/v1/flights/offers/{offer_id}/extras": {
+      "get": {
+        "tags": [
+          "flights"
+        ],
+        "summary": "Seats and bags that can be bought with this offer, priced in its selling currency",
+        "operationId": "get_offer_extras_v1_flights_offers__offer_id__extras_get",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferExtrasOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/bookings": {
       "post": {
         "tags": [
@@ -19058,7 +19101,7 @@
               }
             ],
             "title": "Expected Total",
-            "description": "Total the customer agreed to; a different current price is rejected"
+            "description": "Total the customer agreed to, extras included; a different current price is rejected"
           },
           "passengers": {
             "items": {
@@ -19078,6 +19121,15 @@
           },
           "contact": {
             "$ref": "#/components/schemas/ContactIn"
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/ExtraSelection"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Extras",
+            "description": "Seats and bags to buy with the flight"
           },
           "save_travellers": {
             "type": "boolean",
@@ -19293,6 +19345,14 @@
             },
             "type": "array",
             "title": "Passengers"
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/ExtraOut"
+            },
+            "type": "array",
+            "title": "Extras",
+            "description": "Seats and bags bought with the booking"
           },
           "payments": {
             "items": {
@@ -21146,6 +21206,11 @@
           "reseller_markup_amount": {
             "type": "string",
             "title": "Reseller Markup Amount",
+            "default": "0"
+          },
+          "extras_amount": {
+            "type": "string",
+            "title": "Extras Amount",
             "default": "0"
           }
         },
@@ -25539,6 +25604,201 @@
         ],
         "title": "EventOut"
       },
+      "ExtraOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bag",
+              "seat"
+            ],
+            "title": "Kind"
+          },
+          "passenger_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Passenger Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "journey_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journey Index"
+          },
+          "segment_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Index"
+          },
+          "seat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "passenger_id",
+          "description",
+          "journey_index",
+          "segment_index",
+          "seat",
+          "quantity",
+          "currency",
+          "amount"
+        ],
+        "title": "ExtraOut"
+      },
+      "ExtraSelection": {
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Service Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id"
+        ],
+        "title": "ExtraSelection",
+        "description": "A seat or bag from GET /v1/flights/offers/{offer_id}/extras."
+      },
+      "ExtraServiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Pass this id in the booking's `extras` to buy it"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bag",
+              "seat"
+            ],
+            "title": "Kind"
+          },
+          "passenger_type": {
+            "type": "string",
+            "enum": [
+              "adult",
+              "child",
+              "infant"
+            ],
+            "title": "Passenger Type"
+          },
+          "passenger_number": {
+            "type": "integer",
+            "title": "Passenger Number",
+            "description": "Position among passengers of this type, from 1, in booking order"
+          },
+          "journey_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journey Index",
+            "description": "0 = outbound, 1 = return; null for a bag covering every journey"
+          },
+          "segment_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment Index",
+            "description": "Flight within the journey, from 0 (seats)"
+          },
+          "seat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "max_quantity": {
+            "type": "integer",
+            "title": "Max Quantity"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "Price per unit in the offer's selling currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "passenger_type",
+          "passenger_number",
+          "journey_index",
+          "segment_index",
+          "seat",
+          "description",
+          "max_quantity",
+          "amount"
+        ],
+        "title": "ExtraServiceOut"
+      },
       "FareTermsOut": {
         "properties": {
           "brand": {
@@ -27906,6 +28166,58 @@
           "downstream"
         ],
         "title": "NetworkOut"
+      },
+      "OfferExtrasOut": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "description": "False when the supplier does not sell extras or could not be reached"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ExtraServiceOut"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "seat_maps": {
+            "items": {
+              "$ref": "#/components/schemas/SeatMapOut"
+            },
+            "type": "array",
+            "title": "Seat Maps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "currency",
+          "available",
+          "services",
+          "seat_maps"
+        ],
+        "title": "OfferExtrasOut"
       },
       "OfferOut": {
         "properties": {
@@ -34158,6 +34470,49 @@
           "created_at"
         ],
         "title": "ScopeOut"
+      },
+      "SeatMapOut": {
+        "properties": {
+          "journey_index": {
+            "type": "integer",
+            "title": "Journey Index"
+          },
+          "segment_index": {
+            "type": "integer",
+            "title": "Segment Index"
+          },
+          "flight": {
+            "type": "string",
+            "title": "Flight",
+            "description": "e.g. 'ZX123 LHR-JFK'"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "Seat designators left to right; null is an aisle or no seat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "journey_index",
+          "segment_index",
+          "flight",
+          "rows"
+        ],
+        "title": "SeatMapOut"
       },
       "SettingUpsert": {
         "properties": {

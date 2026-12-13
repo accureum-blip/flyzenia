@@ -10,6 +10,9 @@ Test hooks:
   * destination "ERR": search fails as unavailable (circuit-breaker testing)
   * passenger family name "Soldout": booking is rejected
   * passenger family name "Flaky": the first booking attempt fails transiently
+
+Extras: one checked bag (up to 2 per journey) for every passenger except infants, and a 30-row A320-style seat
+map per flight; rows 1-5 cost more, rows 20+ are free, and some seats are taken.
 """
 
 import base64
@@ -27,11 +30,15 @@ from app.core.money import round_money
 from app.suppliers.base import (
     BookingPassenger,
     CancellationResult,
+    ExtraService,
     FareTerms,
     FlightSearchCriteria,
     Journey,
+    OfferExtras,
     OfferNotFound,
+    SeatMap,
     Segment,
+    SelectedService,
     SupplierBooking,
     SupplierOffer,
     SupplierRejected,
@@ -49,6 +56,10 @@ PAX_FACTOR = {"adult": Decimal("1"), "child": Decimal("0.75"), "infant": Decimal
 TAX_RATE = Decimal("0.18")
 CURRENCY = "USD"
 KEY_PREFIX = "mocksup"
+BAG_PRICE = Decimal("35.00")
+SEAT_PRICES = ((5, Decimal("24.00")), (19, Decimal("9.00")))   # rows up to N cost this; later rows are free
+SEAT_ROWS = 30
+SEAT_LETTERS = ("A", "B", "C", None, "D", "E", "F")
 
 
 def _h(*parts: object) -> int:
@@ -147,16 +158,48 @@ class MockFlightProvider:
     async def check(self) -> str:
         return "Mock provider: always available"
 
+    # ------------------------------------------------------------------ extras
+    async def extras(self, offer_ref: str) -> OfferExtras:
+        spec = _decode(offer_ref)
+        offer = self._build(spec, drift=False)
+        pax = [(t, n) for t in ("adult", "child") for n in range(1, int(spec["a" if t == "adult" else "c"]) + 1)]
+        services: list[ExtraService] = []
+        seat_maps: list[SeatMap] = []
+        for j, journey in enumerate(offer.journeys):
+            for kind, number in pax:
+                services.append(ExtraService(
+                    id=f"bag-{j}-{kind}-{number}", kind="bag", passenger_type=kind,  # type: ignore[arg-type]
+                    passenger_number=number, amount=BAG_PRICE, currency=CURRENCY,
+                    description="Checked bag up to 23 kg", max_quantity=2, journey_index=j))
+            for k, seg in enumerate(journey.segments):
+                rows = [[f"{r}{c}" if c else None for c in SEAT_LETTERS] for r in range(1, SEAT_ROWS + 1)]
+                seat_maps.append(SeatMap(journey_index=j, segment_index=k, rows=rows))
+                for row in rows:
+                    for seat in row:
+                        if seat is None or _h(seg.flight_number, seg.departure_at, seat) % 3 == 0:
+                            continue           # aisle, or already taken
+                        number_of_row = int(seat[:-1])
+                        price = next((p for limit, p in SEAT_PRICES if number_of_row <= limit), Decimal(0))
+                        for kind, number in pax:
+                            services.append(ExtraService(
+                                id=f"seat-{j}-{k}-{seat}-{kind}-{number}", kind="seat",
+                                passenger_type=kind, passenger_number=number,  # type: ignore[arg-type]
+                                amount=price, currency=CURRENCY, description=f"Seat {seat}",
+                                journey_index=j, segment_index=k, seat=seat))
+        return OfferExtras(services=services, seat_maps=seat_maps)
+
     # ----------------------------------------------------------------- booking
     def _key(self, client_reference: str) -> str:
         return f"{KEY_PREFIX}:{self.code}:booking:{client_reference}"
 
     async def book(self, offer_ref: str, passengers: list[BookingPassenger], contact_email: str,
-                   client_reference: str, contact_phone: str | None = None) -> SupplierBooking:
+                   client_reference: str, contact_phone: str | None = None,
+                   services: list[SelectedService] | None = None) -> SupplierBooking:
         existing = await self.retrieve(client_reference)
         if existing:
             return existing                      # idempotent by our booking reference
         offer = await self.price(offer_ref)
+        extras_total = sum((x.amount * x.quantity for x in services or []), Decimal(0))
         names = {p.family_name.lower() for p in passengers}
         if "soldout" in names:
             raise SupplierRejected("no seats available in the booked class")
@@ -174,6 +217,8 @@ class MockFlightProvider:
             "total": str(offer.total_amount),
             "taxes": str(offer.taxes_amount),
             "brand": offer.fare.brand,
+            "services": [{"id": x.id, "quantity": x.quantity} for x in services or []],
+            "extras_total": str(extras_total),
         }
         await self.redis.set(self._key(client_reference), json.dumps(record))
         await self.redis.set(f"{KEY_PREFIX}:{self.code}:pnr:{pnr}", client_reference)
@@ -208,7 +253,8 @@ class MockFlightProvider:
         client_reference, record = await self._load_by_pnr(supplier_reference)
         total, taxes = Decimal(record["total"]), Decimal(record["taxes"])
         if not record["ticket_numbers"]:
-            refund, penalty = total, Decimal(0)  # void before ticketing: nothing was charged by the supplier
+            # Void before ticketing: nothing was charged by the supplier, extras included.
+            refund, penalty = total + Decimal(record.get("extras_total", "0")), Decimal(0)
         elif record["brand"] == "Flex":
             penalty = min(total, BRANDS["Flex"]["cancel_penalty"] * record["passenger_count"])
             refund = total - penalty

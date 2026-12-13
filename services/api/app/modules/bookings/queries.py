@@ -12,6 +12,7 @@ from app.modules.bookings.schemas import (
     CommercialOut,
     CorporateTripOut,
     CostAllocationOut,
+    ExtraOut,
     HistoryOut,
     ItemOut,
     PartnerPricingOut,
@@ -96,6 +97,16 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                from public.booking_passengers p where p.booking_id = :id order by p.sequence""",
             {"id": booking_id})
     ]
+    extras = [
+        ExtraOut(**r._mapping)
+        for r in await uow.execute(
+            """select x.kind, x.passenger_id, x.description, x.journey_index, x.segment_index, x.seat, x.quantity,
+                      x.currency, x.amount
+               from public.booking_extras x join public.booking_passengers p on p.id = x.passenger_id
+               where x.booking_id = :id
+               order by p.sequence, x.journey_index nulls first, x.segment_index nulls first, x.kind""",
+            {"id": booking_id})
+    ]
     payments = [
         PaymentOut(**r._mapping)
         for r in await uow.execute(
@@ -112,7 +123,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     snap = (await uow.execute(
         """select supplier_currency, supplier_amount, fx_rate, base_amount, markup_amount, fees_amount,
                   total_amount, discount_amount, agency_markup_amount, commission_amount, applied_rules,
-                  reseller_markup_amount
+                  reseller_markup_amount, extras_amount
            from public.booking_commercial_snapshots where booking_id = :id""", {"id": booking_id})).first()
 
     # Names for attribution: read as the backend once the caller has been shown the booking.
@@ -132,7 +143,8 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     corporate = await _corporate_view(uow, b) if b.corporate_employee_id else None
     fields = {k: v for k, v in b._mapping.items() if k != "corporate_employee_id"}
     return BookingOut(
-        **fields, **names._mapping, corporate=corporate, items=items, passengers=passengers, payments=payments,
+        **fields, **names._mapping, corporate=corporate, items=items, passengers=passengers, extras=extras,
+        payments=payments,
         history=history,
         commercial=CommercialOut(**snap._mapping) if snap else None,
         can_pay=can_pay, can_cancel=b.status in CANCELLABLE,

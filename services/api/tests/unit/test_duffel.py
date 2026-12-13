@@ -13,6 +13,7 @@ from app.suppliers.base import (
     BookingPassenger,
     FlightSearchCriteria,
     OfferNotFound,
+    SelectedService,
     SupplierPending,
     SupplierRejected,
     SupplierUnavailable,
@@ -25,7 +26,7 @@ TOKEN = "duffel_test_abc"
 
 def segment(num: str, origin: str, dest: str, dep: str, arr: str, checked: int = 1) -> dict[str, Any]:
     return {
-        "origin": {"iata_code": origin}, "destination": {"iata_code": dest},
+        "id": f"seg_{num}", "origin": {"iata_code": origin}, "destination": {"iata_code": dest},
         "departing_at": dep, "arriving_at": arr,
         "marketing_carrier": {"iata_code": "ZZ", "name": "Duffel Airways"},
         "marketing_carrier_flight_number": num, "aircraft": {"name": "Airbus A320"},
@@ -304,3 +305,96 @@ def test_duration_and_catalogue():
     assert settings == {"order_type": "instant", "max_connections": 0, "base_url": "https://api.duffel.com"}
     built = build_provider("duffel", "duffel_live", None, settings, secrets)  # type: ignore[arg-type]
     assert isinstance(built, DuffelProvider) and built.order_type == "instant" and built.max_connections == 0
+
+
+# ------------------------------------------------------------------ extras
+BAG = {"id": "ase_bag", "type": "baggage", "total_amount": "30.00", "total_currency": "GBP", "maximum_quantity": 2,
+       "passenger_ids": ["pas_1"], "segment_ids": ["seg_101", "seg_202"],
+       "metadata": {"type": "checked", "maximum_weight_kg": 23}}
+SEAT_MAP = [{
+    "id": "sea_1", "segment_id": "seg_101", "slice_id": "sli_1",
+    "cabins": [{"cabin_class": "economy", "rows": [
+        {"sections": [
+            {"elements": [{"type": "seat", "designator": "1A",
+                           "available_services": [{"id": "ase_seat_1a", "passenger_id": "pas_1",
+                                                   "total_amount": "12.00", "total_currency": "GBP"}]},
+                          {"type": "seat", "designator": "1B", "available_services": []}]},
+            {"elements": [{"type": "empty"}, {"type": "seat", "designator": "1C", "available_services": [
+                {"id": "ase_seat_1c", "passenger_id": "pas_1", "total_amount": "0.00", "total_currency": "GBP"}]}]},
+        ]},
+        {"sections": [{"elements": [{"type": "lavatory"}]}]},
+    ]}],
+}]
+
+
+def with_services(o: dict[str, Any]) -> dict[str, Any]:
+    return {**o, "available_services": [BAG]}
+
+
+async def test_extras_lists_bags_and_seat_maps():
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.url.path == "/air/seat_maps":
+            assert r.url.params["offer_id"] == "off_1"
+            return ok(SEAT_MAP)
+        assert r.url.params["return_available_services"] == "true"
+        return ok(with_services(offer()))
+
+    p, _ = provider(handler)
+    extras = await p.extras(await _ref())
+    bags = [s for s in extras.services if s.kind == "bag"]
+    assert len(bags) == 1 and bags[0].description == "Checked bag up to 23 kg" and bags[0].max_quantity == 2
+    assert bags[0].journey_index == 0 and bags[0].passenger_type == "adult" and bags[0].passenger_number == 1
+    seats = {s.seat: s for s in extras.services if s.kind == "seat"}
+    assert set(seats) == {"1A", "1C"} and seats["1A"].amount == Decimal("12.00")
+    assert seats["1A"].journey_index == 0 and seats["1A"].segment_index == 0
+    assert len(extras.seat_maps) == 1
+    assert extras.seat_maps[0].rows == [["1A", "1B", None, None, "1C"]]   # aisle + empty slot; lavatory row dropped
+
+
+async def test_extras_without_seat_maps_still_lists_bags():
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.url.path == "/air/seat_maps":
+            return httpx.Response(422, json={"errors": [{"code": "unsupported", "message": "no seat maps"}]})
+        return ok(with_services(offer()))
+
+    p, _ = provider(handler)
+    extras = await p.extras(await _ref())
+    assert [s.kind for s in extras.services] == ["bag"] and extras.seat_maps == []
+
+
+async def test_book_with_extras_is_an_instant_order_paying_for_them():
+    ref = await _ref()
+    chosen = [SelectedService(id="ase_bag", kind="bag", quantity=2, amount=Decimal("30.00"), currency="GBP"),
+              SelectedService(id="ase_seat_1a", kind="seat", quantity=1, amount=Decimal("12.00"), currency="GBP")]
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.method == "GET" and r.url.path == "/air/orders":
+            return ok([])
+        if r.url.path.startswith("/air/offers/"):
+            return ok(with_services(offer()))
+        return ok(order("ticketed"), 201)
+
+    p, calls = provider(handler)          # hold mode by default, but extras need an instant order
+    await p.book(ref, [ADULT], "a@example.com", "FZ-000123", "+447700900123", services=chosen)
+    sent = body(calls[-1])
+    assert sent["type"] == "instant"
+    assert sent["services"] == [{"id": "ase_bag", "quantity": 2}, {"id": "ase_seat_1a", "quantity": 1}]
+    assert sent["payments"] == [{"type": "balance", "currency": "GBP", "amount": "322.00"}]   # 250 + 60 + 12
+
+
+async def test_book_rejects_dearer_or_missing_bag():
+    ref = await _ref()
+    dear = [SelectedService(id="ase_bag", kind="bag", quantity=1, amount=Decimal("20.00"), currency="GBP")]
+    gone = [SelectedService(id="ase_other", kind="bag", quantity=1, amount=Decimal("30.00"), currency="GBP")]
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.method == "GET" and r.url.path == "/air/orders":
+            return ok([])
+        return ok(with_services(offer()))
+
+    p, calls = provider(handler)
+    with pytest.raises(SupplierRejected, match="bag price increased"):
+        await p.book(ref, [ADULT], "a@example.com", "FZ-1", "+447700900123", services=dear)
+    with pytest.raises(SupplierRejected, match="no longer available"):
+        await p.book(ref, [ADULT], "a@example.com", "FZ-1", "+447700900123", services=gone)
+    assert all(c.method == "GET" for c in calls)

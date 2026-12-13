@@ -125,3 +125,32 @@ class FlightSearchResponse(BaseModel):
 class PricedOfferOut(OfferOut):
     price_changed: bool
     previous_total: Decimal | None
+
+
+class ExtraServiceOut(BaseModel):
+    id: str = Field(description="Pass this id in the booking's `extras` to buy it")
+    kind: Literal["bag", "seat"]
+    passenger_type: Literal["adult", "child", "infant"]
+    passenger_number: int = Field(description="Position among passengers of this type, from 1, in booking order")
+    journey_index: int | None = Field(description="0 = outbound, 1 = return; null for a bag covering every journey")
+    segment_index: int | None = Field(description="Flight within the journey, from 0 (seats)")
+    seat: str | None
+    description: str
+    max_quantity: int
+    amount: Decimal = Field(description="Price per unit in the offer's selling currency")
+
+
+class SeatMapOut(BaseModel):
+    journey_index: int
+    segment_index: int
+    flight: str = Field(description="e.g. 'ZX123 LHR-JFK'")
+    rows: list[list[str | None]] = Field(description="Seat designators left to right; null is an aisle or no seat")
+
+
+class OfferExtrasOut(BaseModel):
+    offer_id: UUID
+    currency: str
+    available: bool = Field(description="False when the supplier does not sell extras or could not be reached")
+    message: str | None = None
+    services: list[ExtraServiceOut]
+    seat_maps: list[SeatMapOut]

@@ -1,5 +1,9 @@
 """Duffel flights API (v2) adapter - JSON over HTTPS.
 
+Extras: bags come from the offer's available services (GET /air/offers/{id}?return_available_services=true), seats
+from GET /air/seat_maps?offer_id=. Duffel sells them only with an instant order, so a booking with extras is paid
+from the balance when it is booked.
+
 Flow: POST /air/offer_requests (search) -> GET /air/offers/{id} (price) -> POST /air/orders (book: a "hold" order
 when the offer allows it, otherwise an "instant" order paid from the Duffel balance) -> POST /air/payments (ticket a
 hold order) -> GET /air/orders/{id} (status and ticket numbers). Cancelling is a two-step quote and confirm:
@@ -28,12 +32,16 @@ from app.suppliers.base import (
     BookingPassenger,
     Cabin,
     CancellationResult,
+    ExtraService,
     FareTerms,
     FlightSearchCriteria,
     Journey,
+    OfferExtras,
     OfferNotFound,
     PassengerType,
+    SeatMap,
     Segment,
+    SelectedService,
     SupplierBooking,
     SupplierOffer,
     SupplierPending,
@@ -272,8 +280,9 @@ class DuffelProvider:
         return journeys, min(checked) if checked else 0, min(carry_on) if carry_on else 0, brands, found
 
     # ---------------------------------------------------------------- price
-    async def _get_offer(self, offer_id: str) -> Mapping[str, Any]:
-        data = await self._call("GET", f"/air/offers/{offer_id}", params={"return_available_services": "false"},
+    async def _get_offer(self, offer_id: str, services: bool = False) -> Mapping[str, Any]:
+        data = await self._call("GET", f"/air/offers/{offer_id}",
+                                params={"return_available_services": "true" if services else "false"},
                                 not_found=OfferNotFound)
         if not data:
             raise OfferNotFound("the offer is no longer available")
@@ -283,6 +292,115 @@ class DuffelProvider:
         spec = _decode_ref(offer_ref)
         raw = await self._get_offer(spec["o"])
         return self._offer(raw, spec.get("cab") or "economy")
+
+    # --------------------------------------------------------------- extras
+    @staticmethod
+    def _passenger_keys(raw_offer: Mapping[str, Any]) -> dict[str, tuple[PassengerType, int]]:
+        """Duffel passenger id -> (type, 1-based position within that type), in the offer's order."""
+        seen: dict[PassengerType, int] = {"adult": 0, "child": 0, "infant": 0}
+        keys: dict[str, tuple[PassengerType, int]] = {}
+        for p in raw_offer.get("passengers") or []:
+            kind = _passenger_type(p)
+            seen[kind] += 1
+            keys[str(p["id"])] = (kind, seen[kind])
+        return keys
+
+    @staticmethod
+    def _segment_keys(raw_offer: Mapping[str, Any]) -> dict[str, tuple[int, int]]:
+        """Duffel segment id -> (journey index, segment index)."""
+        return {str(seg.get("id")): (j, k) for j, s in enumerate(raw_offer.get("slices") or [])
+                for k, seg in enumerate(s.get("segments") or [])}
+
+    @staticmethod
+    def _bag_description(service: Mapping[str, Any]) -> str:
+        meta = service.get("metadata") or {}
+        label = "Cabin bag" if meta.get("type") == "carry_on" else "Checked bag"
+        weight = meta.get("maximum_weight_kg")
+        return f"{label} up to {weight} kg" if weight else label
+
+    def _bags(self, raw: Mapping[str, Any]) -> list[ExtraService]:
+        pax, segs = self._passenger_keys(raw), self._segment_keys(raw)
+        out = []
+        for svc in raw.get("available_services") or []:
+            if svc.get("type") != "baggage":
+                continue
+            journeys = sorted({segs[str(x)][0] for x in svc.get("segment_ids") or [] if str(x) in segs})
+            for pid in svc.get("passenger_ids") or []:
+                if str(pid) not in pax:
+                    continue
+                kind, number = pax[str(pid)]
+                out.append(ExtraService(
+                    id=str(svc["id"]), kind="bag", passenger_type=kind, passenger_number=number,
+                    amount=_dec(svc.get("total_amount")), currency=str(svc.get("total_currency")),
+                    description=self._bag_description(svc), max_quantity=max(int(svc.get("maximum_quantity") or 1), 1),
+                    journey_index=journeys[0] if len(journeys) == 1 else None,
+                ))
+        return out
+
+    def _seats(self, raw: Mapping[str, Any], maps: list[Mapping[str, Any]]) -> tuple[list[ExtraService], list[SeatMap]]:
+        pax, segs = self._passenger_keys(raw), self._segment_keys(raw)
+        services: list[ExtraService] = []
+        seat_maps: list[SeatMap] = []
+        for m in maps:
+            where = segs.get(str(m.get("segment_id")))
+            if where is None:
+                continue
+            journey, segment = where
+            rows: list[list[str | None]] = []
+            for cabin in m.get("cabins") or []:
+                for row in cabin.get("rows") or []:
+                    cells: list[str | None] = []
+                    for i, section in enumerate(row.get("sections") or []):
+                        if i:
+                            cells.append(None)          # aisle between sections
+                        for el in section.get("elements") or []:
+                            if el.get("type") != "seat" or not el.get("designator"):
+                                cells.append(None)
+                                continue
+                            seat = str(el["designator"])
+                            cells.append(seat)
+                            for svc in el.get("available_services") or []:
+                                if str(svc.get("passenger_id")) not in pax:
+                                    continue
+                                kind, number = pax[str(svc["passenger_id"])]
+                                services.append(ExtraService(
+                                    id=str(svc["id"]), kind="seat", passenger_type=kind, passenger_number=number,
+                                    amount=_dec(svc.get("total_amount")), currency=str(svc.get("total_currency")),
+                                    description=f"Seat {seat}", journey_index=journey, segment_index=segment,
+                                    seat=seat))
+                    if any(c is not None for c in cells):
+                        rows.append(cells)
+            if rows:
+                seat_maps.append(SeatMap(journey_index=journey, segment_index=segment, rows=rows))
+        return services, seat_maps
+
+    async def extras(self, offer_ref: str) -> OfferExtras:
+        """Bags and seats on sale for this offer. A missing seat map (many airlines) just means no seats."""
+        spec = _decode_ref(offer_ref)
+        raw = await self._get_offer(spec["o"], services=True)
+        try:
+            maps = await self._call("GET", "/air/seat_maps", params={"offer_id": spec["o"]})
+        except SupplierRejected:
+            maps = []
+        seats, seat_maps = self._seats(raw, list(maps or []))
+        return OfferExtras(services=self._bags(raw) + seats, seat_maps=seat_maps)
+
+    @staticmethod
+    def _check_services(raw: Mapping[str, Any], services: list[SelectedService]) -> None:
+        """Bags must still be on sale at no more than the agreed price. Seats are checked by Duffel at booking."""
+        on_sale = {str(s["id"]): s for s in raw.get("available_services") or []}
+        for chosen in services:
+            if chosen.kind != "bag":
+                continue
+            current = on_sale.get(chosen.id)
+            if current is None:
+                raise SupplierRejected("a selected bag is no longer available")
+            if chosen.quantity > int(current.get("maximum_quantity") or 1):
+                raise SupplierRejected("too many bags selected for this passenger")
+            price = _dec(current.get("total_amount"))
+            if price > chosen.amount + Decimal("0.01"):
+                raise SupplierRejected(f"the bag price increased from {chosen.amount} to {price} "
+                                       f"{current.get('total_currency')} while booking")
 
     # ----------------------------------------------------------------- book
     @staticmethod
@@ -328,29 +446,39 @@ class DuffelProvider:
         return out
 
     async def book(self, offer_ref: str, passengers: list[BookingPassenger], contact_email: str,
-                   client_reference: str, contact_phone: str | None = None) -> SupplierBooking:
+                   client_reference: str, contact_phone: str | None = None,
+                   services: list[SelectedService] | None = None) -> SupplierBooking:
         existing = await self.retrieve(client_reference)
         if existing is not None and existing.status != "cancelled":
             return existing                         # idempotent by our booking reference
         if not contact_phone:
             raise SupplierRejected("a contact phone number (international format, e.g. +447700900123) is required")
         spec = _decode_ref(offer_ref)
-        raw = await self._get_offer(spec["o"])
+        services = services or []
+        raw = await self._get_offer(spec["o"], services=bool(services))
         currency = str(raw.get("total_currency") or spec["c"])
         total = _dec(raw.get("total_amount"))
         expected = _dec(spec.get("p"))
         if expected and total > expected + Decimal("0.01"):
             # Nothing is held yet: refuse so the customer sees the new fare before anything is booked.
             raise SupplierRejected(f"the fare increased from {expected} to {total} {currency} while booking")
+        self._check_services(raw, services)
+        if any(s.currency != currency for s in services):
+            raise SupplierRejected("extras must be priced in the fare's currency")
         requirements = raw.get("payment_requirements") or {}
-        instant = self.order_type == "instant" or bool(requirements.get("requires_instant_payment"))
+        # Duffel sells seats and bags only with an instant order.
+        instant = (self.order_type == "instant" or bool(requirements.get("requires_instant_payment"))
+                   or bool(services))
         body: dict[str, Any] = {
             "type": "instant" if instant else "hold", "selected_offers": [spec["o"]],
             "passengers": self._passengers(raw, passengers, contact_email, contact_phone),
             "metadata": {"client_reference": client_reference[:50]},
         }
+        if services:
+            body["services"] = [{"id": s.id, "quantity": s.quantity} for s in services]
         if instant:
-            body["payments"] = [{"type": "balance", "currency": currency, "amount": str(raw.get("total_amount"))}]
+            amount = total + sum((s.amount * s.quantity for s in services), Decimal(0))
+            body["payments"] = [{"type": "balance", "currency": currency, "amount": f"{amount:.2f}"}]
         # If the answer is lost (timeout), the order may still exist: the job retries and retrieve() finds it.
         order = await self._call("POST", "/air/orders", data=body)
         return self._from_order(order)

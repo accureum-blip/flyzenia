@@ -28,7 +28,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from app.core.crypto import decrypt_pii
@@ -43,7 +43,13 @@ from app.modules.ledger.service import credit, debit, post
 from app.modules.notifications.service import queue_email
 from app.modules.payments.gateway import get_gateway
 from app.modules.provider_routing.service import call_provider, provider_by_code
-from app.suppliers.base import BookingPassenger, SupplierRejected, SupplierUnavailable
+from app.suppliers.base import (
+    BookingPassenger,
+    ExtrasProvider,
+    SelectedService,
+    SupplierRejected,
+    SupplierUnavailable,
+)
 
 log = get_logger(__name__)
 LOCK_TTL_MS = 120_000
@@ -65,6 +71,7 @@ async def booking_lock(booking_id: str) -> AsyncIterator[bool]:
 async def _load(uow: UnitOfWork, booking_id: str) -> Any:
     return (await uow.execute(
         """select b.*, b.status::text as status_text, s.base_amount, s.markup_amount, s.fees_amount, s.fx_rate,
+                  s.extras_amount,
                   s.discount_amount, s.agency_markup_amount, s.commission_amount, s.reseller_markups
            from public.bookings b
            join public.booking_commercial_snapshots s on s.booking_id = b.id
@@ -135,6 +142,12 @@ async def _fulfil_step(booking_id: str) -> str:
             "select * from public.booking_passengers where booking_id = :id order by sequence",
             {"id": b.id})).all()
         config = await provider_by_code(uow, b.provider_code)
+        services = [SelectedService(id=r.supplier_service_id, kind=r.kind, quantity=r.quantity,
+                                    amount=r.supplier_unit_amount, currency=r.supplier_currency.strip())
+                    for r in await uow.execute(
+                        """select supplier_service_id, kind, quantity, supplier_unit_amount, supplier_currency
+                           from public.booking_extras where booking_id = :id order by created_at, id""",
+                        {"id": b.id})]
     assert config is not None
 
     if b.status_text == "supplier_booking":
@@ -144,9 +157,16 @@ async def _fulfil_step(booking_id: str) -> str:
                                 document_expiry=p.document_expiry, nationality=p.nationality)
                for p in passengers]
         try:
-            result = await call_provider(rt.db, rt.redis, config, "book", lambda prov: prov.book(
-                b.supplier_offer_ref, pax, b.contact_email, client_reference=b.reference,
-                contact_phone=b.contact_phone))
+            if services:
+                # Only suppliers that listed the extras can receive them (see app.modules.search.extras).
+                result = await call_provider(rt.db, rt.redis, config, "book", lambda prov: cast(
+                    ExtrasProvider, prov).book(b.supplier_offer_ref, pax, b.contact_email,
+                                               client_reference=b.reference, contact_phone=b.contact_phone,
+                                               services=services))
+            else:
+                result = await call_provider(rt.db, rt.redis, config, "book", lambda prov: prov.book(
+                    b.supplier_offer_ref, pax, b.contact_email, client_reference=b.reference,
+                    contact_phone=b.contact_phone))
         except SupplierUnavailable as exc:
             raise TransientJobError(str(exc)) from exc
         except SupplierRejected as exc:
@@ -203,7 +223,7 @@ async def _fulfil_step(booking_id: str) -> str:
         by_card = method not in funds.FUNDS_METHODS
         # Card: the customer paid the total. Wallet/credit: the partner paid its net (no agency markup).
         deposited = b.total_amount if by_card else b.total_amount - b.agency_markup_amount
-        lines = [debit("customer_deposits", deposited), credit("supplier_payable", b.base_amount),
+        lines = [debit("customer_deposits", deposited), credit("supplier_payable", b.base_amount + b.extras_amount),
                  debit("negotiated_discounts", b.discount_amount), credit("markup_revenue", b.markup_amount),
                  credit("fee_revenue", b.fees_amount)]
         if by_card and b.partner_id is not None:

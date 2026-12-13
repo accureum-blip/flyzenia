@@ -170,8 +170,21 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   `duffel_test_`). Booking creates a hold order and ticketing pays it from the Duffel balance; "instant" mode, or
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
->   a contact phone in international format plus each passenger's gender and date of birth. Not yet built: seat
->   and bag extras, and Duffel webhooks for airline-initiated changes (status is read when the booking is handled).
+>   a contact phone in international format plus each passenger's gender and date of birth. Not yet built: Duffel
+>   webhooks for airline-initiated changes (status is read when the booking is handled).
+> - Seat and bag extras added 13 Dec 2026 (migration `20261225000001_flight_extras.sql`):
+>   - `GET /v1/flights/offers/{id}/extras` lists bags and seat maps from suppliers that sell them (Duffel; the mock
+>     supplier too, for development). Prices are the supplier's, converted to the selling currency with no markup,
+>     and cached next to the offer so the booking charges exactly what was shown.
+>   - `POST /v1/bookings` takes `extras` (service id + quantity). They are checked against that cache (one seat per
+>     passenger per flight, no seat twice, no seats for infants, bag limits) and `expected_total` must include them.
+>   - Stored in `booking_extras`; the snapshot's `extras_amount` is part of the total, of supplier payable at
+>     ticketing, and of supplier cost in the sales and supplier reports.
+>   - Duffel sells extras only with an instant order, so a booking with extras is paid from the Duffel balance when
+>     it is booked. A bag that is dearer or gone at booking fails the booking (the card is voided).
+>   - Storefront checkout has a bag picker per passenger and journey and a seat map per flight; the trip page and
+>     console booking page list what was bought.
+>   - Not yet: extras for partner desk, corporate and API bookings, and adding extras after booking.
 > - ~~FX rates are a static dev table.~~ Built 11 Dec 2026: ECB daily reference rates (`app/modules/pricing/fx_feed.py`).
 >   Every pair in use plus every pair of storefront currencies is refreshed, with crosses through EUR. This runs as
 >   the `fx.refresh` worker job (15:30 and 17:30 UTC on working days) and from Settings → "Refresh from ECB now".

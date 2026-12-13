@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/flights/offers/{offer_id}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seats and bags that can be bought with this offer, priced in its selling currency */
+        get: operations["get_offer_extras_v1_flights_offers__offer_id__extras_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings": {
         parameters: {
             query?: never;
@@ -5564,12 +5581,17 @@ export interface components {
             offer_id: string;
             /**
              * Expected Total
-             * @description Total the customer agreed to; a different current price is rejected
+             * @description Total the customer agreed to, extras included; a different current price is rejected
              */
             expected_total: number | string;
             /** Passengers */
             passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
             contact: components["schemas"]["ContactIn"];
+            /**
+             * Extras
+             * @description Seats and bags to buy with the flight
+             */
+            extras?: components["schemas"]["ExtraSelection"][];
             /**
              * Save Travellers
              * @description Save newly entered passengers to my account for next time
@@ -5652,6 +5674,11 @@ export interface components {
             items: components["schemas"]["ItemOut"][];
             /** Passengers */
             passengers: components["schemas"]["PassengerOut"][];
+            /**
+             * Extras
+             * @description Seats and bags bought with the booking
+             */
+            extras?: components["schemas"]["ExtraOut"][];
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
             /** History */
@@ -6305,6 +6332,11 @@ export interface components {
              * @default 0
              */
             reseller_markup_amount: string;
+            /**
+             * Extras Amount
+             * @default 0
+             */
+            extras_amount: string;
         };
         /**
          * CompanyUser
@@ -7802,6 +7834,90 @@ export interface components {
              */
             occurred_at: string;
         };
+        /** ExtraOut */
+        ExtraOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bag" | "seat";
+            /**
+             * Passenger Id
+             * Format: uuid
+             */
+            passenger_id: string;
+            /** Description */
+            description: string;
+            /** Journey Index */
+            journey_index: number | null;
+            /** Segment Index */
+            segment_index: number | null;
+            /** Seat */
+            seat: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /**
+         * ExtraSelection
+         * @description A seat or bag from GET /v1/flights/offers/{offer_id}/extras.
+         */
+        ExtraSelection: {
+            /** Service Id */
+            service_id: string;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+        };
+        /** ExtraServiceOut */
+        ExtraServiceOut: {
+            /**
+             * Id
+             * @description Pass this id in the booking's `extras` to buy it
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bag" | "seat";
+            /**
+             * Passenger Type
+             * @enum {string}
+             */
+            passenger_type: "adult" | "child" | "infant";
+            /**
+             * Passenger Number
+             * @description Position among passengers of this type, from 1, in booking order
+             */
+            passenger_number: number;
+            /**
+             * Journey Index
+             * @description 0 = outbound, 1 = return; null for a bag covering every journey
+             */
+            journey_index: number | null;
+            /**
+             * Segment Index
+             * @description Flight within the journey, from 0 (seats)
+             */
+            segment_index: number | null;
+            /** Seat */
+            seat: string | null;
+            /** Description */
+            description: string;
+            /** Max Quantity */
+            max_quantity: number;
+            /**
+             * Amount
+             * @description Price per unit in the offer's selling currency
+             */
+            amount: string;
+        };
         /** FareTermsOut */
         FareTermsOut: {
             /** Brand */
@@ -8756,6 +8872,27 @@ export interface components {
             upstream: components["schemas"]["UpstreamPartner"][];
             /** Downstream */
             downstream: components["schemas"]["DownstreamPartner"][];
+        };
+        /** OfferExtrasOut */
+        OfferExtrasOut: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Available
+             * @description False when the supplier does not sell extras or could not be reached
+             */
+            available: boolean;
+            /** Message */
+            message?: string | null;
+            /** Services */
+            services: components["schemas"]["ExtraServiceOut"][];
+            /** Seat Maps */
+            seat_maps: components["schemas"]["SeatMapOut"][];
         };
         /** OfferOut */
         OfferOut: {
@@ -11017,6 +11154,23 @@ export interface components {
              */
             created_at: string;
         };
+        /** SeatMapOut */
+        SeatMapOut: {
+            /** Journey Index */
+            journey_index: number;
+            /** Segment Index */
+            segment_index: number;
+            /**
+             * Flight
+             * @description e.g. 'ZX123 LHR-JFK'
+             */
+            flight: string;
+            /**
+             * Rows
+             * @description Seat designators left to right; null is an aisle or no seat
+             */
+            rows: (string | null)[][];
+        };
         /** SettingUpsert */
         SettingUpsert: {
             /**
@@ -12542,6 +12696,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PricedOfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offer_extras_v1_flights_offers__offer_id__extras_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferExtrasOut"];
                 };
             };
             /** @description Validation Error */
