@@ -129,6 +129,12 @@ function ProviderCard({ p, adapter }: { p: Schemas["ProviderOut"]; adapter?: Sch
               <summary className="cursor-pointer font-medium text-indigo-600">Edit connection / rotate credentials</summary>
               <div className="mt-3"><EditConnection provider={p} adapter={adapter} /></div>
             </details>
+            {p.adapter === "duffel" && (
+              <span className="w-full text-slate-600">
+                Webhook URL for airline schedule changes (Duffel → Developers → Webhooks):{" "}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5">{(process.env.PUBLIC_API_URL ?? process.env.API_URL ?? "").replace(/\/$/, "")}/v1/webhooks/suppliers/{p.code}</code>
+              </span>
+            )}
             {p.adapter === "xml_agency" && (
               <Link href={`/providers/${p.id}/messages`} className="font-medium text-indigo-600 hover:underline">
                 Supplier messages (schedule changes) →

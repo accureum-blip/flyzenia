@@ -48,6 +48,8 @@ from app.modules.pricing.router import admin_router as pricing_admin_router
 from app.modules.pricing.router import partner_router as pricing_partner_router
 from app.modules.providers.router import router as providers_router
 from app.modules.resellers.router import router as reseller_router
+from app.modules.schedule_changes.router import router as schedule_changes_router
+from app.modules.schedule_changes.router import webhook_router as supplier_webhooks_router
 from app.modules.search.router import router as search_router
 from app.modules.support.router import router as support_router
 from app.modules.whitelabel.router import admin_router as tenants_admin_router
@@ -103,7 +105,7 @@ def create_app() -> FastAPI:
                    account_router, dashboard_router, my_travellers_router,
                    bank_transfers_partner_router, bank_transfers_admin_router, corporate_delegations_router,
                    partner_view_router, payment_webhooks_router,
-                   saved_reports_router):
+                   saved_reports_router, supplier_webhooks_router, schedule_changes_router):
         app.include_router(router)
     api_docs.install(app)
     return app

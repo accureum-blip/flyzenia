@@ -15430,6 +15430,210 @@
           }
         }
       }
+    },
+    "/v1/webhooks/suppliers/{provider_code}": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Supplier events: airline schedule changes (Duffel)",
+        "operationId": "supplier_event_v1_webhooks_suppliers__provider_code__post",
+        "parameters": [
+          {
+            "name": "provider_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bookings/{booking_id}/schedule-changes/{change_id}/accept": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Accept the airline's new times: the supplier is told and the itinerary updated",
+        "operationId": "accept_v1_bookings__booking_id__schedule_changes__change_id__accept_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Change Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/bookings/{booking_id}/schedule-changes/sync": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Re-read a booking's schedule changes from its supplier",
+        "operationId": "sync_v1_admin_bookings__booking_id__schedule_changes_sync_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/schedule-changes": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Airline schedule changes on the bookings the caller can see",
+        "operationId": "list_changes_v1_admin_schedule_changes_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "accepted",
+                "cancelled",
+                "changed",
+                "all"
+              ],
+              "type": "string",
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleChangeRow"
+                  },
+                  "title": "Response List Changes V1 Admin Schedule Changes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19354,6 +19558,14 @@
             "title": "Extras",
             "description": "Seats and bags bought with the booking"
           },
+          "schedule_changes": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleChangeOut"
+            },
+            "type": "array",
+            "title": "Schedule Changes",
+            "description": "Airline changes to the itinerary, newest first"
+          },
           "payments": {
             "items": {
               "$ref": "#/components/schemas/PaymentOut"
@@ -20597,6 +20809,49 @@
         },
         "type": "object",
         "title": "CancelRequest"
+      },
+      "ChangedJourneyOut": {
+        "properties": {
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "arrival_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Arrival At"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "title": "Duration Minutes"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__bookings__schemas__SegmentOut"
+            },
+            "type": "array",
+            "title": "Segments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin",
+          "destination",
+          "departure_at",
+          "arrival_at",
+          "duration_minutes",
+          "segments"
+        ],
+        "title": "ChangedJourneyOut"
       },
       "ChannelDetail": {
         "properties": {
@@ -34393,6 +34648,179 @@
         "title": "SavedTravellerRef",
         "description": "A traveller saved on the customer's profile; the stored passport number is used without being shown."
       },
+      "ScheduleChangeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "cancelled",
+              "changed"
+            ],
+            "title": "Status"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedJourneyOut"
+            },
+            "type": "array",
+            "title": "Removed",
+            "description": "Flights the airline took away"
+          },
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedJourneyOut"
+            },
+            "type": "array",
+            "title": "Added",
+            "description": "Flights the airline put in their place"
+          },
+          "can_accept": {
+            "type": "boolean",
+            "title": "Can Accept",
+            "description": "Pending, the booking is live and the airline allows accepting online"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "removed",
+          "added",
+          "can_accept",
+          "detected_at",
+          "resolved_at"
+        ],
+        "title": "ScheduleChangeOut"
+      },
+      "ScheduleChangeRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "booking_status": {
+            "type": "string",
+            "title": "Booking Status"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          },
+          "first_departure_was": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Departure Was"
+          },
+          "first_departure_now": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Departure Now"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At"
+          },
+          "customer_notified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Notified At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_id",
+          "reference",
+          "booking_status",
+          "status",
+          "route",
+          "first_departure_was",
+          "first_departure_now",
+          "detected_at",
+          "customer_notified_at",
+          "resolved_at"
+        ],
+        "title": "ScheduleChangeRow"
+      },
       "ScopeIn": {
         "properties": {
           "scope_type": {
@@ -35535,6 +35963,19 @@
           "waiting_on_requester"
         ],
         "title": "SupportPanel"
+      },
+      "SyncOut": {
+        "properties": {
+          "new_changes": {
+            "type": "integer",
+            "title": "New Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_changes"
+        ],
+        "title": "SyncOut"
       },
       "SystemConfig": {
         "properties": {

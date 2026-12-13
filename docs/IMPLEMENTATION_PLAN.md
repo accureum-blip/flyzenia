@@ -170,8 +170,19 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   `duffel_test_`). Booking creates a hold order and ticketing pays it from the Duffel balance; "instant" mode, or
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
->   a contact phone in international format plus each passenger's gender and date of birth. Not yet built: Duffel
->   webhooks for airline-initiated changes (status is read when the booking is handled).
+>   a contact phone in international format plus each passenger's gender and date of birth.
+> - Airline schedule changes added 13 Dec 2026 (migration `20261226000001_schedule_changes.sql`):
+>   - Supplier webhooks arrive at `POST /v1/webhooks/suppliers/{connection code}`, checked with the connection's
+>     `webhook_secret` (Duffel: `X-Duffel-Signature`, HMAC-SHA256 of `<t>.<body>`; confirm with Duffel's test
+>     ping when the webhook is created). Each event is stored once in `supplier_webhook_events`.
+>   - A change is matched to the booking by Duffel order id (or supplier reference), stored in
+>     `booking_schedule_changes`, and the customer is emailed (`schedule_change`).
+>   - The trip page shows was/now and lets the customer accept (Duffel is told, then the itinerary is re-read and
+>     the booking items updated) or cancel through the normal cancellation. Staff can do the same from the console
+>     booking page, re-check a booking with the supplier, and see all changes under Booking Operations → Schedule
+>     changes. The providers page shows each Duffel connection's webhook URL.
+>   - The mock supplier simulates changes (signed `X-Mock-Signature` events) for development and tests.
+>   - Not yet: telling API clients and partners by webhook, and the "change to another flight" action.
 > - Seat and bag extras added 13 Dec 2026 (migration `20261225000001_flight_extras.sql`):
 >   - `GET /v1/flights/offers/{id}/extras` lists bags and seat maps from suppliers that sell them (Duffel; the mock
 >     supplier too, for development). Prices are the supplier's, converted to the selling currency with no markup,

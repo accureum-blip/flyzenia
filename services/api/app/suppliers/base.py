@@ -227,3 +227,57 @@ class ExtrasProvider(FlightProvider, Protocol):
 
 def supports_extras(provider: FlightProvider) -> bool:
     return callable(getattr(provider, "extras", None))
+
+
+# ---------------------------------------------------------------- schedule changes (airline-initiated)
+ChangeStatus = Literal["pending", "accepted", "cancelled", "changed"]
+
+
+@dataclass(frozen=True)
+class ScheduleChange:
+    """An airline's change to a booked itinerary: the journeys it removed and the ones it put in their place.
+
+    `order_ref` is the supplier's order id or locator, matching the booking's supplier_meta order id or its
+    supplier reference. `actions` lists what the supplier lets us do (e.g. "accept", "cancel", "change")."""
+
+    id: str
+    order_ref: str
+    removed: list[Journey]
+    added: list[Journey]
+    actions: list[str] = field(default_factory=list)
+    status: ChangeStatus = "pending"
+
+
+@dataclass(frozen=True)
+class SupplierEvent:
+    """A verified webhook from a supplier. `change` is set when the event carries the change itself; otherwise
+    `order_ref` says which order to look at again."""
+
+    id: str
+    type: str
+    order_ref: str | None = None
+    change: ScheduleChange | None = None
+
+
+class WebhookRejected(SupplierError):
+    """Unsigned, badly signed, stale or unreadable webhook."""
+
+    code = "webhook_rejected"
+
+
+class ScheduleChangeProvider(FlightProvider, Protocol):
+    """Optional capability: suppliers that report airline schedule changes and let us accept them."""
+
+    def parse_webhook(self, headers: Mapping[str, str], body: bytes) -> SupplierEvent: ...
+
+    async def schedule_changes(self, order_ref: str, meta: Mapping[str, Any] | None) -> list[ScheduleChange]: ...
+
+    async def accept_change(self, change_id: str) -> ScheduleChange: ...
+
+    async def itinerary(self, order_ref: str, meta: Mapping[str, Any] | None) -> list[Journey]:
+        """The booked journeys as the supplier holds them now."""
+        ...
+
+
+def supports_schedule_changes(provider: FlightProvider) -> bool:
+    return callable(getattr(provider, "parse_webhook", None))

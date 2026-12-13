@@ -11,14 +11,22 @@ Test hooks:
   * passenger family name "Soldout": booking is rejected
   * passenger family name "Flaky": the first booking attempt fails transiently
 
+Schedule changes: POST /v1/webhooks/suppliers/<code> with "X-Mock-Signature: t=<unix>,v1=<hex HMAC-SHA256 of
+'<t>.' + body>" (key: the connection's webhook_secret, default MOCK_WEBHOOK_SECRET) and a body like
+{"id": "evt_1", "type": "order.airline_initiated_change_detected",
+ "data": {"object": {"order_ref": "<PNR>", "offer_ref": "<booking's offer ref>", "journey": 0, "shift_minutes": 95}}}
+moves that journey by the given minutes once the change is accepted.
+
 Extras: one checked bag (up to 2 per journey) for every passenger except infants, and a 30-row A320-style seat
 map per flight; rows 1-5 cost more, rows 20+ are free, and some seats are taken.
 """
 
 import base64
 import hashlib
+import hmac
 import json
 import secrets
+import time as clock
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
@@ -36,13 +44,16 @@ from app.suppliers.base import (
     Journey,
     OfferExtras,
     OfferNotFound,
+    ScheduleChange,
     SeatMap,
     Segment,
     SelectedService,
     SupplierBooking,
+    SupplierEvent,
     SupplierOffer,
     SupplierRejected,
     SupplierUnavailable,
+    WebhookRejected,
 )
 
 CARRIERS = [("ZX", "Zenith Air"), ("QY", "Aurora Airways"), ("VK", "Meridian Air")]
@@ -56,6 +67,7 @@ PAX_FACTOR = {"adult": Decimal("1"), "child": Decimal("0.75"), "infant": Decimal
 TAX_RATE = Decimal("0.18")
 CURRENCY = "USD"
 KEY_PREFIX = "mocksup"
+MOCK_WEBHOOK_SECRET = "mock-webhook-secret"  # noqa: S105 - development only
 BAG_PRICE = Decimal("35.00")
 SEAT_PRICES = ((5, Decimal("24.00")), (19, Decimal("9.00")))   # rows up to N cost this; later rows are free
 SEAT_ROWS = 30
@@ -78,9 +90,10 @@ def _decode(ref: str) -> dict:
 
 
 class MockFlightProvider:
-    def __init__(self, code: str, redis: Redis) -> None:
+    def __init__(self, code: str, redis: Redis, secrets: Mapping[str, Any] | None = None) -> None:
         self.code = code
         self.redis = redis
+        self.webhook_secret = str((secrets or {}).get("webhook_secret") or MOCK_WEBHOOK_SECRET)
 
     # ------------------------------------------------------------------ search
     async def search(self, criteria: FlightSearchCriteria) -> list[SupplierOffer]:
@@ -217,12 +230,64 @@ class MockFlightProvider:
             "total": str(offer.total_amount),
             "taxes": str(offer.taxes_amount),
             "brand": offer.fare.brand,
+            "offer_ref": offer_ref,
             "services": [{"id": x.id, "quantity": x.quantity} for x in services or []],
             "extras_total": str(extras_total),
         }
         await self.redis.set(self._key(client_reference), json.dumps(record))
         await self.redis.set(f"{KEY_PREFIX}:{self.code}:pnr:{pnr}", client_reference)
         return SupplierBooking(supplier_reference=pnr, status="confirmed")
+
+    # -------------------------------------------------------- schedule changes
+    def parse_webhook(self, headers: Mapping[str, str], body: bytes) -> SupplierEvent:
+        header = next((v for k, v in headers.items() if k.lower() == "x-mock-signature"), "")
+        try:
+            parts = dict(p.split("=", 1) for p in header.split(","))
+            ts = int(parts["t"])
+        except (KeyError, ValueError) as exc:
+            raise WebhookRejected("missing signature") from exc
+        expected = hmac.new(self.webhook_secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+        if abs(int(clock.time()) - ts) > 300 or not hmac.compare_digest(expected, parts.get("v1", "")):
+            raise WebhookRejected("bad signature")
+        try:
+            event = json.loads(body)
+            obj = event["data"]["object"]
+            change_spec: dict[str, Any] = {"r": str(obj["order_ref"]), "o": str(obj["offer_ref"]),
+                                           "j": int(obj.get("journey", 0)), "s": int(obj["shift_minutes"])}
+            return SupplierEvent(id=str(event["id"]), type=str(event["type"]), order_ref=str(change_spec["r"]),
+                                 change=self._change(change_spec, "pending"))
+        except (ValueError, KeyError, TypeError) as exc:
+            raise WebhookRejected("unreadable body") from exc
+
+    def _change(self, spec: dict, status: str) -> ScheduleChange:
+        journeys = self._build(_decode(spec["o"]), drift=False).journeys
+        old = journeys[spec["j"]]
+        return ScheduleChange(id="chg_" + _encode(spec), order_ref=spec["r"], removed=[old],
+                              added=[_shift(old, spec["s"])], actions=["accept", "cancel"],
+                              status=status)  # type: ignore[arg-type]
+
+    async def schedule_changes(self, order_ref: str, meta: Mapping[str, Any] | None) -> list[ScheduleChange]:
+        raw = await self.redis.get(f"{KEY_PREFIX}:{self.code}:changes:{order_ref}")
+        return [self._change(c, "accepted") for c in json.loads(raw)] if raw else []
+
+    async def accept_change(self, change_id: str) -> ScheduleChange:
+        spec = _decode(change_id.removeprefix("chg_"))
+        key = f"{KEY_PREFIX}:{self.code}:changes:{spec['r']}"
+        accepted = json.loads(await self.redis.get(key) or "[]")
+        if spec not in accepted:
+            accepted.append(spec)
+            await self.redis.set(key, json.dumps(accepted))
+        return self._change(spec, "accepted")
+
+    async def itinerary(self, order_ref: str, meta: Mapping[str, Any] | None) -> list[Journey]:
+        _, record = await self._load_by_pnr(order_ref)
+        if not record.get("offer_ref"):
+            raise SupplierRejected("this mock booking predates itinerary tracking")
+        journeys = list(self._build(_decode(record["offer_ref"]), drift=False).journeys)
+        for c in await self.schedule_changes(order_ref, meta):
+            spec = _decode(c.id.removeprefix("chg_"))
+            journeys[spec["j"]] = _shift(journeys[spec["j"]], spec["s"])
+        return journeys
 
     async def retrieve(self, client_reference: str) -> SupplierBooking | None:
         raw = await self.redis.get(self._key(client_reference))
@@ -265,3 +330,11 @@ class MockFlightProvider:
             await self.redis.set(self._key(client_reference), json.dumps(record))
         return CancellationResult(cancelled=True, refund_amount=refund, penalty_amount=penalty,
                                   currency=record["currency"])
+
+
+def _shift(journey: Journey, minutes: int) -> Journey:
+    delta = timedelta(minutes=minutes)
+    segments = [Segment(**{**seg.__dict__, "departure_at": seg.departure_at + delta,
+                           "arrival_at": seg.arrival_at + delta}) for seg in journey.segments]
+    return Journey(origin=journey.origin, destination=journey.destination, departure_at=journey.departure_at + delta,
+                   arrival_at=journey.arrival_at + delta, duration_minutes=journey.duration_minutes, segments=segments)

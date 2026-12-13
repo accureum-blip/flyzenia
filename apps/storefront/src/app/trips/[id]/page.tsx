@@ -3,8 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { JourneyRow } from "@/components/journey";
-import { IN_PROGRESS, money, STATUS_LABEL } from "@/lib/format";
-import { CancelTrip, RefreshButton, RetryPayment } from "./trip-actions";
+import { day, IN_PROGRESS, money, STATUS_LABEL } from "@/lib/format";
+import { AcceptChange, CancelTrip, RefreshButton, RetryPayment } from "./trip-actions";
 
 export default function TripPage({ params }: PageProps<"/trips/[id]">) {
   return (
@@ -58,6 +58,38 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
       {b.can_pay && <RetryPayment bookingId={b.id} actionKey={newActionKey()} />}
+
+      {(b.schedule_changes ?? []).filter((c) => c.status === "pending" && b.status !== "cancelled").map((c) => (
+        <section key={c.id} role="alert" className="flex flex-col gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-amber-900">The airline changed your flights</h2>
+            <p className="text-sm text-amber-900">
+              Please accept the new times, or cancel the booking if they no longer work for you. Times are local to each airport.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-3 rounded-xl bg-white/70 p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Was</div>
+              {c.removed.map((j, i) => <div key={i} className="opacity-60 line-through decoration-slate-400"><JourneyRow journey={j} /></div>)}
+            </div>
+            <div className="flex flex-col gap-3 rounded-xl bg-white p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Now</div>
+              {c.added.map((j, i) => <JourneyRow key={i} journey={j} />)}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {c.can_accept
+              ? <AcceptChange bookingId={b.id} changeId={c.id} />
+              : <p className="text-sm text-amber-900">This change can&apos;t be accepted online. Please contact us.</p>}
+            {b.can_cancel && <CancelTrip bookingId={b.id} actionKey={newActionKey()} refundable={true} />}
+          </div>
+        </section>
+      ))}
+      {(b.schedule_changes ?? []).filter((c) => c.status === "accepted").slice(0, 1).map((c) => (
+        <p key={c.id} className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+          The airline changed this itinerary; the new times were accepted{c.resolved_at ? ` on ${day(c.resolved_at)}` : ""}. The itinerary below is up to date.
+        </p>
+      ))}
 
       <section className="flex flex-col gap-4 card p-6">
         <h2 className="font-semibold">Itinerary</h2>

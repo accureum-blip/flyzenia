@@ -99,6 +99,10 @@ ADAPTERS: dict[str, AdapterInfo] = {
             SettingField("max_offers", "Max offers per search", "number", False, "60"),
             SettingField("supplier_timeout", "Airline response timeout (seconds)", "number", False, "20",
                          "How long Duffel waits for airlines during a search."),
+            SettingField("webhook_secret", "Webhook secret", "secret", False, None,
+                         "From the webhook you create in Duffel (Developers → Webhooks) pointing at "
+                         "/v1/webhooks/suppliers/<connection code> on this API. Needed for airline schedule "
+                         "changes."),
         ),
     ),
 }
@@ -107,7 +111,7 @@ ADAPTERS: dict[str, AdapterInfo] = {
 def build_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
                    secrets: Mapping[str, Any] | None = None) -> FlightProvider:
     if adapter == "mock":
-        return MockFlightProvider(code, redis)
+        return MockFlightProvider(code, redis, secrets)
     if adapter == "xml_agency":
         return XmlAgencyProvider(code, settings or {}, secrets or {})
     if adapter == "duffel":

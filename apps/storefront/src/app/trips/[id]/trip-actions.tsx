@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState } from "react";
-import { cancelTrip, retryPayment, type TripActionState } from "../actions";
+import { acceptScheduleChange, cancelTrip, retryPayment, type TripActionState } from "../actions";
 
 export function RetryPayment({ bookingId, actionKey }: { bookingId: string; actionKey: string }) {
   const [state, action, pending] = useActionState<TripActionState, FormData>(retryPayment, {});
@@ -43,4 +43,18 @@ export function CancelTrip({ bookingId, actionKey, refundable }: { bookingId: st
 export function RefreshButton() {
   const router = useRouter();
   return <button onClick={() => router.refresh()} className="text-sm text-brand underline">Refresh status</button>;
+}
+
+export function AcceptChange({ bookingId, changeId }: { bookingId: string; changeId: string }) {
+  const [state, action, pending] = useActionState<TripActionState, FormData>(acceptScheduleChange, {});
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="booking_id" value={bookingId} />
+      <input type="hidden" name="change_id" value={changeId} />
+      <button disabled={pending} className="rounded-lg bg-brand px-4 py-2 font-medium text-white disabled:opacity-50">
+        {pending ? "Confirming with the airline…" : "Accept new times"}
+      </button>
+      {state.error && <span role="alert" className="text-sm text-red-600">{state.error}</span>}
+    </form>
+  );
 }

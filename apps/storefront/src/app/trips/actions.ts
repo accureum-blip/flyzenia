@@ -28,3 +28,12 @@ export async function cancelTrip(_: TripActionState, form: FormData): Promise<Tr
   refresh();
   return error ? { error: (error as ApiProblem).detail ?? "Cancellation failed." } : {};
 }
+
+export async function acceptScheduleChange(_: TripActionState, form: FormData): Promise<TripActionState> {
+  const api = await serverApi({ storefront: true });
+  const { error } = await api.POST("/v1/bookings/{booking_id}/schedule-changes/{change_id}/accept", {
+    params: { path: { booking_id: String(form.get("booking_id")), change_id: String(form.get("change_id")) } },
+  });
+  refresh();
+  return error ? { error: (error as ApiProblem).detail ?? "The change could not be accepted." } : {};
+}

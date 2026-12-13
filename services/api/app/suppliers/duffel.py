@@ -12,6 +12,10 @@ POST /air/order_cancellations, then POST /air/order_cancellations/{id}/actions/c
 Connection settings (non-secret): base_url, order_type, max_connections, max_offers, supplier_timeout.
 Secret: access_token (test tokens start "duffel_test_"; the sandbox airline is Duffel Airways, ZZ).
 
+Airline schedule changes: Duffel posts webhooks (signed "X-Duffel-Signature: t=<unix>,v1=<hex HMAC-SHA256 of
+'<t>.' + raw body>" with the webhook's secret) for order.airline_initiated_change_detected and order events.
+GET /air/airline_initiated_changes?order_id= lists an order's changes; POST .../{id}/actions/accept accepts one.
+
 Our booking reference is stored in the order's metadata, so a booking whose answer was lost can be found again.
 
 Times are the airports' local wall-clock times, carried as UTC-tagged datetimes like the rest of the platform's
@@ -19,8 +23,11 @@ supplier data; journey durations come from Duffel's own slice duration, never co
 """
 
 import base64
+import hashlib
+import hmac
 import json
 import re
+import time
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -39,14 +46,17 @@ from app.suppliers.base import (
     OfferExtras,
     OfferNotFound,
     PassengerType,
+    ScheduleChange,
     SeatMap,
     Segment,
     SelectedService,
     SupplierBooking,
+    SupplierEvent,
     SupplierOffer,
     SupplierPending,
     SupplierRejected,
     SupplierUnavailable,
+    WebhookRejected,
 )
 
 LIVE_URL = "https://api.duffel.com"
@@ -57,6 +67,7 @@ CHILD_AGE = 8          # Duffel prices non-adults by age; the search form only k
 INFANT_AGE = 1
 GONE_CODES = {"offer_no_longer_available", "offer_request_already_booked", "not_found", "already_booked"}
 HTTP_TIMEOUT = 60.0
+WEBHOOK_TOLERANCE_S = 300
 DURATION_RE = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$")
 
 
@@ -140,6 +151,7 @@ class DuffelProvider:
         self.max_offers = int(settings.get("max_offers") or 60)
         self.supplier_timeout = int(settings.get("supplier_timeout") or 20)
         self.token = str(secrets.get("access_token") or "")
+        self._secrets = secrets
         self._transport = transport
 
     @property
@@ -557,6 +569,67 @@ class DuffelProvider:
         refund = _dec(result.get("refund_amount"))
         return CancellationResult(cancelled=True, refund_amount=refund, penalty_amount=max(price - refund, Decimal(0)),
                                   currency=str(result.get("refund_currency") or currency))
+
+    # ------------------------------------------------------- schedule changes
+    def parse_webhook(self, headers: Mapping[str, str], body: bytes) -> SupplierEvent:
+        secret = str(self._secrets.get("webhook_secret") or "")
+        if not secret:
+            raise WebhookRejected(f"{self.code}: no webhook secret is configured")
+        header = next((v for k, v in headers.items() if k.lower() == "x-duffel-signature"), "")
+        try:
+            parts = dict(p.strip().split("=", 1) for p in header.split(","))
+            ts = int(parts["t"])
+        except (KeyError, ValueError) as exc:
+            raise WebhookRejected("missing or malformed X-Duffel-Signature") from exc
+        if abs(int(time.time()) - ts) > WEBHOOK_TOLERANCE_S:
+            raise WebhookRejected("stale webhook timestamp")
+        expected = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, parts.get("v1", "")):
+            raise WebhookRejected("bad webhook signature")
+        try:
+            event = json.loads(body)
+            event_id, event_type = str(event["id"]), str(event["type"])
+            obj = (event.get("data") or {}).get("object") or {}
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise WebhookRejected("unreadable webhook body") from exc
+        if not isinstance(obj, dict):
+            obj = {}
+        change = None
+        order_ref = None
+        if "order_id" in obj and ("added" in obj or "removed" in obj):
+            try:
+                change = self._change(obj)
+            except (SupplierRejected, KeyError, TypeError, ValueError):
+                change = None
+            order_ref = str(obj["order_id"])
+        elif str(obj.get("id", "")).startswith("ord_"):
+            order_ref = str(obj["id"])
+        elif obj.get("order_id"):
+            order_ref = str(obj["order_id"])
+        return SupplierEvent(id=event_id, type=event_type, order_ref=order_ref, change=change)
+
+    def _change(self, raw: Mapping[str, Any]) -> ScheduleChange:
+        removed = self._journeys(raw.get("removed") or [], "economy")[0] if raw.get("removed") else []
+        added = self._journeys(raw.get("added") or [], "economy")[0] if raw.get("added") else []
+        taken = str(raw.get("action_taken") or "")
+        status = {"accepted": "accepted", "cancelled": "cancelled", "changed": "changed"}.get(taken, "pending")
+        return ScheduleChange(id=str(raw["id"]), order_ref=str(raw["order_id"]), removed=removed, added=added,
+                              actions=[str(a) for a in raw.get("available_actions") or []],
+                              status=status)  # type: ignore[arg-type]
+
+    async def schedule_changes(self, order_ref: str, meta: Mapping[str, Any] | None) -> list[ScheduleChange]:
+        order_id = str((meta or {}).get("order_id") or order_ref)
+        data = await self._call("GET", "/air/airline_initiated_changes", params={"order_id": order_id})
+        return [self._change(c) for c in data or []]
+
+    async def accept_change(self, change_id: str) -> ScheduleChange:
+        data = await self._call("POST", f"/air/airline_initiated_changes/{change_id}/actions/accept")
+        return self._change(data)
+
+    async def itinerary(self, order_ref: str, meta: Mapping[str, Any] | None) -> list[Journey]:
+        order_id = str((meta or {}).get("order_id") or order_ref)
+        order = await self._call("GET", f"/air/orders/{order_id}")
+        return self._journeys(order.get("slices") or [], "economy")[0]
 
     # ---------------------------------------------------------- operations
     async def check(self) -> str:

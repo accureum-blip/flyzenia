@@ -27,6 +27,10 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "booking_failed": ("We could not complete booking {reference}",
                        "Hi {name},\n\nThe airline could not confirm booking {reference}. "
                        "Your card was not charged.\n\nReason: {reason}\n\n{brand}"),
+    "schedule_change": ("The airline changed your flights for {reference}",
+                        "Hi {name},\n\nThe airline has changed the schedule of booking {reference}.\n\n"
+                        "Was: {was}\nNow: {now}\n\nPlease open your trip to accept the new times, or request a "
+                        "cancellation if they no longer work for you. Times are local to each airport.\n\n{brand}"),
     "booking_cancelled": ("Booking {reference} cancelled",
                           "Hi {name},\n\nBooking {reference} is cancelled. Refund: {refund} {currency}.\n\n{brand}"),
     "partner_application_received": ("We received your partner application",

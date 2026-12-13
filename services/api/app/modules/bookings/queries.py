@@ -19,6 +19,7 @@ from app.modules.bookings.schemas import (
     PassengerOut,
     PaymentOption,
     PaymentOut,
+    ScheduleChangeOut,
 )
 
 PAYABLE = {"pending_payment", "payment_failed"}
@@ -107,6 +108,17 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                order by p.sequence, x.journey_index nulls first, x.segment_index nulls first, x.kind""",
             {"id": booking_id})
     ]
+    schedule_changes = [
+        ScheduleChangeOut(
+            id=r.id, status=r.status, removed=r.removed, added=r.added, detected_at=r.detected_at,
+            resolved_at=r.resolved_at,
+            can_accept=r.status == "pending" and b.status in ("confirmed", "ticketed")
+            and (not r.available_actions or "accept" in r.available_actions))
+        for r in await uow.execute(
+            """select id, status, removed, added, available_actions, detected_at, resolved_at
+               from public.booking_schedule_changes where booking_id = :id order by detected_at desc""",
+            {"id": booking_id})
+    ]
     payments = [
         PaymentOut(**r._mapping)
         for r in await uow.execute(
@@ -144,6 +156,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     fields = {k: v for k, v in b._mapping.items() if k != "corporate_employee_id"}
     return BookingOut(
         **fields, **names._mapping, corporate=corporate, items=items, passengers=passengers, extras=extras,
+        schedule_changes=schedule_changes,
         payments=payments,
         history=history,
         commercial=CommercialOut(**snap._mapping) if snap else None,

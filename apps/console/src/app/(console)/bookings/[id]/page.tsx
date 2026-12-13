@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { money, StatusBadge, when } from "@/lib/format";
 import { CancelForm } from "./cancel-form";
+import { AcceptChangeForm, SyncChangesForm } from "./schedule-change-forms";
 
 export default function BookingDetailPage({ params }: PageProps<"/bookings/[id]">) {
   return (
@@ -74,6 +75,23 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         {b.passengers.map((p) => (
           <div key={p.id}>{p.given_name} {p.family_name} ({p.passenger_type}) {p.document_number_masked ?? ""} {p.ticket_number ?? ""}</div>
         ))}
+      </section>
+      <section>
+        <h2 className="mb-2 font-semibold">Schedule changes</h2>
+        {(b.schedule_changes ?? []).length === 0 && <p className="text-sm text-slate-500">None reported by the airline.</p>}
+        {(b.schedule_changes ?? []).map((c) => (
+          <div key={c.id} className={`mb-3 rounded-lg border p-3 text-sm ${c.status === "pending" ? "border-amber-300 bg-amber-50" : ""}`}>
+            <div className="mb-1 font-medium">{c.status} · detected {when(c.detected_at)}{c.resolved_at ? ` · resolved ${when(c.resolved_at)}` : ""}</div>
+            {c.removed.map((j, i) => (
+              <div key={`r${i}`} className="text-slate-500 line-through">Was: {j.origin}→{j.destination} {j.segments.map((s) => s.flight_number).join(", ")} · {when(j.departure_at)} → {when(j.arrival_at)}</div>
+            ))}
+            {c.added.map((j, i) => (
+              <div key={`a${i}`}>Now: {j.origin}→{j.destination} {j.segments.map((s) => s.flight_number).join(", ")} · {when(j.departure_at)} → {when(j.arrival_at)}</div>
+            ))}
+            {c.can_accept && <div className="mt-2"><AcceptChangeForm bookingId={b.id} changeId={c.id} /></div>}
+          </div>
+        ))}
+        {b.supplier_reference && <SyncChangesForm bookingId={b.id} />}
       </section>
       {(b.extras ?? []).length > 0 && (
         <section>

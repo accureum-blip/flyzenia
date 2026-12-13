@@ -101,6 +101,25 @@ class SegmentOut(BaseModel):
     cabin: str
 
 
+class ChangedJourneyOut(BaseModel):
+    origin: str
+    destination: str
+    departure_at: datetime
+    arrival_at: datetime
+    duration_minutes: int
+    segments: list[SegmentOut]
+
+
+class ScheduleChangeOut(BaseModel):
+    id: UUID
+    status: Literal["pending", "accepted", "cancelled", "changed"]
+    removed: list[ChangedJourneyOut] = Field(description="Flights the airline took away")
+    added: list[ChangedJourneyOut] = Field(description="Flights the airline put in their place")
+    can_accept: bool = Field(description="Pending, the booking is live and the airline allows accepting online")
+    detected_at: datetime
+    resolved_at: datetime | None
+
+
 class ItemOut(BaseModel):
     sequence: int
     origin: str | None
@@ -267,6 +286,8 @@ class BookingOut(CurrencyAmounts, BaseModel):
     items: list[ItemOut]
     passengers: list[PassengerOut]
     extras: list[ExtraOut] = Field(default_factory=list, description="Seats and bags bought with the booking")
+    schedule_changes: list[ScheduleChangeOut] = Field(default_factory=list,
+                                                      description="Airline changes to the itinerary, newest first")
     payments: list[PaymentOut]
     history: list[HistoryOut]
     commercial: CommercialOut | None

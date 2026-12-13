@@ -78,6 +78,7 @@ export const consoleNavigation: NavGroup[] = [
     label: "Booking Operations",
     items: [
       { label: "All bookings", href: "/bookings", anyOf: ["bookings.read"], audience: "internal" },
+      { label: "Schedule changes", href: "/bookings/schedule-changes", anyOf: ["bookings.read"], audience: "internal" },
       { label: "Customers", href: "/customers", anyOf: ["customers.read"], audience: "internal" },
     ],
   },

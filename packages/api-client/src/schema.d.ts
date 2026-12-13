@@ -4232,6 +4232,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks/suppliers/{provider_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Supplier events: airline schedule changes (Duffel) */
+        post: operations["supplier_event_v1_webhooks_suppliers__provider_code__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}/schedule-changes/{change_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept the airline's new times: the supplier is told and the itinerary updated */
+        post: operations["accept_v1_bookings__booking_id__schedule_changes__change_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/bookings/{booking_id}/schedule-changes/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-read a booking's schedule changes from its supplier */
+        post: operations["sync_v1_admin_bookings__booking_id__schedule_changes_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/schedule-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Airline schedule changes on the bookings the caller can see */
+        get: operations["list_changes_v1_admin_schedule_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5679,6 +5747,11 @@ export interface components {
              * @description Seats and bags bought with the booking
              */
             extras?: components["schemas"]["ExtraOut"][];
+            /**
+             * Schedule Changes
+             * @description Airline changes to the itinerary, newest first
+             */
+            schedule_changes?: components["schemas"]["ScheduleChangeOut"][];
             /** Payments */
             payments: components["schemas"]["PaymentOut"][];
             /** History */
@@ -6089,6 +6162,27 @@ export interface components {
         CancelRequest: {
             /** Reason */
             reason?: string | null;
+        };
+        /** ChangedJourneyOut */
+        ChangedJourneyOut: {
+            /** Origin */
+            origin: string;
+            /** Destination */
+            destination: string;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Segments */
+            segments: components["schemas"]["app__modules__bookings__schemas__SegmentOut"][];
         };
         /** ChannelDetail */
         ChannelDetail: {
@@ -11114,6 +11208,75 @@ export interface components {
              */
             passenger_type: "adult" | "child" | "infant";
         };
+        /** ScheduleChangeOut */
+        ScheduleChangeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "cancelled" | "changed";
+            /**
+             * Removed
+             * @description Flights the airline took away
+             */
+            removed: components["schemas"]["ChangedJourneyOut"][];
+            /**
+             * Added
+             * @description Flights the airline put in their place
+             */
+            added: components["schemas"]["ChangedJourneyOut"][];
+            /**
+             * Can Accept
+             * @description Pending, the booking is live and the airline allows accepting online
+             */
+            can_accept: boolean;
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+        };
+        /** ScheduleChangeRow */
+        ScheduleChangeRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Reference */
+            reference: string;
+            /** Booking Status */
+            booking_status: string;
+            /** Status */
+            status: string;
+            /** Route */
+            route: string | null;
+            /** First Departure Was */
+            first_departure_was: string | null;
+            /** First Departure Now */
+            first_departure_now: string | null;
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+            /** Customer Notified At */
+            customer_notified_at: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+        };
         /**
          * ScopeIn
          * @description tenant: a brand (UUID); airport: an IATA code. A brand must be switched on explicitly; an airport switched off
@@ -11563,6 +11726,11 @@ export interface components {
             urgent: number;
             /** Waiting On Requester */
             waiting_on_requester: number;
+        };
+        /** SyncOut */
+        SyncOut: {
+            /** New Changes */
+            new_changes: number;
         };
         /** SystemConfig */
         SystemConfig: {
@@ -21675,6 +21843,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_event_v1_webhooks_suppliers__provider_code__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_v1_bookings__booking_id__schedule_changes__change_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_v1_admin_bookings__booking_id__schedule_changes_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_changes_v1_admin_schedule_changes_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "accepted" | "cancelled" | "changed" | "all";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleChangeRow"][];
                 };
             };
             /** @description Validation Error */

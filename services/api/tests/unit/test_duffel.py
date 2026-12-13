@@ -398,3 +398,86 @@ async def test_book_rejects_dearer_or_missing_bag():
     with pytest.raises(SupplierRejected, match="no longer available"):
         await p.book(ref, [ADULT], "a@example.com", "FZ-1", "+447700900123", services=gone)
     assert all(c.method == "GET" for c in calls)
+
+
+# --------------------------------------------------------- schedule changes
+WEBHOOK_SECRET = "whsec_test"
+
+
+def duffel_signed(event: dict[str, Any], secret: str = WEBHOOK_SECRET, ts: int | None = None,
+                  ) -> tuple[bytes, dict[str, str]]:
+    import hashlib
+    import hmac
+    import time
+
+    raw = json.dumps(event).encode()
+    t = ts or int(time.time())
+    sig = hmac.new(secret.encode(), f"{t}.".encode() + raw, hashlib.sha256).hexdigest()
+    return raw, {"X-Duffel-Signature": f"t={t},v1={sig}"}
+
+
+def aic(action_taken: str | None = None) -> dict[str, Any]:
+    removed = offer()["slices"]
+    added = json.loads(json.dumps(removed).replace("2030-06-07T08:00:00", "2030-06-07T09:30:00")
+                       .replace("2030-06-07T09:20:00", "2030-06-07T10:50:00"))
+    return {"id": "aic_1", "order_id": "ord_1", "removed": removed, "added": added, "action_taken": action_taken,
+            "available_actions": ["accept", "cancel", "change"]}
+
+
+def hooked(handler: Handler) -> tuple[DuffelProvider, list[httpx.Request]]:
+    calls: list[httpx.Request] = []
+
+    def record(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return handler(request)
+
+    p = DuffelProvider("duffel_test", {}, {"access_token": TOKEN, "webhook_secret": WEBHOOK_SECRET},
+                       transport=httpx.MockTransport(record))
+    return p, calls
+
+
+def test_webhook_signature_and_change_parsing():
+    import time
+
+    from app.suppliers.base import WebhookRejected
+
+    p, _ = hooked(lambda r: ok({}))
+    raw, headers = duffel_signed({"id": "wev_1", "type": "order.airline_initiated_change_detected",
+                                  "live_mode": False, "data": {"object": aic()}})
+    event = p.parse_webhook(headers, raw)
+    assert event.id == "wev_1" and event.order_ref == "ord_1" and event.change is not None
+    change = event.change
+    assert change.status == "pending" and change.actions == ["accept", "cancel", "change"]
+    assert change.removed[0].departure_at.hour == 8 and change.added[0].departure_at.hour == 9
+
+    raw, headers = duffel_signed({"id": "wev_2", "type": "order.updated", "data": {"object": {"id": "ord_9"}}})
+    event = p.parse_webhook(headers, raw)
+    assert event.change is None and event.order_ref == "ord_9"
+
+    for bad in (duffel_signed({"id": "x", "type": "t"}, secret="nope"),
+                duffel_signed({"id": "x", "type": "t"}, ts=int(time.time()) - 3600),
+                (b"{}", {})):
+        with pytest.raises(WebhookRejected):
+            p.parse_webhook(bad[1], bad[0])
+    no_secret = DuffelProvider("d", {}, {"access_token": TOKEN})
+    with pytest.raises(WebhookRejected, match="no webhook secret"):
+        no_secret.parse_webhook(*reversed(duffel_signed({"id": "x", "type": "t"})))
+
+
+async def test_schedule_changes_accept_and_itinerary():
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.url.path == "/air/airline_initiated_changes":
+            assert r.url.params["order_id"] == "ord_1"
+            return ok([aic()])
+        if r.url.path == "/air/airline_initiated_changes/aic_1/actions/accept":
+            assert r.method == "POST"
+            return ok(aic("accepted"))
+        assert r.url.path == "/air/orders/ord_1"
+        return ok({**order("ticketed"), "slices": aic()["added"]})
+
+    p, _ = hooked(handler)
+    [change] = await p.schedule_changes("RZPNX8", {"order_id": "ord_1"})
+    assert change.id == "aic_1" and change.status == "pending"
+    assert (await p.accept_change("aic_1")).status == "accepted"
+    [journey] = await p.itinerary("RZPNX8", {"order_id": "ord_1"})
+    assert journey.departure_at.hour == 9 and journey.segments[0].flight_number == "ZZ101"
