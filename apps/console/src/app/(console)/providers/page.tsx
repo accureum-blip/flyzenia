@@ -56,7 +56,7 @@ async function Providers() {
           <summary className="flex cursor-pointer list-none items-center justify-between">
             <span>
               <span className="text-base font-semibold">Add API connection</span>
-              <span className="ml-2 text-sm text-slate-500">Connect another supplier account (e.g. XML.Agency test or live)</span>
+              <span className="ml-2 text-sm text-slate-500">Connect another supplier account (e.g. XML.Agency or Duffel, test or live)</span>
             </span>
             <span className="rounded-lg bg-slate-900 px-3 py-1 text-sm font-medium text-white group-open:hidden">+ Add</span>
           </summary>

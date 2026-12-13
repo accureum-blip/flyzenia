@@ -165,6 +165,13 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 > Known gaps / follow-ups:
 > - ~~Real flight supplier~~ XML.Agency is live behind the multi-provider layer. **Payment gateway still open**
 >   (§8.5): real PSP card entry (hosted fields / 3-D Secure) replaces the test-token selector once one is chosen.
+> - Duffel added 13 Dec 2026 as a second supplier adapter (`app/suppliers/duffel.py`, adapter key `duffel`).
+>   Providers → "Add API connection" → "Duffel flights"; the access token is stored encrypted (test tokens start
+>   `duffel_test_`). Booking creates a hold order and ticketing pays it from the Duffel balance; "instant" mode, or
+>   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
+>   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
+>   a contact phone in international format plus each passenger's gender and date of birth. Not yet built: seat
+>   and bag extras, and Duffel webhooks for airline-initiated changes (status is read when the booking is handled).
 > - ~~FX rates are a static dev table.~~ Built 11 Dec 2026: ECB daily reference rates (`app/modules/pricing/fx_feed.py`).
 >   Every pair in use plus every pair of storefront currencies is refreshed, with crosses through EUR. This runs as
 >   the `fx.refresh` worker job (15:30 and 17:30 UTC on working days) and from Settings → "Refresh from ECB now".

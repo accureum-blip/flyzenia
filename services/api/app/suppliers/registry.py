@@ -8,6 +8,8 @@ from typing import Any, Literal
 from redis.asyncio import Redis
 
 from app.suppliers.base import FlightProvider
+from app.suppliers.duffel import LIVE_URL as DUFFEL_URL
+from app.suppliers.duffel import DuffelProvider
 from app.suppliers.mock import MockFlightProvider
 from app.suppliers.xml_agency import TEST_URL, XmlAgencyProvider
 
@@ -79,6 +81,26 @@ ADAPTERS: dict[str, AdapterInfo] = {
         test_defaults={"base_url": TEST_URL, "api_login": "test", "api_password": "test", "device_id": "test",
                        "currency": "EUR", "language": "EN"},
     ),
+    "duffel": AdapterInfo(
+        key="duffel", name="Duffel flights",
+        description="Duffel API v2 (JSON): offer search, price refresh, hold or instant orders, payment from the "
+                    "Duffel balance (ticketing), order status and cancellation.",
+        fields=(
+            SettingField("base_url", "API URL", "url", True, DUFFEL_URL,
+                         "https://api.duffel.com for both test and live; the token decides the mode."),
+            SettingField("access_token", "Access token", "secret", True, None,
+                         "Created in the Duffel dashboard. Test tokens start with duffel_test_."),
+            SettingField("order_type", "Booking mode", "select", True, "hold",
+                         "hold: seats are held and paid when the booking is ticketed. instant: paid from the "
+                         "Duffel balance at booking. Offers that need instant payment are always paid at booking.",
+                         ("hold", "instant")),
+            SettingField("max_connections", "Max stops per direction", "number", False, None,
+                         "0 = direct flights only. Leave empty for up to 1 stop (Duffel's default)."),
+            SettingField("max_offers", "Max offers per search", "number", False, "60"),
+            SettingField("supplier_timeout", "Airline response timeout (seconds)", "number", False, "20",
+                         "How long Duffel waits for airlines during a search."),
+        ),
+    ),
 }
 
 
@@ -88,4 +110,6 @@ def build_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str,
         return MockFlightProvider(code, redis)
     if adapter == "xml_agency":
         return XmlAgencyProvider(code, settings or {}, secrets or {})
+    if adapter == "duffel":
+        return DuffelProvider(code, settings or {}, secrets or {})
     raise ValueError(f"no adapter registered for '{adapter}'")
