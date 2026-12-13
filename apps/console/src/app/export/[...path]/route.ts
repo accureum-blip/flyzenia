@@ -21,7 +21,7 @@ const PDF = new RegExp("^/v1/(" + [
   "admin/(tenant|api)-bills",
   "tenants/[0-9a-f-]{36}/bills",
   "api-clients/[0-9a-f-]{36}/bills",
-].join("|") + ")/[0-9a-f-]{36}/pdf$");
+].join("|") + ")/[0-9a-f-]{36}/pdf$|^/v1/bookings/[0-9a-f-]{36}/documents/(itinerary|receipt)$");
 
 /** `/export/v1/...?...` streams `/v1/...?...&format=csv` from the API as a download. */
 export async function GET(request: NextRequest, { params }: RouteContext<"/export/[...path]">) {

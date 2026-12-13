@@ -90,6 +90,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/pay/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A booking opened from its payment link */
+        get: operations["booking_by_link_v1_pay__token__get"];
+        put?: never;
+        /** Pay a booking by card from its payment link (no sign-in) */
+        post: operations["pay_by_link_v1_pay__token__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/flights/search": {
         parameters: {
             query?: never;
@@ -185,6 +203,23 @@ export interface paths {
         };
         /** Booking detail (visibility enforced by RLS) */
         get: operations["get_booking_v1_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** E-ticket and itinerary, or receipt, as a PDF in the selling brand's name */
+        get: operations["booking_document_v1_bookings__booking_id__documents__kind__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2607,6 +2642,57 @@ export interface paths {
         get: operations["brand_sales_v1_tenants__tenant_id__reports_sales_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/desk/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent desk: add a customer to the agency's customer list */
+        post: operations["desk_customer_v1_tenants__tenant_id__desk_customers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/desk/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent desk: book an offer for one of the agency's customers (then send a payment link) */
+        post: operations["desk_booking_v1_tenants__tenant_id__desk_bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/desk/bookings/{booking_id}/payment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent desk: a link for the customer to pay by card on the agency's site (emailed) */
+        post: operations["desk_payment_link_v1_tenants__tenant_id__desk_bookings__booking_id__payment_link_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7620,6 +7706,67 @@ export interface components {
              */
             status: "active" | "closed";
         };
+        /** DeskBookingIn */
+        DeskBookingIn: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Expected Total
+             * @description Total agreed with the customer; a different current price is refused
+             */
+            expected_total: number | string;
+            /** Passengers */
+            passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
+            /** @description Defaults to the customer's email and phone */
+            contact?: components["schemas"]["ContactIn"] | null;
+            /**
+             * Save Travellers
+             * @description Save newly entered passengers to the customer's profile
+             * @default false
+             */
+            save_travellers: boolean;
+        };
+        /** DeskCustomerIn */
+        DeskCustomerIn: {
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Customer Type
+             * @default individual
+             * @enum {string}
+             */
+            customer_type: "individual" | "company";
+            /** Notes */
+            notes?: string | null;
+        };
+        /** DeskCustomerOut */
+        DeskCustomerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Customer Type */
+            customer_type: string;
+        };
         /** DisputeIn */
         DisputeIn: {
             /** Booking Reference */
@@ -9939,6 +10086,14 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PayByLinkIn */
+        PayByLinkIn: {
+            /**
+             * Payment Token
+             * @description PSP token from the browser SDK (mock: tok_visa, tok_decline)
+             */
+            payment_token: string;
+        };
         /** PaymentCreate */
         PaymentCreate: {
             /**
@@ -9953,6 +10108,28 @@ export interface components {
              * @description PSP token from the browser SDK, card only (mock: tok_visa, tok_decline)
              */
             payment_token?: string | null;
+        };
+        /** PaymentLinkIn */
+        PaymentLinkIn: {
+            /**
+             * Email
+             * @description Email the link to the booking's contact address
+             * @default true
+             */
+            email: boolean;
+        };
+        /** PaymentLinkOut */
+        PaymentLinkOut: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description When the airline's offer, and so the link, runs out
+             */
+            expires_at: string;
+            /** Emailed To */
+            emailed_to: string | null;
         };
         /** PaymentOption */
         PaymentOption: {
@@ -13154,6 +13331,72 @@ export interface operations {
             };
         };
     };
+    booking_by_link_v1_pay__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_by_link_v1_pay__token__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayByLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_v1_flights_search_post: {
         parameters: {
             query?: never;
@@ -13366,6 +13609,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    booking_document_v1_bookings__booking_id__documents__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+                kind: "itinerary" | "receipt";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -18587,6 +18862,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_customer_v1_tenants__tenant_id__desk_customers_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskCustomerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskCustomerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_booking_v1_tenants__tenant_id__desk_bookings_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskBookingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_payment_link_v1_tenants__tenant_id__desk_bookings__booking_id__payment_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentLinkOut"];
                 };
             };
             /** @description Validation Error */

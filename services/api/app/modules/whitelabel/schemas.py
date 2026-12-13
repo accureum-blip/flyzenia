@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from app.core.money import CurrencyAmounts
+from app.modules.bookings.schemas import ContactIn, PassengerIn, SavedTravellerRef
 
 HEX = r"^#[0-9a-fA-F]{6}$"
 # Plain pattern (not EmailStr): brands and their staff may use any domain, including reserved test domains.
@@ -393,3 +394,44 @@ class AgencyPayoutOut(CurrencyAmounts, BaseModel):
     note: str | None
     created_at: datetime
     created_by_name: str | None
+
+
+# --------------------------------------------------------------- agent desk --
+class DeskCustomerIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=200)
+    email: str | None = Field(None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: str | None = Field(None, max_length=30, pattern=r"^\+?[0-9 ()-]{6,30}$")
+    customer_type: Literal["individual", "company"] = "individual"
+    notes: str | None = Field(None, max_length=2000)
+
+
+class DeskCustomerOut(BaseModel):
+    id: UUID
+    full_name: str
+    email: str | None
+    phone: str | None
+    customer_type: str
+
+
+class DeskBookingIn(BaseModel):
+    offer_id: UUID
+    customer_id: UUID
+    expected_total: Decimal = Field(description="Total agreed with the customer; a different current price is refused")
+    passengers: list[PassengerIn | SavedTravellerRef] = Field(min_length=1, max_length=9)
+    contact: ContactIn | None = Field(None, description="Defaults to the customer's email and phone")
+    save_travellers: bool = Field(False, description="Save newly entered passengers to the customer's profile")
+
+
+class PaymentLinkIn(BaseModel):
+    email: bool = Field(True, description="Email the link to the booking's contact address")
+
+
+class PaymentLinkOut(BaseModel):
+    url: str
+    expires_at: datetime = Field(description="When the airline's offer, and so the link, runs out")
+    emailed_to: str | None
+
+
+class PayByLinkIn(BaseModel):
+    payment_token: str = Field(min_length=4, max_length=200,
+                               description="PSP token from the browser SDK (mock: tok_visa, tok_decline)")

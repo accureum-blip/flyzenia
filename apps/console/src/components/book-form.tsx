@@ -2,7 +2,7 @@
 
 import type { Schemas } from "@flyzenia/api-client";
 import { useActionState, useState } from "react";
-import { book } from "@/app/(console)/desk/actions";
+import { book, bookForAgency } from "@/app/(console)/desk/actions";
 import type { FormState } from "@/lib/forms";
 import { inputClass } from "./action-form";
 
@@ -15,11 +15,15 @@ interface Props {
   total: string;
   currency: string;
   passengers: Record<string, number>;
-  travellers: Schemas["TravellerOut"][];
+  travellers: Traveller[];
   actionKey: string;
+  /** White-label agency desk: book in this brand, then send the customer a payment link. */
+  agencyTenantId?: string;
 }
 
-function Passenger({ i, type, travellers }: { i: number; type: string; travellers: Schemas["TravellerOut"][] }) {
+type Traveller = Pick<Schemas["TravellerOut"], "id" | "given_name" | "family_name" | "date_of_birth" | "document_number_masked">;
+
+function Passenger({ i, type, travellers }: { i: number; type: string; travellers: Traveller[] }) {
   const [saved, setSaved] = useState("");
   return (
     <fieldset className="grid grid-cols-4 gap-2 rounded-lg border p-3 text-sm">
@@ -55,8 +59,8 @@ function Passenger({ i, type, travellers }: { i: number; type: string; traveller
 }
 
 /** Passengers and contact for an offer or a quote. Price changes come back for the agent to accept. */
-export function BookForm({ offerId, quoteId, customerId, customerEmail, total, currency, passengers, travellers, actionKey }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(book, {});
+export function BookForm({ offerId, quoteId, customerId, customerEmail, total, currency, passengers, travellers, actionKey, agencyTenantId }: Props) {
+  const [state, action, pending] = useActionState<FormState, FormData>(agencyTenantId ? bookForAgency : book, {});
   const slots = (["adult", "child", "infant"] as const).flatMap((t) => Array(passengers[t] ?? 0).fill(t) as string[]);
   const expected = state.newTotal ?? total;
   const fmt = (v: string) => new Intl.NumberFormat("en", { style: "currency", currency }).format(Number(v));
@@ -65,16 +69,17 @@ export function BookForm({ offerId, quoteId, customerId, customerEmail, total, c
       {offerId && <input type="hidden" name="offer_id" value={offerId} />}
       {quoteId && <input type="hidden" name="quote_id" value={quoteId} />}
       <input type="hidden" name="customer_id" value={customerId} />
+      {agencyTenantId && <input type="hidden" name="tenant_id" value={agencyTenantId} />}
       <input type="hidden" name="action_key" value={actionKey} />
       <input type="hidden" name="expected_total" value={expected} />
       <input type="hidden" name="passenger_count" value={slots.length} />
       {slots.map((type, i) => <Passenger key={i} i={i} type={type} travellers={travellers} />)}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="save_travellers" defaultChecked /> Save new passengers to the customer&apos;s profile</label>
-      <label className="flex items-center gap-2 text-sm">
+      {!agencyTenantId && <label className="flex items-center gap-2 text-sm">
         <span className="text-slate-600">Your reference (optional)</span>
         <input name="downstream_reference" maxLength={60} aria-label="Your reference" className={`${inputClass} w-48`} />
         <span className="text-xs text-slate-500">your own file number; partners you sell through see it</span>
-      </label>
+      </label>}
       <fieldset className="grid grid-cols-2 gap-2 rounded-lg border p-3 text-sm">
         <legend className="px-1 font-medium">Booking contact</legend>
         <input name="contact_email" type="email" placeholder={customerEmail ?? "Email (required: customer has none)"} required={!customerEmail} aria-label="Contact email" className={inputClass} />
@@ -85,7 +90,9 @@ export function BookForm({ offerId, quoteId, customerId, customerEmail, total, c
       <button disabled={pending} className="self-start rounded-lg bg-slate-900 px-5 py-2 text-white disabled:opacity-50">
         {pending ? "Booking…" : state.newTotal ? `Accept ${fmt(expected)} and create booking` : `Create booking · ${fmt(expected)}`}
       </button>
-      <p className="text-xs text-slate-500">The booking is held for payment for up to 30 minutes.</p>
+      <p className="text-xs text-slate-500">
+        The booking is held for payment for up to 30 minutes{agencyTenantId ? "; next, send the customer a link to pay by card on your site" : ""}.
+      </p>
     </form>
   );
 }

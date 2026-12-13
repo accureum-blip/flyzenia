@@ -11,17 +11,20 @@ from uuid import UUID
 from fastapi import APIRouter, File, Header, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
+from app.core import ratelimit
 from app.core.auth import CurrentPrincipal
+from app.core.context import get_request_info
 from app.core.csvout import Format, csv_response
 from app.core.db import UnitOfWork, Uow
 from app.core.errors import Unprocessable
 from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission
+from app.modules.bookings.schemas import BookingOut
 from app.modules.finance import reports
 from app.modules.finance.schemas import SalesRow
 from app.modules.pricing import profiles
 from app.modules.pricing.schemas import RuleIn, RuleOut
-from app.modules.whitelabel import access, billing, brands, domains, earnings, suppliers, tenants, users
+from app.modules.whitelabel import access, billing, brands, desk, domains, earnings, suppliers, tenants, users
 from app.modules.whitelabel.schemas import (
     AgencyBalance,
     AgencyEarningLine,
@@ -40,8 +43,14 @@ from app.modules.whitelabel.schemas import (
     BrandSupplierOut,
     BrandUser,
     BrandUserInvite,
+    DeskBookingIn,
+    DeskCustomerIn,
+    DeskCustomerOut,
     DomainIn,
     DomainOut,
+    PayByLinkIn,
+    PaymentLinkIn,
+    PaymentLinkOut,
     PlanIn,
     PlanOut,
     PlanUpdate,
@@ -248,6 +257,35 @@ async def brand_sales(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
     await brands.require_brand(uow, tenant_id, "reports.read", staff_permission="reports.read")
     rows = await reports.sales(uow, group_by, *_period(date_from, date_to), tenant_id=tenant_id)
     return csv_response(rows, f"brand-sales-by-{group_by}.csv", SalesRow) if format == "csv" else rows
+
+
+@brand_router.post("/desk/customers", status_code=201, response_model=DeskCustomerOut,
+                   summary="Agent desk: add a customer to the agency's customer list")
+async def desk_customer(tenant_id: UUID, body: DeskCustomerIn, request: Request, principal: CurrentPrincipal,
+                        uow: Uow, idempotency_key: IdempotencyKey) -> JSONResponse:
+    async def handler() -> tuple[int, DeskCustomerOut]:
+        return 201, await desk.create_customer(uow, tenant_id, body)
+
+    return await run_idempotent(uow, request, scope=f"POST /v1/tenants/{tenant_id}/desk/customers", payload=body,
+                                handler=handler)
+
+
+@brand_router.post("/desk/bookings", status_code=201, response_model=BookingOut,
+                   summary="Agent desk: book an offer for one of the agency's customers (then send a payment link)")
+async def desk_booking(tenant_id: UUID, body: DeskBookingIn, request: Request, principal: CurrentPrincipal,
+                       uow: Uow, idempotency_key: IdempotencyKey) -> JSONResponse:
+    async def handler() -> tuple[int, BookingOut]:
+        return 201, await desk.create_booking(uow, request, tenant_id, body)
+
+    return await run_idempotent(uow, request, scope=f"POST /v1/tenants/{tenant_id}/desk/bookings", payload=body,
+                                handler=handler)
+
+
+@brand_router.post("/desk/bookings/{booking_id}/payment-link", response_model=PaymentLinkOut,
+                   summary="Agent desk: a link for the customer to pay by card on the agency's site (emailed)")
+async def desk_payment_link(tenant_id: UUID, booking_id: UUID, body: PaymentLinkIn, principal: CurrentPrincipal,
+                            uow: Uow) -> PaymentLinkOut:
+    return await desk.payment_link(uow, tenant_id, booking_id, email=body.email)
 
 
 @brand_router.get("/earnings", response_model=AgencyStatement,
@@ -459,3 +497,16 @@ async def pay_agency(tenant_id: UUID, body: AgencyPayoutIn, request: Request, pr
 
     return await run_idempotent(uow, request, scope=f"POST /v1/admin/tenants/{tenant_id}/payouts", payload=body,
                                 handler=handler)
+
+
+@public_router.get("/pay/{token}", response_model=BookingOut, summary="A booking opened from its payment link")
+async def booking_by_link(token: str, request: Request, uow: Uow) -> BookingOut:
+    await ratelimit.enforce("pay-link", get_request_info().ip_address or "unknown", limit=60, window_seconds=900)
+    return await desk.booking_by_link(uow, request, token)
+
+
+@public_router.post("/pay/{token}", response_model=BookingOut,
+                    summary="Pay a booking by card from its payment link (no sign-in)")
+async def pay_by_link(token: str, body: PayByLinkIn, request: Request, uow: Uow) -> BookingOut:
+    await ratelimit.enforce("pay-link-pay", get_request_info().ip_address or "unknown", limit=10, window_seconds=900)
+    return await desk.pay_by_link(uow, request, token, body.payment_token)

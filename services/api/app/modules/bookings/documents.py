@@ -1,0 +1,173 @@
+"""Customer documents for a booking, in the selling brand's name (docs/AGENCY_CRM.md, part C).
+
+* itinerary: e-ticket and itinerary - passengers with ticket numbers, flights, seats and bags.
+* receipt: what the customer paid - fare, service fee, extras, payments and refunds.
+
+The caller must be able to see the booking (the customer, the agency's staff or platform staff). The brand on a
+white-label booking is the agency (its name, colour, contact details and footer); otherwise the platform.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from app.core.db import UnitOfWork
+from app.core.errors import Conflict
+from app.core.pdf import MARGIN, Document
+from app.modules.bookings import queries
+from app.modules.bookings.schemas import BookingOut
+
+Kind = Literal["itinerary", "receipt"]
+
+
+@dataclass(frozen=True)
+class Brand:
+    name: str
+    color: str
+    contact: str
+    footer: str | None
+
+
+async def _brand(uow: UnitOfWork, tenant_id: UUID) -> Brand:
+    async with uow.system():
+        r = (await uow.execute(
+            """select coalesce(b.display_name, t.name) as name, coalesce(b.primary_color, '#0f172a') as color,
+                      b.support_email::text as email, b.support_phone as phone, b.footer_text
+               from public.tenants t left join public.tenant_branding b on b.tenant_id = t.id
+               where t.id = :t""", {"t": tenant_id})).one()
+    contact = " · ".join(x for x in (r.email, r.phone) if x)
+    return Brand(name=r.name, color=r.color, contact=contact, footer=r.footer_text)
+
+
+def _amt(v: Decimal | str, currency: str) -> str:
+    return f"{Decimal(v):,.2f} {currency}"
+
+
+def _header(doc: Document, brand: Brand, heading: str, b: BookingOut) -> None:
+    doc.band(brand.color)
+    doc.text(MARGIN, brand.name, size=16, bold=True, width=300)
+    doc.text(360, heading, size=12, bold=True, width=185)
+    doc.line(16, 8)
+    if brand.contact:
+        doc.text(MARGIN, brand.contact, size=9, width=300)
+    doc.text(360, f"Booking reference: {b.reference}", size=10, bold=True)
+    doc.line()
+    doc.text(360, f"Status: {b.status.replace('_', ' ')}", size=9)
+    doc.line(9)
+    if b.supplier_reference:
+        doc.text(360, f"Airline reference: {b.supplier_reference}", size=9)
+        doc.line(9)
+    doc.text(360, f"Booked: {b.created_at:%d %b %Y}", size=9)
+    doc.line(9, 14)
+
+
+def _footer(doc: Document, brand: Brand, note: str) -> None:
+    doc.line(4, 10)
+    doc.ensure(40)
+    doc.text(MARGIN, note, size=8, width=495)
+    doc.line(8)
+    if brand.footer:
+        doc.text(MARGIN, brand.footer, size=8, width=495)
+        doc.line(8)
+
+
+def itinerary_pdf(b: BookingOut, brand: Brand) -> bytes:
+    doc = Document(f"{brand.name} itinerary {b.reference}")
+    _header(doc, brand, "E-TICKET AND ITINERARY", b)
+
+    doc.text(MARGIN, "Passengers", size=11, bold=True)
+    doc.line(11, 6)
+    doc.row([(MARGIN, 250, "Name", "left"), (305, 80, "Type", "left"), (390, 155, "E-ticket number", "left")],
+            bold=True)
+    doc.rule()
+    for p in b.passengers:
+        name = " ".join(x for x in ((p.title or "").capitalize(), p.given_name, p.family_name.upper()) if x)
+        doc.row([(MARGIN, 250, name, "left"), (305, 80, p.passenger_type, "left"),
+                 (390, 155, p.ticket_number or "not issued yet", "left")])
+    doc.line(4, 10)
+
+    doc.text(MARGIN, "Flights", size=11, bold=True)
+    doc.line(11, 6)
+    doc.row([(MARGIN, 70, "Flight", "left"), (122, 110, "From", "left"), (234, 110, "To", "left"),
+             (346, 95, "Departs", "left"), (443, 95, "Arrives", "left")], bold=True)
+    doc.rule()
+    for item in b.items:
+        for s in item.segments:
+            doc.row([(MARGIN, 70, f"{s.carrier}{s.flight_number}", "left"), (122, 110, s.origin, "left"),
+                     (234, 110, s.destination, "left"), (346, 95, f"{s.departure_at:%d %b %Y %H:%M}", "left"),
+                     (443, 95, f"{s.arrival_at:%d %b %Y %H:%M}", "left")])
+            doc.row([(MARGIN, 495, f"{s.carrier_name} · {s.cabin.replace('_', ' ')}", "left")], size=8)
+        fare = " · ".join(x for x in (item.fare_brand, None if item.refundable is None else
+                                      ("refundable" if item.refundable else "non-refundable")) if x)
+        if fare:
+            doc.row([(MARGIN, 495, f"Fare: {fare}", "left")], size=8)
+        doc.line(2, 4)
+
+    if b.extras:
+        names = {p.id: f"{p.given_name} {p.family_name}" for p in b.passengers}
+        doc.text(MARGIN, "Seats and bags", size=11, bold=True)
+        doc.line(11, 6)
+        for e in b.extras:
+            what = f"Seat {e.seat}" if e.kind == "seat" and e.seat else e.description
+            doc.row([(MARGIN, 250, names.get(e.passenger_id, ""), "left"),
+                     (305, 240, f"{what}{f' x{e.quantity}' if e.quantity > 1 else ''}", "left")])
+    _footer(doc, brand, "Times are local to each airport. Check in online with the airline using the airline "
+                        "reference, and bring the travel document entered for each passenger.")
+    return doc.render()
+
+
+def receipt_pdf(b: BookingOut, brand: Brand, fees: Decimal, extras: Decimal) -> bytes:
+    captured = sum((p.captured_amount for p in b.payments), Decimal(0))
+    if captured <= 0:
+        raise Conflict("Nothing has been paid for this booking yet", extra={"code": "not_paid"})
+    cur = b.currency
+    doc = Document(f"{brand.name} receipt {b.reference}")
+    _header(doc, brand, "RECEIPT", b)
+    doc.text(MARGIN, "Billed to", size=10, bold=True)
+    doc.line()
+    for line in (b.customer_name, b.contact_email):
+        if line:
+            doc.text(MARGIN, line, width=300)
+            doc.line()
+    doc.line(4)
+    route = " / ".join(f"{i.origin}-{i.destination}" for i in b.items if i.origin and i.destination)
+    pax = len(b.passengers)
+    lines = [(f"Flights {route} ({pax} passenger{'s' if pax > 1 else ''})", b.total_amount - fees - extras)]
+    if fees:
+        lines.append(("Service fee", fees))
+    if extras:
+        lines.append(("Seats and bags", extras))
+    doc.row([(MARGIN, 370, "Description", "left"), (435, 110, "Amount", "right")], bold=True)
+    doc.rule()
+    for text, amount in lines:
+        doc.row([(MARGIN, 370, text, "left"), (435, 110, _amt(amount, cur), "right")])
+    doc.rule()
+    doc.row([(300, 130, "Total", "left"), (435, 110, _amt(b.total_amount, cur), "right")], bold=True)
+    doc.line(4, 10)
+    doc.text(MARGIN, "Payments", size=10, bold=True)
+    doc.line()
+    refunded = Decimal(0)
+    for p in b.payments:
+        if p.captured_amount > 0:
+            doc.row([(MARGIN, 370, f"{p.method.capitalize()} payment, {p.created_at:%d %b %Y}", "left"),
+                     (435, 110, _amt(p.captured_amount, cur), "right")])
+        if p.refunded_amount > 0:
+            refunded += p.refunded_amount
+            doc.row([(MARGIN, 370, "Refunded", "left"), (435, 110, _amt(-p.refunded_amount, cur), "right")])
+    doc.rule()
+    doc.row([(300, 130, "Paid", "left"), (435, 110, _amt(captured - refunded, cur), "right")], bold=True)
+    _footer(doc, brand, f"Prices include airline taxes. Payment received by card on behalf of {brand.name}.")
+    return doc.render()
+
+
+async def render(uow: UnitOfWork, booking_id: UUID, kind: Kind) -> tuple[str, bytes]:
+    """(filename, PDF). get_booking applies the caller's visibility."""
+    b = await queries.get_booking(uow, booking_id)
+    brand = await _brand(uow, b.tenant_id)
+    if kind == "itinerary":
+        return f"itinerary-{b.reference}.pdf", itinerary_pdf(b, brand)
+    async with uow.system():
+        s = (await uow.execute("select fees_amount, extras_amount from public.booking_commercial_snapshots "
+                               "where booking_id = :b", {"b": booking_id})).one()
+    return f"receipt-{b.reference}.pdf", receipt_pdf(b, brand, s.fees_amount, s.extras_amount)

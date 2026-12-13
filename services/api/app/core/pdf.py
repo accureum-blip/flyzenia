@@ -56,6 +56,15 @@ class Document:
     def line(self, size: float = 10, gap: float = 4) -> None:
         self.y -= size + gap
 
+    def band(self, color: str, height: float = 6) -> None:
+        """A full-width bar in a #rrggbb colour at the top of the content (brand colour on customer documents)."""
+        try:
+            r, g, b = (int(color.lstrip("#")[i: i + 2], 16) / 255 for i in (0, 2, 4))
+        except ValueError:
+            r = g = b = 0.2
+        top = A4[1] - MARGIN + 18
+        self.pages[-1].ops.append(f"{r:.3f} {g:.3f} {b:.3f} rg 0 {top:.1f} {A4[0]} {height:.1f} re f 0 g")
+
     def rule(self) -> None:
         self.pages[-1].ops.append(f"0.6 w {MARGIN} {self.y + 4:.1f} m {A4[0] - MARGIN} {self.y + 4:.1f} l S")
         self.y -= 6

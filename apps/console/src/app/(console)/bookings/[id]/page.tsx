@@ -2,7 +2,9 @@ import { newActionKey, serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { money, StatusBadge, when } from "@/lib/format";
+import { requireMe } from "@/lib/session";
 import { CancelForm } from "./cancel-form";
+import { PaymentLinkForm } from "./payment-link-form";
 import { AcceptChangeForm, SyncChangesForm } from "./schedule-change-forms";
 
 export default function BookingDetailPage({ params }: PageProps<"/bookings/[id]">) {
@@ -23,14 +25,23 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { data: b } = await api.GET("/v1/bookings/{booking_id}", { params: { path: { booking_id: id } } });
   if (!b) return <p>Booking not found or not visible to you. <Link href="/bookings" className="underline">Back</Link></p>;
   const c = b.commercial;
+  const me = await requireMe();
+  // Agency staff send their own desk bookings' customers a link to pay on the agency's site.
+  const deskLink = b.can_pay && b.sales_channel === "white_label" && me.tenant_id === b.tenant_id;
+  const paid = b.payments.some((p) => Number(p.captured_amount) > 0);
   return (
     <div className="flex flex-col gap-6 text-sm">
       <div className="flex items-center gap-4">
         <h1 className="font-mono text-2xl font-semibold">{b.reference}</h1>
         <StatusBadge status={b.status} />
         <span className="text-slate-500">{b.sales_channel}</span>
-        <Link href={`/support?booking=${b.reference}`} className="ml-auto text-sm font-medium text-indigo-600 hover:underline">Raise a support ticket</Link>
+        <span className="ml-auto flex gap-4">
+          <a href={`/export/v1/bookings/${b.id}/documents/itinerary`} download className="text-sm font-medium text-indigo-600 hover:underline">E-ticket &amp; itinerary (PDF)</a>
+          {paid && <a href={`/export/v1/bookings/${b.id}/documents/receipt`} download className="text-sm font-medium text-indigo-600 hover:underline">Receipt (PDF)</a>}
+          <Link href={`/support?booking=${b.reference}`} className="text-sm font-medium text-indigo-600 hover:underline">Raise a support ticket</Link>
+        </span>
       </div>
+      {deskLink && <PaymentLinkForm tenantId={b.tenant_id} bookingId={b.id} email={b.contact_email} expires={b.offer_expires_at} />}
       <div className="grid gap-6 md:grid-cols-2">
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
           <Row label="Total">{money(b.total_amount, b.currency)}</Row>

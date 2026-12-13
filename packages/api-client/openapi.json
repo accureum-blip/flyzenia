@@ -199,6 +199,98 @@
         }
       }
     },
+    "/v1/pay/{token}": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "A booking opened from its payment link",
+        "operationId": "booking_by_link_v1_pay__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Pay a booking by card from its payment link (no sign-in)",
+        "operationId": "pay_by_link_v1_pay__token__post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayByLinkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/flights/search": {
       "post": {
         "tags": [
@@ -496,6 +588,58 @@
                   "$ref": "#/components/schemas/BookingOut"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bookings/{booking_id}/documents/{kind}": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "E-ticket and itinerary, or receipt, as a PDF in the selling brand's name",
+        "operationId": "booking_document_v1_bookings__booking_id__documents__kind__get",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "itinerary",
+                "receipt"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
             }
           },
           "422": {
@@ -9437,6 +9581,197 @@
                     "$ref": "#/components/schemas/SalesRow"
                   },
                   "title": "Response Brand Sales V1 Tenants  Tenant Id  Reports Sales Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/desk/customers": {
+      "post": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Agent desk: add a customer to the agency's customer list",
+        "operationId": "desk_customer_v1_tenants__tenant_id__desk_customers_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeskCustomerIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskCustomerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/desk/bookings": {
+      "post": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Agent desk: book an offer for one of the agency's customers (then send a payment link)",
+        "operationId": "desk_booking_v1_tenants__tenant_id__desk_bookings_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeskBookingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/desk/bookings/{booking_id}/payment-link": {
+      "post": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Agent desk: a link for the customer to pay by card on the agency's site (emailed)",
+        "operationId": "desk_payment_link_v1_tenants__tenant_id__desk_bookings__booking_id__payment_link_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentLinkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkOut"
                 }
               }
             }
@@ -24857,6 +25192,183 @@
         ],
         "title": "DepartmentUpdate"
       },
+      "DeskBookingIn": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "expected_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Expected Total",
+            "description": "Total agreed with the customer; a different current price is refused"
+          },
+          "passengers": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PassengerIn"
+                },
+                {
+                  "$ref": "#/components/schemas/SavedTravellerRef"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Passengers"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to the customer's email and phone"
+          },
+          "save_travellers": {
+            "type": "boolean",
+            "title": "Save Travellers",
+            "description": "Save newly entered passengers to the customer's profile",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "customer_id",
+          "expected_total",
+          "passengers"
+        ],
+        "title": "DeskBookingIn"
+      },
+      "DeskCustomerIn": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "pattern": "^\\+?[0-9 ()-]{6,30}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "customer_type": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "company"
+            ],
+            "title": "Customer Type",
+            "default": "individual"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name"
+        ],
+        "title": "DeskCustomerIn"
+      },
+      "DeskCustomerOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "customer_type": {
+            "type": "string",
+            "title": "Customer Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "phone",
+          "customer_type"
+        ],
+        "title": "DeskCustomerOut"
+      },
       "DisputeIn": {
         "properties": {
           "booking_reference": {
@@ -31352,6 +31864,22 @@
         ],
         "title": "PasswordIn"
       },
+      "PayByLinkIn": {
+        "properties": {
+          "payment_token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Payment Token",
+            "description": "PSP token from the browser SDK (mock: tok_visa, tok_decline)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_token"
+        ],
+        "title": "PayByLinkIn"
+      },
       "PaymentCreate": {
         "properties": {
           "method": {
@@ -31382,6 +31910,50 @@
         },
         "type": "object",
         "title": "PaymentCreate"
+      },
+      "PaymentLinkIn": {
+        "properties": {
+          "email": {
+            "type": "boolean",
+            "title": "Email",
+            "description": "Email the link to the booking's contact address",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "PaymentLinkIn"
+      },
+      "PaymentLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "When the airline's offer, and so the link, runs out"
+          },
+          "emailed_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emailed To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at",
+          "emailed_to"
+        ],
+        "title": "PaymentLinkOut"
       },
       "PaymentOption": {
         "properties": {

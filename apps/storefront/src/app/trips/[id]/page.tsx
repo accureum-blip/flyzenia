@@ -49,6 +49,15 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </section>
 
+      {["confirmed", "ticketed", "cancel_requested", "cancelled"].includes(b.status) && (
+        <p className="flex flex-wrap gap-4 text-sm">
+          <a href={`/trips/${b.id}/documents/itinerary`} download className="font-medium text-brand underline">E-ticket &amp; itinerary (PDF)</a>
+          {b.payments.some((p) => Number(p.captured_amount) > 0) && (
+            <a href={`/trips/${b.id}/documents/receipt`} download className="font-medium text-brand underline">Receipt (PDF)</a>
+          )}
+        </p>
+      )}
+
       {b.status === "payment_failed" && lastPayment?.failure_message && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">Payment declined: {lastPayment.failure_message}</p>
       )}

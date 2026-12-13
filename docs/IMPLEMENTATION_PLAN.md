@@ -171,6 +171,16 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part C, agent desk and documents, added 13 Dec 2026 (migration `20261229000001_agency_desk.sql`:
+>   brand admins and staff get search.execute, bookings.create and customers.manage; admins also bookings.amend):
+>   - `POST /v1/tenants/{id}/desk/customers` and `/desk/bookings`: the agency's own staff (their tenant only) book
+>     for one of the agency's customers at the storefront's prices (white-label channel, so part B earnings apply).
+>   - `POST /desk/bookings/{id}/payment-link` emails (template `payment_link`) or returns a signed link to
+>     `/pay/<token>` on the agency's storefront; `GET`/`POST /v1/pay/{token}` show and pay it without sign-in
+>     (token = booking + tenant + offer expiry, signed with MARKETING_LINK_SECRET; only on the agency's own hosts).
+>   - `GET /v1/bookings/{id}/documents/itinerary|receipt`: PDFs in the selling brand's name (name, colour,
+>     contact, footer; no logo yet), for anyone who can see the booking. Storefront trip page and console booking
+>     page link to them. Console: My brand → Agent desk and Customers.
 > - Agency CRM part B, earnings and payouts, added 13 Dec 2026 (migration `20261228000001_agency_earnings.sql`):
 >   - On a ticketed white-label card booking, the markup and service fee priced by the agency's own rules (the
 >     engine applies one rule of each kind; the agency's wins) are credited to `agency_earnings_payable` (owned

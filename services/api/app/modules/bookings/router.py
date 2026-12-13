@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from app.core import ratelimit
 from app.core.auth import CurrentPrincipal
@@ -11,7 +11,7 @@ from app.core.context import get_request_info
 from app.core.db import Uow
 from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission_anywhere
-from app.modules.bookings import queries, service
+from app.modules.bookings import documents, queries, service
 from app.modules.bookings.schemas import (
     BookingCreate,
     BookingFind,
@@ -62,6 +62,16 @@ async def find_booking(body: BookingFind, request: Request, uow: Uow) -> Booking
 @router.get("/{booking_id}", response_model=BookingOut, summary="Booking detail (visibility enforced by RLS)")
 async def get_booking(booking_id: UUID, principal: CurrentPrincipal, uow: Uow) -> BookingOut:
     return await queries.get_booking(uow, booking_id)
+
+
+@router.get("/{booking_id}/documents/{kind}", response_class=Response,
+            summary="E-ticket and itinerary, or receipt, as a PDF in the selling brand's name",
+            responses={200: {"content": {"application/pdf": {}}}})
+async def booking_document(booking_id: UUID, kind: documents.Kind, principal: CurrentPrincipal,
+                           uow: Uow) -> Response:
+    filename, pdf = await documents.render(uow, booking_id, kind)
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.post("/{booking_id}/payments", response_model=BookingOut,

@@ -66,6 +66,49 @@ export async function book(_: FormState, form: FormData): Promise<FormState> {
   redirect(`/desk/bookings/${data.id}`);
 }
 
+/** White-label agency desk: book for one of the agency's customers, then go to the booking to send a payment link. */
+export async function bookForAgency(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const email = text(form, "contact_email");
+  const { data, error } = await api.POST("/v1/tenants/{tenant_id}/desk/bookings", {
+    params: { path: { tenant_id: String(form.get("tenant_id")) },
+              header: { "Idempotency-Key": `${form.get("action_key")}:${form.get("expected_total")}` } },
+    body: {
+      offer_id: String(form.get("offer_id")),
+      customer_id: String(form.get("customer_id")),
+      expected_total: String(form.get("expected_total")),
+      passengers: passengersFrom(form),
+      contact: email ? { email, phone: text(form, "contact_phone") ?? null } : null,
+      save_travellers: form.get("save_travellers") === "on",
+    },
+  });
+  if (error || !data) {
+    const p = error as { code?: string; new_total?: string };
+    if (p?.code === "price_changed" && p.new_total) {
+      return { error: "The airline's price has changed. Check the new total with your customer.", newTotal: p.new_total };
+    }
+    return problem(error);
+  }
+  redirect(`/bookings/${data.id}`);
+}
+
+/** White-label agency desk: add a customer, then carry on to `return_to?customer=<id>`. */
+export async function createAgencyCustomer(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/tenants/{tenant_id}/desk/customers", {
+    params: { path: { tenant_id: String(form.get("tenant_id")) }, header: { "Idempotency-Key": String(form.get("action_key")) } },
+    body: {
+      full_name: String(form.get("full_name") ?? "").trim(),
+      email: text(form, "email") ?? null,
+      phone: text(form, "phone") ?? null,
+      customer_type: (text(form, "customer_type") ?? "individual") as "individual" | "company",
+    },
+  });
+  if (error || !data) return problem(error);
+  const back = String(form.get("return_to") ?? "/customers");
+  redirect(back.startsWith("/") ? `${back}?customer=${data.id}` : `/customers/${data.id}`);
+}
+
 export async function pay(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();
   const id = String(form.get("booking_id"));

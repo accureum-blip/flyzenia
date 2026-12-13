@@ -72,8 +72,8 @@ How a price is built on an agency site, for example: the supplier fare is 400.00
 | Feature | Status |
 |---|---|
 | Customers search, book and pay on the agency's website | Available (flights) |
-| Agency staff search, quote and book for a customer inside the console (agent desk) | **To build** (it exists for B2B partner agencies; to be opened to white-label agency staff) |
-| Agency customer list: profiles, travellers, booking history | **To build** (today only platform staff see customers) |
+| Agency staff search and book for a customer inside the console (agent desk) | Available: My brand → Agent desk, at the website's prices; the customer pays by a card link emailed to them and opened on the agency's site. Quotes are not built for agency staff |
+| Agency customer list: profiles, travellers, booking history | Available: My brand → Customers (the agency's own customers only; staff can add and edit them) |
 
 ### 2.6 Payments and the agency's money
 
@@ -96,8 +96,8 @@ The agency's monthly bill from the platform is deducted from its earnings before
 |---|---|
 | Booking confirmed with the airline, e-ticket numbers issued and emailed | Available |
 | Airline schedule changes: customer emailed, accepts new times or cancels | Available (Duffel) |
-| Branded e-ticket and itinerary PDF (agency logo and contact details) | **To build** |
-| Branded customer receipt or invoice PDF | **To build** |
+| Branded e-ticket and itinerary PDF (agency logo and contact details) | Available: agency name, brand colour, contact details and footer; download from the trip page and the console booking page. The logo is not printed yet |
+| Branded customer receipt or invoice PDF | Available: receipt with fare, service fee, extras, payments and refunds. Tax details on the receipt wait for open question 3 |
 | Hotel, car and cruise vouchers | **To build** with each product |
 
 ### 2.8 After-sales
@@ -126,7 +126,7 @@ The parts are ordered so that each one is usable on its own. Flights-only agenci
 |---|---|---|
 | A. Master controls (done) | The master CRM sets each agency's allowed products and suppliers; the agency chooses within them | You control what each agency sells |
 | B. Agency earnings and payouts (done) | Earnings per booking, refund adjustments, settlement statement net of platform bills, payout records, earnings report | Needed for "platform collects, pays agency" |
-| C. Agency desk and documents | Agent desk and customer list for agency staff; branded e-ticket, itinerary and receipt PDFs | Day-to-day agency work |
+| C. Agency desk and documents (done) | Agent desk and customer list for agency staff; branded e-ticket, itinerary and receipt PDFs | Day-to-day agency work |
 | D. Multi-product foundation | Booking, pricing and reporting for products other than flights; markup per product | Shared by hotels, cars and cruises |
 | E. Hotels | First hotel supplier, search, booking, vouchers, cancellation rules | Most requested after flights |
 | F. Cars | First car supplier | |

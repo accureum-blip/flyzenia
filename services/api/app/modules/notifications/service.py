@@ -31,6 +31,10 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                         "Hi {name},\n\nThe airline has changed the schedule of booking {reference}.\n\n"
                         "Was: {was}\nNow: {now}\n\nPlease open your trip to accept the new times, or request a "
                         "cancellation if they no longer work for you. Times are local to each airport.\n\n{brand}"),
+    "payment_link": ("Complete your booking {reference}",
+                     "Hi {name},\n\nYour booking {reference} ({route}) is reserved for {total} {currency}.\n\n"
+                     "Pay securely by card here:\n{link}\n\nThe airline holds this price until {expires}; "
+                     "after that the link stops working and we will need to book again.\n\n{brand}"),
     "booking_cancelled": ("Booking {reference} cancelled",
                           "Hi {name},\n\nBooking {reference} is cancelled. Refund: {refund} {currency}.\n\n{brand}"),
     "partner_application_received": ("We received your partner application",

@@ -52,22 +52,25 @@ async def test_staff_edit_and_status(client, as_user):
         assert res.status_code == 422
 
 
-async def test_brand_admin_sees_own_tenant_only_and_cannot_edit(client, as_user):
+async def test_brand_admin_sees_and_edits_own_tenant_only(client, as_user):
     brand = as_user(BRAND_ADMIN)
     res = await client.get("/v1/admin/customers", headers=brand)
     assert res.status_code == 200
     items = res.json()["items"]
     assert all(i["tenant_id"] == DEMO_TENANT for i in items)
     if items:
+        # Agency staff keep their own customer list (Agency CRM part C).
         detail = (await client.get(f"/v1/admin/customers/{items[0]['id']}", headers=brand)).json()
-        assert detail["can_manage"] is False
+        assert detail["can_manage"] is True
         res = await client.patch(f"/v1/admin/customers/{items[0]['id']}", headers=brand, json={"notes": "x"})
-        assert res.status_code == 403
+        assert res.status_code == 200 and res.json()["notes"] == "x"
 
     admin_items = (await client.get("/v1/admin/customers?limit=200", headers=as_user(ADMIN))).json()["items"]
     other = next((i for i in admin_items if i["tenant_id"] != DEMO_TENANT), None)
     if other:
         assert (await client.get(f"/v1/admin/customers/{other['id']}", headers=brand)).status_code == 404
+        res = await client.patch(f"/v1/admin/customers/{other['id']}", headers=brand, json={"notes": "x"})
+        assert res.status_code == 404
 
 
 async def test_shoppers_cannot_list_customers(client, as_user):
