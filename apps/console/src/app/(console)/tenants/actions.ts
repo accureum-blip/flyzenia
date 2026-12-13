@@ -132,3 +132,16 @@ export async function setAgencySupplier(_: FormState, form: FormData): Promise<F
   refresh();
   return error ? problem(error) : { ok: allowed ? "Supplier allowed" : "Supplier blocked" };
 }
+
+/** Finance: record a payout of an agency's earnings in one currency (open bills that fit are deducted). */
+export async function recordPayout(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/admin/tenants/{tenant_id}/payouts", {
+    params: { path: tenant(form), header: { "Idempotency-Key": String(form.get("action_key")) } },
+    body: { currency: String(form.get("currency")), reference: String(form.get("reference") ?? ""), note: text(form, "note") ?? null },
+  });
+  refresh();
+  if (error || !data) return problem(error);
+  const bills = data.bill_numbers.length ? ` after deducting ${data.bill_numbers.join(", ")}` : "";
+  return { ok: `${data.payout_number}: ${data.amount} ${data.currency} to send${bills}` };
+}

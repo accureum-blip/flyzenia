@@ -322,3 +322,74 @@ class TenantDetail(BaseModel):
     subscription: SubscriptionOut | None
     storefront_url: str | None
     go_live_blockers: list[str] = Field(description="Why the brand cannot be activated yet")
+
+
+# ----------------------------------------------------------- agency earnings --
+class AgencyEarningLine(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("markup_amount", "fees_amount", "amount")
+    id: UUID
+    booking_id: UUID
+    booking_reference: str
+    kind: Literal["earning", "reversal"] = Field(description="earning when ticketed; reversal when refunded")
+    currency: str
+    markup_amount: Decimal
+    fees_amount: Decimal
+    amount: Decimal
+    refund_share: Decimal | None
+    created_at: datetime
+    payout_id: UUID | None
+    payout_number: str | None
+
+
+class AgencyBalance(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("owed", "open_bills", "net_payable")
+    tenant_id: UUID
+    tenant_name: str
+    currency: str
+    owed: Decimal = Field(description="Earnings not yet paid out, after refunds")
+    open_bills: Decimal = Field(description="Open subscription bills in this currency, deducted at payout")
+    net_payable: Decimal = Field(description="What the next payout would send: owed less the bills that fit")
+    unpaid_lines: int
+
+
+class AgencyEarningsPeriod(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("earned", "reversed", "net", "bills", "paid_out")
+    currency: str
+    bookings: int
+    earned: Decimal
+    reversed: Decimal
+    net: Decimal
+    bills: Decimal = Field(description="Subscription bills issued in the period")
+    paid_out: Decimal = Field(description="Sent to the agency's bank in the period")
+
+
+class AgencyStatement(BaseModel):
+    period_from: date
+    period_to: date
+    balances: list[AgencyBalance]
+    period: list[AgencyEarningsPeriod]
+    lines: list[AgencyEarningLine]
+
+
+class AgencyPayoutIn(BaseModel):
+    currency: str = Field(min_length=3, max_length=3)
+    reference: str = Field(min_length=1, max_length=100, description="The bank transfer reference")
+    note: str | None = Field(None, max_length=500)
+
+
+class AgencyPayoutOut(CurrencyAmounts, BaseModel):
+    money_fields: ClassVar[tuple[str, ...]] = ("earnings_amount", "bills_offset", "amount")
+    id: UUID
+    payout_number: str
+    tenant_id: UUID
+    tenant_name: str
+    currency: str
+    earnings_amount: Decimal
+    bills_offset: Decimal
+    amount: Decimal
+    bill_numbers: list[str]
+    lines: int
+    reference: str
+    note: str | None
+    created_at: datetime
+    created_by_name: str | None

@@ -76,6 +76,18 @@ async def run_checks(uow: UnitOfWork) -> tuple[int, list[dict[str, Any]]]:
         for o in owed:
             expect("brand subscription receivable", o.tenant_id, o.open_total,
                    await balance(uow, PLATFORM_TENANT, "tenant_receivable", o.currency.strip(), o.tenant_id))
+        # White-label agency earnings: what each agency is owed equals its unpaid earning lines (Agency CRM B).
+        agency = (await uow.execute(
+            """select x.tenant_id, x.currency, coalesce(sum(e.amount), 0) as unpaid
+               from (select owner_id as tenant_id, currency from public.ledger_accounts
+                      where code = 'agency_earnings_payable' and owner_type = 'tenant'
+                     union select tenant_id, currency from public.tenant_earnings where payout_id is null) x
+               left join public.tenant_earnings e on e.tenant_id = x.tenant_id and e.currency = x.currency
+                                                 and e.payout_id is null
+               group by x.tenant_id, x.currency""")).all()
+        for a in agency:
+            expect("agency earnings payable", a.tenant_id, a.unpaid,
+                   -await balance(uow, a.tenant_id, "agency_earnings_payable", a.currency.strip(), a.tenant_id))
         # API usage bills: each API client's receivable equals its open bills (Phase 9).
         api_owed = (await uow.execute(
             """select x.client_id, x.currency, coalesce(sum(b.total), 0) as open_total

@@ -21,8 +21,13 @@ from app.modules.finance import reports
 from app.modules.finance.schemas import SalesRow
 from app.modules.pricing import profiles
 from app.modules.pricing.schemas import RuleIn, RuleOut
-from app.modules.whitelabel import access, billing, brands, domains, suppliers, tenants, users
+from app.modules.whitelabel import access, billing, brands, domains, earnings, suppliers, tenants, users
 from app.modules.whitelabel.schemas import (
+    AgencyBalance,
+    AgencyEarningLine,
+    AgencyPayoutIn,
+    AgencyPayoutOut,
+    AgencyStatement,
     AgencySupplierIn,
     AgencySupplierOut,
     AllowedProductsIn,
@@ -245,6 +250,22 @@ async def brand_sales(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
     return csv_response(rows, f"brand-sales-by-{group_by}.csv", SalesRow) if format == "csv" else rows
 
 
+@brand_router.get("/earnings", response_model=AgencyStatement,
+                  summary="The agency's earnings statement: earned, refunded, bills, payouts and what is owed now")
+async def brand_earnings(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
+                         date_from: date | None = Query(None, alias="from"),
+                         date_to: date | None = Query(None, alias="to"), format: Format = "json"):
+    await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
+    s = await earnings.statement(uow, tenant_id, *_period(date_from, date_to))
+    return csv_response(s.lines, "agency-earnings.csv", AgencyEarningLine) if format == "csv" else s
+
+
+@brand_router.get("/payouts", response_model=list[AgencyPayoutOut], summary="Payouts of the agency's earnings")
+async def brand_payouts(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[AgencyPayoutOut]:
+    await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
+    return await earnings.payouts(uow, tenant_id)
+
+
 @brand_router.get("/subscription", response_model=list[SubscriptionOut],
                   summary="Current and past subscriptions, newest first")
 async def brand_subscriptions(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[SubscriptionOut]:
@@ -411,3 +432,30 @@ async def bill_paid(bill_id: UUID, body: BillPaid, principal: CurrentPrincipal, 
     await require_permission(uow, "invoices.manage")
     return await billing.mark_paid(uow, bill_id, body.reference)
 
+
+@admin_router.get("/agency-earnings", response_model=list[AgencyBalance],
+                  summary="What each white-label agency is owed now, per currency")
+async def agency_balances(principal: CurrentPrincipal, uow: Uow) -> list[AgencyBalance]:
+    await require_permission(uow, "invoices.read")
+    return await earnings.balances(uow)
+
+
+@admin_router.get("/agency-payouts", response_model=list[AgencyPayoutOut], summary="Payouts to white-label agencies")
+async def agency_payouts(principal: CurrentPrincipal, uow: Uow, tenant_id: UUID | None = None,
+                         format: Format = "json"):
+    await require_permission(uow, "invoices.read")
+    rows = await earnings.payouts(uow, tenant_id)
+    return csv_response(rows, "agency-payouts.csv", AgencyPayoutOut) if format == "csv" else rows
+
+
+@admin_router.post("/tenants/{tenant_id}/payouts", status_code=201, response_model=AgencyPayoutOut,
+                   summary="Record a payout of the agency's earnings in one currency (open bills are deducted)")
+async def pay_agency(tenant_id: UUID, body: AgencyPayoutIn, request: Request, principal: CurrentPrincipal, uow: Uow,
+                     idempotency_key: IdempotencyKey) -> JSONResponse:
+    await require_permission(uow, "invoices.manage")
+
+    async def handler() -> tuple[int, AgencyPayoutOut]:
+        return 201, await earnings.pay_out(uow, tenant_id, body)
+
+    return await run_idempotent(uow, request, scope=f"POST /v1/admin/tenants/{tenant_id}/payouts", payload=body,
+                                handler=handler)

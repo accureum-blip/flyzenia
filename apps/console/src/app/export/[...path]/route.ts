@@ -5,10 +5,11 @@ import { NextResponse, type NextRequest } from "next/server";
 const EXPORTABLE = new RegExp("^/v1/(" + [
   "admin/finance/[a-z0-9/-]+",
   "admin/tenant-bills",
+  "admin/agency-payouts",
   "partner/(invoices|statement|reports/sales)(/[a-z0-9-]+)?",
   "corporate/spend",
   "reseller/bookings",
-  "tenants/[0-9a-f-]{36}/(reports/sales|bills|marketing/report)",
+  "tenants/[0-9a-f-]{36}/(reports/sales|bills|marketing/report|earnings)",
   "admin/api-bills",
   "api-clients/[0-9a-f-]{36}/bills",
   "admin/marketing/(report|events)",

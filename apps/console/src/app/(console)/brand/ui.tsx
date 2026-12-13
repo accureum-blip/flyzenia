@@ -14,7 +14,8 @@ export async function brandContext(q: Query): Promise<{ tenantId: string; suffix
 const TABS: [string, string][] = [
   ["/brand", "Theme & settings"], ["/brand/domains", "Domains"], ["/brand/pricing", "Pricing"],
   ["/brand/suppliers", "Suppliers"],
-  ["/brand/users", "Users"], ["/brand/reports", "Sales"], ["/brand/marketing", "Marketing"], ["/brand/billing", "Billing"],
+  ["/brand/users", "Users"], ["/brand/reports", "Sales"], ["/brand/marketing", "Marketing"], ["/brand/earnings", "Earnings"],
+  ["/brand/billing", "Billing"],
 ];
 
 export function BrandHeader({ brand, suffix, active }: { brand: Schemas["TenantDetail"]; suffix: string; active: string }) {

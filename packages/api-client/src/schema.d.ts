@@ -2613,6 +2613,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agency's earnings statement: earned, refunded, bills, payouts and what is owed now */
+        get: operations["brand_earnings_v1_tenants__tenant_id__earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payouts of the agency's earnings */
+        get: operations["brand_payouts_v1_tenants__tenant_id__payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/subscription": {
         parameters: {
             query?: never;
@@ -2949,6 +2983,57 @@ export interface paths {
         put?: never;
         /** Record the brand's payment */
         post: operations["bill_paid_v1_admin_tenant_bills__bill_id__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agency-earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each white-label agency is owed now, per currency */
+        get: operations["agency_balances_v1_admin_agency_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/agency-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payouts to white-label agencies */
+        get: operations["agency_payouts_v1_admin_agency_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/tenants/{tenant_id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a payout of the agency's earnings in one currency (open bills are deducted) */
+        post: operations["pay_agency_v1_admin_tenants__tenant_id__payouts_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4745,6 +4830,169 @@ export interface components {
             credit_limit: string;
             /** Oldest Overdue Days */
             oldest_overdue_days: number;
+        };
+        /** AgencyBalance */
+        AgencyBalance: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Owed
+             * @description Earnings not yet paid out, after refunds
+             */
+            owed: string;
+            /**
+             * Open Bills
+             * @description Open subscription bills in this currency, deducted at payout
+             */
+            open_bills: string;
+            /**
+             * Net Payable
+             * @description What the next payout would send: owed less the bills that fit
+             */
+            net_payable: string;
+            /** Unpaid Lines */
+            unpaid_lines: number;
+        };
+        /** AgencyEarningLine */
+        AgencyEarningLine: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Booking Reference */
+            booking_reference: string;
+            /**
+             * Kind
+             * @description earning when ticketed; reversal when refunded
+             * @enum {string}
+             */
+            kind: "earning" | "reversal";
+            /** Currency */
+            currency: string;
+            /** Markup Amount */
+            markup_amount: string;
+            /** Fees Amount */
+            fees_amount: string;
+            /** Amount */
+            amount: string;
+            /** Refund Share */
+            refund_share: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Payout Id */
+            payout_id: string | null;
+            /** Payout Number */
+            payout_number: string | null;
+        };
+        /** AgencyEarningsPeriod */
+        AgencyEarningsPeriod: {
+            /** Currency */
+            currency: string;
+            /** Bookings */
+            bookings: number;
+            /** Earned */
+            earned: string;
+            /** Reversed */
+            reversed: string;
+            /** Net */
+            net: string;
+            /**
+             * Bills
+             * @description Subscription bills issued in the period
+             */
+            bills: string;
+            /**
+             * Paid Out
+             * @description Sent to the agency's bank in the period
+             */
+            paid_out: string;
+        };
+        /** AgencyPayoutIn */
+        AgencyPayoutIn: {
+            /** Currency */
+            currency: string;
+            /**
+             * Reference
+             * @description The bank transfer reference
+             */
+            reference: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** AgencyPayoutOut */
+        AgencyPayoutOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Payout Number */
+            payout_number: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Currency */
+            currency: string;
+            /** Earnings Amount */
+            earnings_amount: string;
+            /** Bills Offset */
+            bills_offset: string;
+            /** Amount */
+            amount: string;
+            /** Bill Numbers */
+            bill_numbers: string[];
+            /** Lines */
+            lines: number;
+            /** Reference */
+            reference: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string | null;
+        };
+        /** AgencyStatement */
+        AgencyStatement: {
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Balances */
+            balances: components["schemas"]["AgencyBalance"][];
+            /** Period */
+            period: components["schemas"]["AgencyEarningsPeriod"][];
+            /** Lines */
+            lines: components["schemas"]["AgencyEarningLine"][];
         };
         /** AgencySupplierIn */
         AgencySupplierIn: {
@@ -18352,6 +18600,72 @@ export interface operations {
             };
         };
     };
+    brand_earnings_v1_tenants__tenant_id__earnings_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyStatement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brand_payouts_v1_tenants__tenant_id__payouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPayoutOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     brand_subscriptions_v1_tenants__tenant_id__subscription_get: {
         parameters: {
             query?: never;
@@ -19047,6 +19361,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_balances_v1_admin_agency_earnings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyBalance"][];
+                };
+            };
+        };
+    };
+    agency_payouts_v1_admin_agency_payouts_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPayoutOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_agency_v1_admin_tenants__tenant_id__payouts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencyPayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyPayoutOut"];
                 };
             };
             /** @description Validation Error */

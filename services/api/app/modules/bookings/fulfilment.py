@@ -43,6 +43,7 @@ from app.modules.ledger.service import credit, debit, post
 from app.modules.notifications.service import queue_email
 from app.modules.payments.gateway import get_gateway
 from app.modules.provider_routing.service import call_provider, provider_by_code
+from app.modules.whitelabel import earnings as brand_earnings
 from app.suppliers.base import (
     BookingPassenger,
     ExtrasProvider,
@@ -72,7 +73,8 @@ async def _load(uow: UnitOfWork, booking_id: str) -> Any:
     return (await uow.execute(
         """select b.*, b.status::text as status_text, s.base_amount, s.markup_amount, s.fees_amount, s.fx_rate,
                   s.extras_amount,
-                  s.discount_amount, s.agency_markup_amount, s.commission_amount, s.reseller_markups
+                  s.discount_amount, s.agency_markup_amount, s.commission_amount, s.reseller_markups,
+                  s.applied_rules
            from public.bookings b
            join public.booking_commercial_snapshots s on s.booking_id = b.id
            where b.id = :id for update of b""", {"id": booking_id})).first()
@@ -223,9 +225,13 @@ async def _fulfil_step(booking_id: str) -> str:
         by_card = method not in funds.FUNDS_METHODS
         # Card: the customer paid the total. Wallet/credit: the partner paid its net (no agency markup).
         deposited = b.total_amount if by_card else b.total_amount - b.agency_markup_amount
+        # A white-label agency's own markup and service fee are owed to the agency, not platform revenue.
+        brand_markup, brand_fees = await brand_earnings.agency_share(uow, b)
         lines = [debit("customer_deposits", deposited), credit("supplier_payable", b.base_amount + b.extras_amount),
-                 debit("negotiated_discounts", b.discount_amount), credit("markup_revenue", b.markup_amount),
-                 credit("fee_revenue", b.fees_amount)]
+                 debit("negotiated_discounts", b.discount_amount),
+                 credit("markup_revenue", b.markup_amount - brand_markup),
+                 credit("fee_revenue", b.fees_amount - brand_fees),
+                 credit("agency_earnings_payable", brand_markup + brand_fees, b.tenant_id)]
         if by_card and b.partner_id is not None:
             lines.append(credit("partner_earnings_payable", b.agency_markup_amount, b.partner_id))
         # Upstream partners' markups are owed to them whichever way the booking was paid.
@@ -235,6 +241,7 @@ async def _fulfil_step(booking_id: str) -> str:
                    description=f"Booking {b.reference} ticketed", currency=b.currency, booking_id=b.id, lines=lines)
         await earnings.on_ticketed(uow, b, commission=b.commission_amount, agency_markup=b.agency_markup_amount,
                                    payment_method=method, reseller_markups=uplines)
+        await brand_earnings.on_ticketed(uow, b, brand_markup, brand_fees)
         names = {p.id: f"{p.given_name} {p.family_name}" for p in passengers}
         tickets = "\n".join(f"  {names.get(p.id)}: {n}" for p, n in
                             zip(passengers, ticketed.ticket_numbers, strict=False))
@@ -353,7 +360,9 @@ async def _cancel(booking_id: str) -> str:
                        metadata={"supplier_refund": str(result.refund_amount), "supplier_currency": result.currency,
                                  "penalty": str(result.penalty_amount)})
         if was_ticketed:
-            await earnings.on_cancelled(uow, b, refund / captured if captured > ZERO else Decimal(1))
+            share = refund / captured if captured > ZERO else Decimal(1)
+            await earnings.on_cancelled(uow, b, share)
+            await brand_earnings.on_cancelled(uow, b, share if refund > ZERO else ZERO)
         await uow.execute("update public.booking_tickets set status = :s where booking_id = :b",
                           {"b": b.id, "s": "refunded" if refund > ZERO else "voided"})
         await _transition(

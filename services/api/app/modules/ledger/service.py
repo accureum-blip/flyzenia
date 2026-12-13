@@ -40,6 +40,8 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     # Phase 8: white-label subscriptions (platform tenant's books)
     "tenant_receivable": ("debit", "Subscription fees billed to a white-label brand, awaiting payment"),
     "subscription_revenue": ("credit", "White-label subscription revenue"),
+    # Agency CRM part B: markup and service fees owed to a white-label agency (the agency's own books)
+    "agency_earnings_payable": ("credit", "Markup and service fees owed to the white-label agency"),
     # Phase 9: API distribution (platform tenant's books)
     "api_receivable": ("debit", "API usage billed to an API client, awaiting payment"),
     "api_revenue": ("credit", "API subscription and usage revenue"),
@@ -49,7 +51,7 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
 }
 PARTNER_ACCOUNTS = frozenset({"partner_wallet", "partner_wallet_held", "partner_receivable", "partner_credit_held",
                               "partner_earnings_payable"})
-TENANT_ACCOUNTS = frozenset({"tenant_receivable"})
+TENANT_ACCOUNTS = frozenset({"tenant_receivable", "agency_earnings_payable"})
 API_CLIENT_ACCOUNTS = frozenset({"api_receivable"})
 
 

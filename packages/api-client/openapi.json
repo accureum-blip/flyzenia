@@ -9454,6 +9454,144 @@
         }
       }
     },
+    "/v1/tenants/{tenant_id}/earnings": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "The agency's earnings statement: earned, refunded, bills, payouts and what is owed now",
+        "operationId": "brand_earnings_v1_tenants__tenant_id__earnings_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyStatement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/payouts": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Payouts of the agency's earnings",
+        "operationId": "brand_payouts_v1_tenants__tenant_id__payouts_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgencyPayoutOut"
+                  },
+                  "title": "Response Brand Payouts V1 Tenants  Tenant Id  Payouts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tenants/{tenant_id}/subscription": {
       "get": {
         "tags": [
@@ -10542,6 +10680,163 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/agency-earnings": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "What each white-label agency is owed now, per currency",
+        "operationId": "agency_balances_v1_admin_agency_earnings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgencyBalance"
+                  },
+                  "type": "array",
+                  "title": "Response Agency Balances V1 Admin Agency Earnings Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/agency-payouts": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Payouts to white-label agencies",
+        "operationId": "agency_payouts_v1_admin_agency_payouts_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgencyPayoutOut"
+                  },
+                  "title": "Response Agency Payouts V1 Admin Agency Payouts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/tenants/{tenant_id}/payouts": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Record a payout of the agency's earnings in one currency (open bills are deducted)",
+        "operationId": "pay_agency_v1_admin_tenants__tenant_id__payouts_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencyPayoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyPayoutOut"
                 }
               }
             }
@@ -16846,6 +17141,373 @@
           "oldest_overdue_days"
         ],
         "title": "AgeingRow"
+      },
+      "AgencyBalance": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "owed": {
+            "type": "string",
+            "title": "Owed",
+            "description": "Earnings not yet paid out, after refunds"
+          },
+          "open_bills": {
+            "type": "string",
+            "title": "Open Bills",
+            "description": "Open subscription bills in this currency, deducted at payout"
+          },
+          "net_payable": {
+            "type": "string",
+            "title": "Net Payable",
+            "description": "What the next payout would send: owed less the bills that fit"
+          },
+          "unpaid_lines": {
+            "type": "integer",
+            "title": "Unpaid Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "tenant_name",
+          "currency",
+          "owed",
+          "open_bills",
+          "net_payable",
+          "unpaid_lines"
+        ],
+        "title": "AgencyBalance"
+      },
+      "AgencyEarningLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "booking_reference": {
+            "type": "string",
+            "title": "Booking Reference"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "earning",
+              "reversal"
+            ],
+            "title": "Kind",
+            "description": "earning when ticketed; reversal when refunded"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "markup_amount": {
+            "type": "string",
+            "title": "Markup Amount"
+          },
+          "fees_amount": {
+            "type": "string",
+            "title": "Fees Amount"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "refund_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Share"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "payout_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Id"
+          },
+          "payout_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "booking_id",
+          "booking_reference",
+          "kind",
+          "currency",
+          "markup_amount",
+          "fees_amount",
+          "amount",
+          "refund_share",
+          "created_at",
+          "payout_id",
+          "payout_number"
+        ],
+        "title": "AgencyEarningLine"
+      },
+      "AgencyEarningsPeriod": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "bookings": {
+            "type": "integer",
+            "title": "Bookings"
+          },
+          "earned": {
+            "type": "string",
+            "title": "Earned"
+          },
+          "reversed": {
+            "type": "string",
+            "title": "Reversed"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net"
+          },
+          "bills": {
+            "type": "string",
+            "title": "Bills",
+            "description": "Subscription bills issued in the period"
+          },
+          "paid_out": {
+            "type": "string",
+            "title": "Paid Out",
+            "description": "Sent to the agency's bank in the period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "bookings",
+          "earned",
+          "reversed",
+          "net",
+          "bills",
+          "paid_out"
+        ],
+        "title": "AgencyEarningsPeriod"
+      },
+      "AgencyPayoutIn": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reference",
+            "description": "The bank transfer reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "reference"
+        ],
+        "title": "AgencyPayoutIn"
+      },
+      "AgencyPayoutOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "payout_number": {
+            "type": "string",
+            "title": "Payout Number"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "earnings_amount": {
+            "type": "string",
+            "title": "Earnings Amount"
+          },
+          "bills_offset": {
+            "type": "string",
+            "title": "Bills Offset"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "bill_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bill Numbers"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "payout_number",
+          "tenant_id",
+          "tenant_name",
+          "currency",
+          "earnings_amount",
+          "bills_offset",
+          "amount",
+          "bill_numbers",
+          "lines",
+          "reference",
+          "note",
+          "created_at",
+          "created_by_name"
+        ],
+        "title": "AgencyPayoutOut"
+      },
+      "AgencyStatement": {
+        "properties": {
+          "period_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Period From"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/AgencyBalance"
+            },
+            "type": "array",
+            "title": "Balances"
+          },
+          "period": {
+            "items": {
+              "$ref": "#/components/schemas/AgencyEarningsPeriod"
+            },
+            "type": "array",
+            "title": "Period"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AgencyEarningLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period_from",
+          "period_to",
+          "balances",
+          "period",
+          "lines"
+        ],
+        "title": "AgencyStatement"
       },
       "AgencySupplierIn": {
         "properties": {

@@ -171,6 +171,18 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part B, earnings and payouts, added 13 Dec 2026 (migration `20261228000001_agency_earnings.sql`):
+>   - On a ticketed white-label card booking, the markup and service fee priced by the agency's own rules (the
+>     engine applies one rule of each kind; the agency's wins) are credited to `agency_earnings_payable` (owned
+>     by the tenant) instead of `markup_revenue` / `fee_revenue`, and written to `tenant_earnings`.
+>   - A refund after ticketing takes back the refunded share (`reversal` line; Dr agency_earnings_payable,
+>     Cr markup_revenue and fee_revenue). Unpaid lines are what is owed, so a reversal after payout comes off
+>     the next payout.
+>   - `POST /v1/admin/tenants/{id}/payouts` (invoices.manage, idempotent) settles one currency: open bills that
+>     fit are deducted (oldest first) and marked paid, the rest is recorded as sent (Dr agency_earnings_payable,
+>     Cr bank_clearing). Reconciliation checks the payable against unpaid lines.
+>   - Agency: `GET /v1/tenants/{id}/earnings` (statement, CSV) and `/payouts`; staff: `GET /v1/admin/agency-earnings`
+>     and `/agency-payouts`. Console: My brand → Earnings, Finance → Agency payouts.
 > - Agency CRM part A, master controls, added 13 Dec 2026 (migration `20261227000001_agency_access.sql`; see
 >   `docs/AGENCY_CRM.md`):
 >   - `tenant_settings.allowed_products` (flights, hotels, cars, cruises) is set by staff with

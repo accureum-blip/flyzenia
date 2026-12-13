@@ -83,9 +83,9 @@ fees, and owes the agency its markup and service fees.
 | Feature | Status |
 |---|---|
 | Card payment at checkout, refunds on cancellation | Available |
-| Agency earnings: markup and fees per ticketed booking, reduced when a booking is refunded | **To build** (the ledger records the money; there is no agency balance yet) |
-| Settlement statement: earnings minus the platform's bills, per period | **To build** |
-| Payouts to the agency's bank account, with payout history | **To build** |
+| Agency earnings: markup and fees per ticketed booking, reduced when a booking is refunded | Available: the markup and service fee from the agency's own pricing rules; a refund takes back the same share (My brand → Earnings) |
+| Settlement statement: earnings minus the platform's bills, per period | Available: statement by date range with CSV, and what is owed now net of open bills |
+| Payouts to the agency's bank account, with payout history | Partial: finance sends the bank transfer and records it (Finance → Agency payouts); open bills in that currency are deducted and marked paid. Automatic bank transfers and a payout schedule are not built (open question 2) |
 
 Using the example above: the customer pays 442.00, the supplier is paid 400.00, and the agency earns 42.00.
 The agency's monthly bill from the platform is deducted from its earnings before the payout.
@@ -113,7 +113,7 @@ The agency's monthly bill from the platform is deducted from its earnings before
 | Feature | Status |
 |---|---|
 | Sales report: bookings, sales, markup, fees and refunds, by period | Available |
-| Earnings and settlement report | **To build** (with 2.6) |
+| Earnings and settlement report | Available (My brand → Earnings, with CSV) |
 | Reports by product, and CSV export for every agency report | **To build** |
 
 ---
@@ -125,7 +125,7 @@ The parts are ordered so that each one is usable on its own. Flights-only agenci
 | Part | Contents | Why first |
 |---|---|---|
 | A. Master controls (done) | The master CRM sets each agency's allowed products and suppliers; the agency chooses within them | You control what each agency sells |
-| B. Agency earnings and payouts | Earnings per booking, refund adjustments, settlement statement net of platform bills, payout records, earnings report | Needed for "platform collects, pays agency" |
+| B. Agency earnings and payouts (done) | Earnings per booking, refund adjustments, settlement statement net of platform bills, payout records, earnings report | Needed for "platform collects, pays agency" |
 | C. Agency desk and documents | Agent desk and customer list for agency staff; branded e-ticket, itinerary and receipt PDFs | Day-to-day agency work |
 | D. Multi-product foundation | Booking, pricing and reporting for products other than flights; markup per product | Shared by hotels, cars and cruises |
 | E. Hotels | First hotel supplier, search, booking, vouchers, cancellation rules | Most requested after flights |
