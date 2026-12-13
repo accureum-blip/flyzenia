@@ -35,9 +35,16 @@ def _out(r: Any) -> BrandSupplierOut:
 
 
 async def list_suppliers(uow: UnitOfWork, tenant_id: UUID) -> list[BrandSupplierOut]:
+    """Suppliers this brand may use: platform blocks and suppliers for products the brand is not allowed to sell
+    are left out (see app.modules.whitelabel.access)."""
     async with uow.system():
+        allowed = (await uow.execute("select allowed_products from public.tenant_settings where tenant_id = :t",
+                                     {"t": tenant_id})).scalar() or []
         rows = (await uow.execute(SQL + " order by p.product, effective_priority, p.code", {"t": str(tenant_id)})).all()
-    return [_out(r) for r in rows]
+    product_of = {"flight": "flights", "hotel": "hotels", "car": "cars", "cruise": "cruises"}
+    return [_out(r) for r in rows
+            if product_of.get(r.product, r.product) in allowed
+            and not (r.setting_id is not None and not r.brand_managed and not r.is_enabled)]
 
 
 async def set_supplier(uow: UnitOfWork, tenant_id: UUID, provider_id: UUID, body: BrandSupplierIn) -> BrandSupplierOut:
@@ -46,6 +53,8 @@ async def set_supplier(uow: UnitOfWork, tenant_id: UUID, provider_id: UUID, body
         r = (await uow.execute(SQL + " and p.id = :p", {"t": str(tenant_id), "p": provider_id})).first()
         if r is None:
             raise NotFound("This supplier is not available to white-label storefronts")
+        if r.setting_id is not None and not r.brand_managed and not r.is_enabled:
+            raise NotFound("This supplier is not available to your brand")
         if r.setting_id is not None and not r.brand_managed:
             raise Conflict("The platform has set this supplier for your brand; ask support to change it",
                            extra={"code": "set_by_platform"})

@@ -4,6 +4,7 @@ import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormState, problem, text } from "@/lib/forms";
+import { productList } from "@/lib/products";
 
 const tenant = (form: FormData) => ({ tenant_id: String(form.get("tenant_id")) });
 
@@ -109,4 +110,25 @@ export async function billPaid(_: FormState, form: FormData): Promise<FormState>
   });
   refresh();
   return error ? problem(error) : { ok: "Payment recorded" };
+}
+
+/** Master CRM: the products this agency may sell. Taking one away also takes it off their storefront. */
+export async function setAllowedProducts(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.PUT("/v1/admin/tenants/{tenant_id}/allowed-products", {
+    params: { path: tenant(form) }, body: { allowed_products: productList(form, "allowed_products") },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Products saved" };
+}
+
+/** Master CRM: let this agency use a supplier, or block it. */
+export async function setAgencySupplier(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const allowed = form.get("allowed") === "true";
+  const { error } = await api.PUT("/v1/admin/tenants/{tenant_id}/suppliers/{provider_id}", {
+    params: { path: { ...tenant(form), provider_id: String(form.get("provider_id")) } }, body: { allowed },
+  });
+  refresh();
+  return error ? problem(error) : { ok: allowed ? "Supplier allowed" : "Supplier blocked" };
 }

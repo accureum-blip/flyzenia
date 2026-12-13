@@ -3,6 +3,7 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { type FormState, problem, text } from "@/lib/forms";
+import { productList } from "@/lib/products";
 
 const tenant = (form: FormData) => ({ tenant_id: String(form.get("tenant_id")) });
 const opt = (form: FormData, name: string) => text(form, name) ?? null;
@@ -61,7 +62,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
     body: {
       default_currency: String(form.get("default_currency") ?? "").toUpperCase(),
       currencies,
-      products: form.getAll("products").map(String) as ("flights" | "hotels")[],
+      products: productList(form),
       customer_signup: form.get("customer_signup") === "on",
     },
   });

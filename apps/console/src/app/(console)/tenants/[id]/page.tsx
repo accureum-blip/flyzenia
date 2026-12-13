@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { BillTable } from "@/components/billing-ui";
 import { money, when } from "@/lib/format";
+import { PRODUCTS } from "@/lib/products";
 import { permissionCodes, requireMe } from "@/lib/session";
 import { StatusPill } from "../../brand/ui";
 import { Loading } from "../../desk/ui";
-import { activateTenant, changePlan, suspendTenant, updateTenant } from "../actions";
+import { activateTenant, changePlan, setAgencySupplier, setAllowedProducts, suspendTenant, updateTenant } from "../actions";
 
 export default function TenantPage({ params }: PageProps<"/tenants/[id]">) {
   return <Suspense fallback={<Loading />}><Tenant params={params} /></Suspense>;
@@ -17,12 +18,13 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const api = await serverApi();
   const path = { tenant_id: id };
-  const [me, { data: t, error }, { data: plans }, { data: users }, { data: bills }] = await Promise.all([
+  const [me, { data: t, error }, { data: plans }, { data: users }, { data: bills }, { data: suppliers }] = await Promise.all([
     requireMe(),
     api.GET("/v1/tenants/{tenant_id}", { params: { path } }),
     api.GET("/v1/admin/subscription-plans"),
     api.GET("/v1/tenants/{tenant_id}/users", { params: { path } }),
     api.GET("/v1/tenants/{tenant_id}/bills", { params: { path } }),
+    api.GET("/v1/admin/tenants/{tenant_id}/suppliers", { params: { path } }),
   ]);
   if (!t) return <p className="text-sm text-red-600">{(error as { detail?: string })?.detail ?? "Not found."}</p>;
   const canManage = permissionCodes(me).includes("tenants.manage");
@@ -93,6 +95,53 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
             <Field label="Billing contact"><input name="contact_email" type="email" defaultValue={t.contact_email ?? ""} className={inputClass} /></Field>
             <div><Submit tone="plain">Save</Submit></div>
           </ActionForm>
+        </section>
+      )}
+
+      {t.kind === "white_label" && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className="font-semibold">Agency access</h2>
+            <p className="text-xs text-slate-500">What this agency may sell. They switch products and suppliers on or off within these limits.</p>
+          </div>
+          <ActionForm action={setAllowedProducts} className="flex flex-wrap items-end gap-4">
+            {hidden}
+            <fieldset className="flex flex-wrap gap-4" disabled={!canManage}>
+              <legend className="mb-1 text-slate-600">Products</legend>
+              {PRODUCTS.map((x) => (
+                <label key={x.code} className="flex items-center gap-1.5" title={x.bookable ? undefined : `${x.label} are not bookable yet`}>
+                  <input type="checkbox" name="allowed_products" value={x.code} defaultChecked={t.settings.allowed_products.includes(x.code)} />
+                  {x.label}{!x.bookable && <span className="text-slate-400"> (coming)</span>}
+                  {t.settings.products.includes(x.code) && <span className="text-xs text-emerald-700">on sale</span>}
+                </label>
+              ))}
+            </fieldset>
+            {canManage && <Submit tone="plain">Save products</Submit>}
+          </ActionForm>
+          <table className="w-full max-w-3xl">
+            <thead><tr><th className="text-left">Supplier</th><th className="text-left">Product</th><th className="text-left">Platform</th><th className="text-left">Agency</th><th /></tr></thead>
+            <tbody>
+              {(suppliers ?? []).map((s) => (
+                <tr key={s.provider_id}>
+                  <td>{s.name} <span className="font-mono text-xs text-slate-500">{s.code}</span></td>
+                  <td className="capitalize">{s.product}</td>
+                  <td>{s.allowed ? <span className="text-emerald-700">Allowed</span> : <span className="text-red-700">Blocked</span>}</td>
+                  <td>{s.allowed ? (s.brand_enabled ? "On" : "Switched off") : "–"}</td>
+                  <td className="text-right">
+                    {canManage && (
+                      <ActionForm action={setAgencySupplier}>
+                        {hidden}
+                        <input type="hidden" name="provider_id" value={s.provider_id} />
+                        <input type="hidden" name="allowed" value={String(!s.allowed)} />
+                        <Submit tone={s.allowed ? "danger" : "plain"}>{s.allowed ? "Block" : "Allow"}</Submit>
+                      </ActionForm>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {(suppliers ?? []).length === 0 && <tr><td colSpan={5} className="text-slate-500">No suppliers are offered to agencies yet (Platform → Flight providers, white-label channel).</td></tr>}
+            </tbody>
+          </table>
         </section>
       )}
 

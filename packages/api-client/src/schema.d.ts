@@ -2750,6 +2750,57 @@ export interface paths {
         patch: operations["update_tenant_v1_admin_tenants__tenant_id__patch"];
         trace?: never;
     };
+    "/v1/admin/tenants/{tenant_id}/allowed-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Products this brand may sell (the brand chooses which of them its storefront shows) */
+        put: operations["put_allowed_products_v1_admin_tenants__tenant_id__allowed_products_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/tenants/{tenant_id}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** White-label suppliers and whether this brand may use each */
+        get: operations["agency_suppliers_v1_admin_tenants__tenant_id__suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/tenants/{tenant_id}/suppliers/{provider_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Allow or block a supplier for this brand */
+        put: operations["put_agency_supplier_v1_admin_tenants__tenant_id__suppliers__provider_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/tenants/{tenant_id}/activate": {
         parameters: {
             query?: never;
@@ -4695,6 +4746,35 @@ export interface components {
             /** Oldest Overdue Days */
             oldest_overdue_days: number;
         };
+        /** AgencySupplierIn */
+        AgencySupplierIn: {
+            /** Allowed */
+            allowed: boolean;
+        };
+        /** AgencySupplierOut */
+        AgencySupplierOut: {
+            /**
+             * Provider Id
+             * Format: uuid
+             */
+            provider_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Product */
+            product: string;
+            /**
+             * Allowed
+             * @description The platform lets this brand use the supplier
+             */
+            allowed: boolean;
+            /**
+             * Brand Enabled
+             * @description The brand has it switched on (only meaningful when allowed)
+             */
+            brand_enabled: boolean;
+        };
         /** AllocationIn */
         AllocationIn: {
             /**
@@ -4706,6 +4786,14 @@ export interface components {
             percent: number | string;
             /** Project Code */
             project_code?: string | null;
+        };
+        /** AllowedProductsIn */
+        AllowedProductsIn: {
+            /**
+             * Allowed Products
+             * @description Products this brand may sell
+             */
+            allowed_products: ("flights" | "hotels" | "cars" | "cruises")[];
         };
         /**
          * AmendmentIn
@@ -5987,6 +6075,11 @@ export interface components {
             products: string[];
             /** Customer Signup */
             customer_signup: boolean;
+            /**
+             * Allowed Products
+             * @description Products the platform lets this brand sell
+             */
+            allowed_products: string[];
         };
         /** BrandSupplierIn */
         BrandSupplierIn: {
@@ -9833,7 +9926,7 @@ export interface components {
              */
             currencies: string[];
             /** Products */
-            products: ("flights" | "hotels")[];
+            products: ("flights" | "hotels" | "cars" | "cruises")[];
             /**
              * Customer Signup
              * @default true
@@ -11361,7 +11454,7 @@ export interface components {
              */
             currencies: string[];
             /** Products */
-            products: ("flights" | "hotels")[];
+            products: ("flights" | "hotels" | "cars" | "cruises")[];
             /**
              * Customer Signup
              * @default true
@@ -18531,6 +18624,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_allowed_products_v1_admin_tenants__tenant_id__allowed_products_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllowedProductsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agency_suppliers_v1_admin_tenants__tenant_id__suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencySupplierOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_agency_supplier_v1_admin_tenants__tenant_id__suppliers__provider_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgencySupplierIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencySupplierOut"];
                 };
             };
             /** @description Validation Error */

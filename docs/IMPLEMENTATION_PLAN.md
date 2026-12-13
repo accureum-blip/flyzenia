@@ -171,6 +171,14 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part A, master controls, added 13 Dec 2026 (migration `20261227000001_agency_access.sql`; see
+>   `docs/AGENCY_CRM.md`):
+>   - `tenant_settings.allowed_products` (flights, hotels, cars, cruises) is set by staff with
+>     `PUT /v1/admin/tenants/{id}/allowed-products`; a brand's `products` must stay within it (`product_not_allowed`).
+>   - `GET` and `PUT /v1/admin/tenants/{id}/suppliers/{provider_id}` allow or block a white-label supplier for one
+>     brand (a locked tenant-scope `provider_channel_settings` row). Blocked suppliers, and suppliers for products
+>     the brand may not sell, are hidden from the brand's own supplier list.
+>   - Console: "Agency access" on the brand page; brand settings only offer the allowed products.
 > - Airline schedule changes added 13 Dec 2026 (migration `20261226000001_schedule_changes.sql`):
 >   - Supplier webhooks arrive at `POST /v1/webhooks/suppliers/{connection code}`, checked with the connection's
 >     `webhook_secret` (Duffel: `X-Duffel-Signature`, HMAC-SHA256 of `<t>.<body>`; confirm with Duffel's test

@@ -2,6 +2,7 @@ import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { money } from "@/lib/format";
+import { PRODUCTS } from "@/lib/products";
 import { Loading, type Query } from "../desk/ui";
 import { removeLogo, saveBranding, saveSettings, uploadLogo } from "./actions";
 import { BrandHeader, brandContext, Hidden, Refused } from "./ui";
@@ -94,9 +95,15 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
           </div>
           <fieldset className="flex gap-4 text-sm">
             <legend className="mb-1 text-slate-600">Products</legend>
-            <label className="flex items-center gap-1"><input type="checkbox" name="products" value="flights" defaultChecked={b.settings.products.includes("flights")} /> Flights</label>
-            <label className="flex items-center gap-1 text-slate-400" title="Hotels are not available yet"><input type="checkbox" name="products" value="hotels" defaultChecked={b.settings.products.includes("hotels")} /> Hotels (coming)</label>
+            {PRODUCTS.filter((x) => b.settings.allowed_products.includes(x.code)).map((x) => (
+              <label key={x.code} className={`flex items-center gap-1 ${x.bookable ? "" : "text-slate-400"}`} title={x.bookable ? undefined : `${x.label} are not bookable yet`}>
+                <input type="checkbox" name="products" value={x.code} defaultChecked={b.settings.products.includes(x.code)} /> {x.label}{!x.bookable && " (coming)"}
+              </label>
+            ))}
           </fieldset>
+          {b.settings.allowed_products.length < PRODUCTS.length && (
+            <p className="text-xs text-slate-500">To sell {PRODUCTS.filter((x) => !b.settings.allowed_products.includes(x.code)).map((x) => x.label.toLowerCase()).join(", ")}, ask the platform to add them to your plan.</p>
+          )}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="customer_signup" defaultChecked={b.settings.customer_signup} /> Shoppers can create accounts</label>
           <p className="text-xs text-slate-500">Each currency needs exchange rates from your default currency and from the currency of your pricing rules.</p>
           <div><Submit>Save settings</Submit></div>

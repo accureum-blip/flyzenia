@@ -64,7 +64,7 @@ def _branding(r: Any) -> PublicBranding:
 
 BRAND_SQL = """
     select t.id, t.code, t.name, t.kind::text as kind, t.status::text as status, t.default_currency,
-           t.default_locale, s.currencies, s.products, s.customer_signup, b.*
+           t.default_locale, s.currencies, s.products, s.customer_signup, s.allowed_products, b.*
     from public.tenants t
     join public.tenant_branding b on b.tenant_id = t.id
     join public.tenant_settings s on s.tenant_id = t.id
@@ -169,12 +169,14 @@ async def remove_logo(uow: UnitOfWork, tenant_id: UUID) -> PublicBranding:
 async def get_settings_row(uow: UnitOfWork, tenant_id: UUID) -> BrandSettings:
     async with uow.system():
         r = (await uow.execute(
-            """select t.default_currency, s.currencies, s.products, s.customer_signup from public.tenants t
+            """select t.default_currency, s.currencies, s.products, s.customer_signup, s.allowed_products
+               from public.tenants t
                join public.tenant_settings s on s.tenant_id = t.id where t.id = :t""", {"t": tenant_id})).first()
     if r is None:
         raise NotFound("Brand not found")
     return BrandSettings(default_currency=r.default_currency.strip(), currencies=list(r.currencies),
-                         products=list(r.products), customer_signup=r.customer_signup)
+                         products=list(r.products), customer_signup=r.customer_signup,
+                         allowed_products=list(r.allowed_products))
 
 
 async def update_settings(uow: UnitOfWork, tenant_id: UUID, body: SettingsIn) -> BrandSettings:
@@ -193,6 +195,11 @@ async def update_settings(uow: UnitOfWork, tenant_id: UUID, body: SettingsIn) ->
         if missing:
             raise Unprocessable(f"No exchange rate for {', '.join(missing)}", extra={"code": "fx_missing"})
         before = await get_settings_row(uow, tenant_id)
+        not_allowed = [p for p in body.products if p not in before.allowed_products]
+        if not_allowed:
+            raise Unprocessable(f"Not included for your brand: {', '.join(not_allowed)}. "
+                                "Contact the platform to add it.",
+                                extra={"code": "product_not_allowed", "allowed": before.allowed_products})
         await uow.execute("update public.tenants set default_currency = :c where id = :t",
                           {"c": body.default_currency, "t": tenant_id})
         await uow.execute(
@@ -231,5 +238,6 @@ async def detail(uow: UnitOfWork, tenant_id: UUID) -> TenantDetail:
         legal_name=r.legal_name, contact_email=str(r.contact_email) if r.contact_email else None,
         activated_at=r.activated_at, created_at=r.tenant_created_at, branding=_branding(r),
         settings=BrandSettings(default_currency=r.default_currency.strip(), currencies=list(r.currencies),
-                               products=list(r.products), customer_signup=r.customer_signup),
+                               products=list(r.products), customer_signup=r.customer_signup,
+                               allowed_products=list(r.allowed_products)),
         domains=doms, subscription=sub, storefront_url=storefront_url(primary), go_live_blockers=blockers)

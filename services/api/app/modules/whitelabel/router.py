@@ -21,8 +21,11 @@ from app.modules.finance import reports
 from app.modules.finance.schemas import SalesRow
 from app.modules.pricing import profiles
 from app.modules.pricing.schemas import RuleIn, RuleOut
-from app.modules.whitelabel import billing, brands, domains, suppliers, tenants, users
+from app.modules.whitelabel import access, billing, brands, domains, suppliers, tenants, users
 from app.modules.whitelabel.schemas import (
+    AgencySupplierIn,
+    AgencySupplierOut,
+    AllowedProductsIn,
     BillOut,
     BillPaid,
     BillRunIn,
@@ -309,6 +312,32 @@ async def create_tenant(body: TenantCreate, request: Request, principal: Current
 async def update_tenant(tenant_id: UUID, body: TenantUpdate, principal: CurrentPrincipal, uow: Uow) -> TenantDetail:
     await require_permission(uow, "tenants.manage")
     return await tenants.update(uow, tenant_id, body)
+
+
+@admin_router.put("/tenants/{tenant_id}/allowed-products", response_model=BrandSettings,
+                  summary="Products this brand may sell (the brand chooses which of them its storefront shows)")
+async def put_allowed_products(tenant_id: UUID, body: AllowedProductsIn, principal: CurrentPrincipal,
+                               uow: Uow) -> BrandSettings:
+    await require_permission(uow, "tenants.manage")
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.manage")
+    return await access.set_allowed_products(uow, tenant_id, list(body.allowed_products))
+
+
+@admin_router.get("/tenants/{tenant_id}/suppliers", response_model=list[AgencySupplierOut],
+                  summary="White-label suppliers and whether this brand may use each")
+async def agency_suppliers(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[AgencySupplierOut]:
+    await require_permission(uow, "tenants.read")
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
+    return await access.list_suppliers(uow, tenant_id)
+
+
+@admin_router.put("/tenants/{tenant_id}/suppliers/{provider_id}", response_model=AgencySupplierOut,
+                  summary="Allow or block a supplier for this brand")
+async def put_agency_supplier(tenant_id: UUID, provider_id: UUID, body: AgencySupplierIn,
+                              principal: CurrentPrincipal, uow: Uow) -> AgencySupplierOut:
+    await require_permission(uow, "tenants.manage")
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.manage")
+    return await access.set_supplier_allowed(uow, tenant_id, provider_id, body.allowed)
 
 
 @admin_router.post("/tenants/{tenant_id}/activate", response_model=TenantDetail, summary="Put the brand live")

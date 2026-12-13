@@ -9904,6 +9904,169 @@
         }
       }
     },
+    "/v1/admin/tenants/{tenant_id}/allowed-products": {
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Products this brand may sell (the brand chooses which of them its storefront shows)",
+        "operationId": "put_allowed_products_v1_admin_tenants__tenant_id__allowed_products_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllowedProductsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/tenants/{tenant_id}/suppliers": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "White-label suppliers and whether this brand may use each",
+        "operationId": "agency_suppliers_v1_admin_tenants__tenant_id__suppliers_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgencySupplierOut"
+                  },
+                  "title": "Response Agency Suppliers V1 Admin Tenants  Tenant Id  Suppliers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/tenants/{tenant_id}/suppliers/{provider_id}": {
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Allow or block a supplier for this brand",
+        "operationId": "put_agency_supplier_v1_admin_tenants__tenant_id__suppliers__provider_id__put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "provider_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Provider Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgencySupplierIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencySupplierOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/tenants/{tenant_id}/activate": {
       "post": {
         "tags": [
@@ -16684,6 +16847,60 @@
         ],
         "title": "AgeingRow"
       },
+      "AgencySupplierIn": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed"
+        ],
+        "title": "AgencySupplierIn"
+      },
+      "AgencySupplierOut": {
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Provider Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "description": "The platform lets this brand use the supplier"
+          },
+          "brand_enabled": {
+            "type": "boolean",
+            "title": "Brand Enabled",
+            "description": "The brand has it switched on (only meaningful when allowed)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider_id",
+          "code",
+          "name",
+          "product",
+          "allowed",
+          "brand_enabled"
+        ],
+        "title": "AgencySupplierOut"
+      },
       "AllocationIn": {
         "properties": {
           "cost_centre_id": {
@@ -16723,6 +16940,30 @@
           "percent"
         ],
         "title": "AllocationIn"
+      },
+      "AllowedProductsIn": {
+        "properties": {
+          "allowed_products": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "flights",
+                "hotels",
+                "cars",
+                "cruises"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Allowed Products",
+            "description": "Products this brand may sell"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed_products"
+        ],
+        "title": "AllowedProductsIn"
       },
       "AmendmentIn": {
         "properties": {
@@ -20303,6 +20544,14 @@
           "customer_signup": {
             "type": "boolean",
             "title": "Customer Signup"
+          },
+          "allowed_products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Products",
+            "description": "Products the platform lets this brand sell"
           }
         },
         "type": "object",
@@ -20310,7 +20559,8 @@
           "default_currency",
           "currencies",
           "products",
-          "customer_signup"
+          "customer_signup",
+          "allowed_products"
         ],
         "title": "BrandSettings"
       },
@@ -31066,7 +31316,9 @@
               "type": "string",
               "enum": [
                 "flights",
-                "hotels"
+                "hotels",
+                "cars",
+                "cruises"
               ]
             },
             "type": "array",
@@ -35003,7 +35255,9 @@
               "type": "string",
               "enum": [
                 "flights",
-                "hotels"
+                "hotels",
+                "cars",
+                "cruises"
               ]
             },
             "type": "array",

@@ -51,6 +51,9 @@ async def demo_restored(client, as_user):
     admin = as_user(BRAND_ADMIN)
     assert (await client.put(f"/v1/tenants/{DEMO}/branding", headers=admin, json=BRANDING)).status_code == 200
     assert (await client.put(f"/v1/tenants/{DEMO}/settings", headers=admin, json=SETTINGS)).status_code == 200
+    res = await client.put(f"/v1/admin/tenants/{DEMO}/allowed-products", headers=as_user(B2B),
+                           json={"allowed_products": ["flights"]})
+    assert res.status_code == 200
 
 
 async def new_brand(client, as_user, plan="starter", trial_days=0) -> dict:
@@ -72,7 +75,7 @@ async def test_onboarding_lifecycle_and_access(client, as_user):
         [(host, "platform", "verified", True)]
     assert brand["subscription"]["plan_code"] == "starter" and brand["subscription"]["in_trial"]
     assert brand["settings"] == {"default_currency": "GBP", "currencies": ["GBP"], "products": ["flights"],
-                                 "customer_signup": True}
+                                 "customer_signup": True, "allowed_products": ["flights"]}
     assert brand["go_live_blockers"] == [] and brand["storefront_url"].startswith(f"http://{host}")
 
     # The first administrator is invited.
@@ -138,7 +141,10 @@ async def test_branding_and_settings_drive_the_storefront(client, as_user, demo_
                            json=SETTINGS | {"currencies": ["EUR", "INR"]})
     assert res.status_code == 422 and res.json()["code"] == "fx_missing"
 
-    # Turning flights off closes the flight search.
+    # Turning flights off closes the flight search (once the platform allows the brand another product).
+    res = await client.put(f"/v1/admin/tenants/{DEMO}/allowed-products", headers=as_user(B2B),
+                           json={"allowed_products": ["flights", "hotels"]})
+    assert res.status_code == 200
     res = await client.put(f"/v1/tenants/{DEMO}/settings", headers=admin, json=SETTINGS | {"products": ["hotels"]})
     assert res.status_code == 200
     res = await search(client, STOREFRONT)

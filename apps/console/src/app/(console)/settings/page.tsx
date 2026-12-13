@@ -2,6 +2,7 @@ import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { when } from "@/lib/format";
+import { PRODUCTS } from "@/lib/products";
 import { refreshFxRates, savePlatformSettings, setFxRate } from "./actions";
 
 export default function SettingsPage() {
@@ -54,8 +55,11 @@ async function Settings() {
               <Field label="Currencies shoppers can choose"><input name="currencies" defaultValue={p.currencies.join(", ")} className={`${inputClass} uppercase`} /></Field>
             </div>
             <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-1.5"><input type="checkbox" name="products" value="flights" defaultChecked={p.products.includes("flights")} /> Sell flights</label>
-              <label className="flex items-center gap-1.5 text-slate-400" title="Hotels are not available yet"><input type="checkbox" name="products" value="hotels" defaultChecked={p.products.includes("hotels")} /> Hotels (coming)</label>
+              {PRODUCTS.map((x) => (
+                <label key={x.code} className={`flex items-center gap-1.5 ${x.bookable ? "" : "text-slate-400"}`} title={x.bookable ? undefined : `${x.label} are not bookable yet`}>
+                  <input type="checkbox" name="products" value={x.code} defaultChecked={p.products.includes(x.code)} /> Sell {x.label.toLowerCase()}{!x.bookable && " (coming)"}
+                </label>
+              ))}
               <label className="flex items-center gap-1.5"><input type="checkbox" name="customer_signup" defaultChecked={p.customer_signup} /> Shoppers can create accounts</label>
             </div>
             <p className="text-xs text-slate-500">Every selling currency needs exchange rates from the default currency and from the currencies of your pricing rules.</p>

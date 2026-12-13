@@ -12,7 +12,10 @@ HEX = r"^#[0-9a-fA-F]{6}$"
 EmailStr = Annotated[str, Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
                      AfterValidator(lambda v: v.strip().lower())]
 CURRENCY = r"^[A-Z]{3}$"
-Product = Literal["flights", "hotels"]
+Product = Literal["flights", "hotels", "cars", "cruises"]
+PRODUCTS: tuple[str, ...] = ("flights", "hotels", "cars", "cruises")
+# Products that can be searched and booked today; the others can be allowed ahead of launch.
+BOOKABLE: tuple[str, ...] = ("flights",)
 Font = Literal["sans", "serif", "rounded"]
 TenantStatus = Literal["pending", "active", "suspended", "closed"]
 
@@ -90,6 +93,24 @@ class BrandSettings(BaseModel):
     currencies: list[str]
     products: list[str]
     customer_signup: bool
+    allowed_products: list[str] = Field(description="Products the platform lets this brand sell")
+
+
+class AllowedProductsIn(BaseModel):
+    allowed_products: list[Product] = Field(min_length=1, description="Products this brand may sell")
+
+
+class AgencySupplierOut(BaseModel):
+    provider_id: UUID
+    code: str
+    name: str
+    product: str
+    allowed: bool = Field(description="The platform lets this brand use the supplier")
+    brand_enabled: bool = Field(description="The brand has it switched on (only meaningful when allowed)")
+
+
+class AgencySupplierIn(BaseModel):
+    allowed: bool
 
 
 # ---------------------------------------------------------------- domains --

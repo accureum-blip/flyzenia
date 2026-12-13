@@ -3,6 +3,7 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { type FormState, problem } from "@/lib/forms";
+import { productList } from "@/lib/products";
 
 const list = (v: FormDataEntryValue | null) =>
   String(v ?? "").split(/[\s,]+/).map((c) => c.trim().toUpperCase()).filter(Boolean);
@@ -15,7 +16,7 @@ export async function savePlatformSettings(_: FormState, form: FormData): Promis
       default_locale: String(form.get("default_locale") ?? "").trim(),
       default_currency: String(form.get("default_currency") ?? "").trim().toUpperCase(),
       currencies: list(form.get("currencies")),
-      products: form.getAll("products").map(String) as ("flights" | "hotels")[],
+      products: productList(form),
       customer_signup: form.get("customer_signup") === "on",
     },
   });

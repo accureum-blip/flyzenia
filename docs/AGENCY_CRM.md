@@ -1,0 +1,141 @@
+# Agency CRM
+
+What a travel agency gets when it is set up as a white-label brand on Flyzenia, what already works, and what is
+still to build. The **master CRM** is the Flyzenia console used by the platform team. The **agency** signs in to the
+same console and sees only its own brand.
+
+Status key: **Available**, the feature works today. **Partial**, part of it works and the gap is described.
+**To build**, the feature does not exist yet.
+
+Decisions this plan is based on (13 Dec 2026):
+
+- Agencies sell **flights, hotels, cars and cruises**, each only when the master CRM enables it for them.
+- The **platform collects the customer's payment** and pays each agency its share (markup and fees).
+- Agency staff get an **agent desk** to search and book for customers inside the console, as well as their public
+  website.
+
+---
+
+## 1. Setting up an agency (master CRM)
+
+| Step | Where | Status |
+|---|---|---|
+| Create the agency as a brand: name, subdomain, plan with trial, first administrator | Platform → White-label brands → Onboard | Available |
+| Choose which suppliers the agency's fares come from | Platform → Flight providers offers a supplier to white-label brands; White-label brands → (agency) → Agency access allows or blocks it for that agency; the agency switches allowed ones on or off under My brand → Suppliers | Available (flights) |
+| Choose which products the agency may sell | White-label brands → (agency) → Agency access. The agency switches products on or off within that list under My brand → Theme & settings; taking a product away also takes it off their storefront | Available (only flights can be booked until parts E to G) |
+| Put the agency live, suspend it, change its plan | Platform → White-label brands | Available |
+| Bill the agency (subscription and booking fees, PDF bills, overdue reminders, automatic suspension) | Platform → White-label brands → Billing | Available |
+
+## 2. What the agency can do
+
+### 2.1 Sign-in and users
+
+| Feature | Status |
+|---|---|
+| Agency administrator and staff sign in to the console and see only their brand (*My brand* menu) | Available |
+| Invite, suspend and reactivate agency users; administrator and staff roles | Available |
+| Two-step sign-in, password change, sessions | Available |
+
+### 2.2 Website (storefront)
+
+| Feature | Status |
+|---|---|
+| Own domain with HTTPS, logo, colours, content, currencies | Available |
+| Customer accounts, guest checkout, saved travellers, "My trips" | Available |
+| Marketing channels the agency can join | Available |
+
+### 2.3 Fares and products
+
+Fares come from the master CRM's supplier connections. The agency never needs its own supplier contracts.
+
+| Product | Status | What is needed |
+|---|---|---|
+| Flights | Available | Duffel, XML.Agency, and mock in development. Seats and bags are available on Duffel. |
+| Hotels | **To build** | A hotel supplier API (for example Hotelbeds, Expedia Rapid or Duffel Stays), plus hotel search, rooms and rates, booking, vouchers and cancellation rules |
+| Cars | **To build** | A car rental supplier API, plus search by pick-up and drop-off, booking and vouchers |
+| Cruises | **To build** | A cruise supplier API (few offer open APIs; supplier to be chosen), plus sailing search, cabin categories, booking and deposits |
+
+### 2.4 Markup and fees
+
+| Feature | Status |
+|---|---|
+| Agency adds a markup (percent and/or fixed) and service fees, added to every fare its customers see | Available (flights) |
+| Rules stop from a date; existing bookings keep their price | Available |
+| Markup per product (a different markup for hotels, cars and cruises) | **To build** with each product |
+| Markup by route, airline or cabin | **To build** (the pricing engine supports conditions; the agency screen does not expose them yet) |
+
+How a price is built on an agency site, for example: the supplier fare is 400.00. The agency's markup of 8% adds
+32.00, and its service fee adds 10.00. **The customer pays 442.00.**
+
+### 2.5 Search and booking
+
+| Feature | Status |
+|---|---|
+| Customers search, book and pay on the agency's website | Available (flights) |
+| Agency staff search, quote and book for a customer inside the console (agent desk) | **To build** (it exists for B2B partner agencies; to be opened to white-label agency staff) |
+| Agency customer list: profiles, travellers, booking history | **To build** (today only platform staff see customers) |
+
+### 2.6 Payments and the agency's money
+
+The platform's payment gateway takes the customer's card payment. The platform pays the supplier, keeps its own
+fees, and owes the agency its markup and service fees.
+
+| Feature | Status |
+|---|---|
+| Card payment at checkout, refunds on cancellation | Available |
+| Agency earnings: markup and fees per ticketed booking, reduced when a booking is refunded | **To build** (the ledger records the money; there is no agency balance yet) |
+| Settlement statement: earnings minus the platform's bills, per period | **To build** |
+| Payouts to the agency's bank account, with payout history | **To build** |
+
+Using the example above: the customer pays 442.00, the supplier is paid 400.00, and the agency earns 42.00.
+The agency's monthly bill from the platform is deducted from its earnings before the payout.
+
+### 2.7 Tickets and documents
+
+| Feature | Status |
+|---|---|
+| Booking confirmed with the airline, e-ticket numbers issued and emailed | Available |
+| Airline schedule changes: customer emailed, accepts new times or cancels | Available (Duffel) |
+| Branded e-ticket and itinerary PDF (agency logo and contact details) | **To build** |
+| Branded customer receipt or invoice PDF | **To build** |
+| Hotel, car and cruise vouchers | **To build** with each product |
+
+### 2.8 After-sales
+
+| Feature | Status |
+|---|---|
+| Cancel a booking with the supplier and refund the customer | Available |
+| Support tickets between customers and the agency | Available |
+| Changes to a booking (dates, names) through support | Partial: requested through support and handled by hand |
+
+### 2.9 Reports
+
+| Feature | Status |
+|---|---|
+| Sales report: bookings, sales, markup, fees and refunds, by period | Available |
+| Earnings and settlement report | **To build** (with 2.6) |
+| Reports by product, and CSV export for every agency report | **To build** |
+
+---
+
+## 3. Build plan
+
+The parts are ordered so that each one is usable on its own. Flights-only agencies can go live after parts A to C.
+
+| Part | Contents | Why first |
+|---|---|---|
+| A. Master controls (done) | The master CRM sets each agency's allowed products and suppliers; the agency chooses within them | You control what each agency sells |
+| B. Agency earnings and payouts | Earnings per booking, refund adjustments, settlement statement net of platform bills, payout records, earnings report | Needed for "platform collects, pays agency" |
+| C. Agency desk and documents | Agent desk and customer list for agency staff; branded e-ticket, itinerary and receipt PDFs | Day-to-day agency work |
+| D. Multi-product foundation | Booking, pricing and reporting for products other than flights; markup per product | Shared by hotels, cars and cruises |
+| E. Hotels | First hotel supplier, search, booking, vouchers, cancellation rules | Most requested after flights |
+| F. Cars | First car supplier | |
+| G. Cruises | First cruise supplier | Depends on supplier access |
+
+## 4. Open questions
+
+1. **Hotel, car and cruise suppliers:** which companies, and are contracts or API keys already in place?
+2. **Payouts:** how often (weekly or monthly), by what method (bank transfer), and is there a minimum amount?
+3. **Agency invoices to customers:** should receipts show the agency's company and tax details, and which taxes
+   apply to the agency's markup?
+4. **Markup limits:** should the master CRM cap how much an agency may add?
