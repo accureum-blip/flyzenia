@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { PopularRoutes } from "@/components/popular-routes";
-import { SearchForm, SearchFormFallback } from "@/components/search-form";
+import { ProductSearch } from "@/components/product-search";
+import { SearchFormFallback } from "@/components/search-form";
 import { currentTenant } from "@/lib/tenant";
 
 export default function Home() {
@@ -58,15 +59,11 @@ async function Storefront() {
   return (
     <>
       <Hero heading={b.hero_heading ?? undefined} text={b.hero_text ?? b.tagline}>
-        {flights ? (
-          <Suspense fallback={<SearchFormFallback />}>
-            <SearchForm />
-          </Suspense>
-        ) : (
-          <p className="text-slate-600">Flight booking is not available on this site yet.</p>
-        )}
+        <Suspense fallback={<SearchFormFallback />}>
+          <ProductSearch products={tenant.products} />
+        </Suspense>
         <p className="mt-5 border-t pt-4 text-xs text-slate-500">
-          Development data: any 3-letter airport codes work. Test cards: <code>tok_visa</code> (approved),{" "}
+          Development data: any 3-letter airport, city or port codes work. Test cards: <code>tok_visa</code> (approved),{" "}
           <code>tok_decline</code> (declined).
         </p>
       </Hero>

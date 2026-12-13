@@ -96,13 +96,25 @@ async def _transition(uow: UnitOfWork, booking_id: UUID, status: str, reason: st
         enqueue(uow, "webhooks.deliver")
 
 
+# Hotel, car and cruise versions of the flight emails (same payload).
+STAY_TEMPLATES = {"booking_confirmed": "stay_confirmed", "booking_ticketed": "stay_vouchers",
+                  "booking_failed": "stay_failed"}
+
+
 async def _notify(uow: UnitOfWork, b: Any, template: str, **extra: Any) -> None:
     lead = (await uow.execute(
         "select given_name, family_name from public.booking_passengers where booking_id = :id order by sequence "
         "limit 1", {"id": b.id})).first()
-    route = (await uow.execute(
-        "select string_agg(origin || '→' || destination, ', ' order by sequence) from public.booking_items "
-        "where booking_id = :id", {"id": b.id})).scalar()
+    item = (await uow.execute(
+        """select product_type, details ->> 'name' as name, origin as location, departure_at, arrival_at,
+                  (select string_agg(origin || '→' || destination, ', ' order by sequence)
+                     from public.booking_items where booking_id = :id) as route
+           from public.booking_items where booking_id = :id order by sequence limit 1""", {"id": b.id})).first()
+    route = item.route if item else None
+    if item is not None and item.product_type != "flight":
+        # Hotels, cars and cruises: the place and dates instead of a route, and voucher wording.
+        route = f"{item.name}, {item.location}, {item.departure_at:%d %b %Y} to {item.arrival_at:%d %b %Y}"
+        template = STAY_TEMPLATES.get(template, template)
     await queue_email(
         uow, tenant_id=b.tenant_id, template=template, recipient=b.contact_email,
         dedupe_key=f"{template}:{b.id}",

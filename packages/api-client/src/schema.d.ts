@@ -159,6 +159,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/{product}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search hotels, car rentals or cruises across the suppliers enabled for the caller's channel */
+        post: operations["search_v1_products__product__search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{product}/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Re-validate a hotel, car or cruise offer with the supplier and return its current price */
+        get: operations["get_offer_v1_products__product__offers__offer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{product}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book a hotel, car or cruise offer (re-validates price; idempotent). Pay with POST /v1/bookings/{id}/payments */
+        post: operations["create_booking_v1_products__product__bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings": {
         parameters: {
             query?: never;
@@ -4850,6 +4901,12 @@ export interface components {
             test_defaults: {
                 [key: string]: string;
             };
+            /**
+             * Product
+             * @description What connections of this adapter sell: flight, hotel, car, cruise
+             * @default flight
+             */
+            product: string;
         };
         /** Address */
         Address: {
@@ -6117,6 +6174,12 @@ export interface components {
              * Format: uuid
              */
             tenant_id: string;
+            /**
+             * Product
+             * @description flight, hotel, car or cruise
+             * @default flight
+             */
+            product: string;
             /** Currency */
             currency: string;
             /** Total Amount */
@@ -6227,6 +6290,16 @@ export interface components {
             currency: string;
             /** Total Amount */
             total_amount: string;
+            /**
+             * Product
+             * @default flight
+             */
+            product: string;
+            /**
+             * Title
+             * @description Hotel, car or cruise name (empty for flights)
+             */
+            title?: string | null;
             /** Origin */
             origin: string | null;
             /** Destination */
@@ -6364,6 +6437,13 @@ export interface components {
         BrandRuleIn: {
             /** Name */
             name: string;
+            /**
+             * Product
+             * @description What the rule prices; each product has its own rules
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "hotel" | "car" | "cruise";
             /**
              * Percent
              * @default 0
@@ -9075,13 +9155,25 @@ export interface components {
         ItemOut: {
             /** Sequence */
             sequence: number;
+            /**
+             * Product Type
+             * @description flight, hotel, car or cruise
+             * @default flight
+             */
+            product_type: string;
             /** Origin */
             origin: string | null;
             /** Destination */
             destination: string | null;
-            /** Departure At */
+            /**
+             * Departure At
+             * @description Departure, check-in, pick-up or embarkation
+             */
             departure_at: string | null;
-            /** Arrival At */
+            /**
+             * Arrival At
+             * @description Arrival, check-out, drop-off or disembarkation
+             */
             arrival_at: string | null;
             /** Segments */
             segments: components["schemas"]["app__modules__bookings__schemas__SegmentOut"][];
@@ -9089,6 +9181,7 @@ export interface components {
             fare_brand: string | null;
             /** Refundable */
             refundable: boolean | null;
+            stay?: components["schemas"]["StayOut"] | null;
         };
         /** ItinerarySend */
         ItinerarySend: {
@@ -9631,6 +9724,16 @@ export interface components {
             currency: string;
             /** Total Amount */
             total_amount: string;
+            /**
+             * Product
+             * @default flight
+             */
+            product: string;
+            /**
+             * Title
+             * @description Hotel, car or cruise name (empty for flights)
+             */
+            title?: string | null;
             /** Origin */
             origin: string | null;
             /** Destination */
@@ -10568,6 +10671,212 @@ export interface components {
             /** Previous Total */
             previous_total: string | null;
         };
+        /** ProductBookingCreate */
+        ProductBookingCreate: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Expected Total
+             * @description Total the customer agreed to; a different current price is rejected
+             */
+            expected_total: number | string;
+            /**
+             * Guests
+             * @description Everyone staying, driving or sailing; the first adult is the lead guest
+             */
+            guests: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
+            contact: components["schemas"]["ContactIn"];
+            /**
+             * Save Travellers
+             * @description Save newly entered guests to my account for next time
+             * @default false
+             */
+            save_travellers: boolean;
+        };
+        /** ProductOfferOut */
+        ProductOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "hotel" | "car" | "cruise";
+            /**
+             * Name
+             * @description Hotel name, car model, or ship and itinerary
+             */
+            name: string;
+            /** Category */
+            category: string;
+            /** Location */
+            location: string;
+            /** Location Name */
+            location_name: string;
+            /**
+             * Start At
+             * Format: date-time
+             * @description Check-in, pick-up or embarkation
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             * @description Check-out, drop-off or disembarkation
+             */
+            end_at: string;
+            /** Guests */
+            guests: {
+                [key: string]: number;
+            };
+            /** Refundable */
+            refundable: boolean;
+            /** Cancellation Policy */
+            cancellation_policy: string;
+            /** Features */
+            features: string[];
+            /**
+             * Facts
+             * @description Supplier facts: address, check-in time, pick-up desk, cabin
+             */
+            facts: {
+                [key: string]: unknown;
+            };
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            source?: components["schemas"]["OfferSourceOut"] | null;
+        };
+        /** ProductPricedOfferOut */
+        ProductPricedOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "hotel" | "car" | "cruise";
+            /**
+             * Name
+             * @description Hotel name, car model, or ship and itinerary
+             */
+            name: string;
+            /** Category */
+            category: string;
+            /** Location */
+            location: string;
+            /** Location Name */
+            location_name: string;
+            /**
+             * Start At
+             * Format: date-time
+             * @description Check-in, pick-up or embarkation
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             * @description Check-out, drop-off or disembarkation
+             */
+            end_at: string;
+            /** Guests */
+            guests: {
+                [key: string]: number;
+            };
+            /** Refundable */
+            refundable: boolean;
+            /** Cancellation Policy */
+            cancellation_policy: string;
+            /** Features */
+            features: string[];
+            /**
+             * Facts
+             * @description Supplier facts: address, check-in time, pick-up desk, cabin
+             */
+            facts: {
+                [key: string]: unknown;
+            };
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            source?: components["schemas"]["OfferSourceOut"] | null;
+            /** Price Changed */
+            price_changed: boolean;
+            /** Previous Total */
+            previous_total?: string | null;
+        };
+        /** ProductSearchRequest */
+        ProductSearchRequest: {
+            /**
+             * Location
+             * @description City, airport or port code (3 letters)
+             */
+            location: string;
+            /**
+             * Start Date
+             * Format: date
+             * @description Check-in, pick-up or sailing date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             * @description Check-out, drop-off or return date
+             */
+            end_date: string;
+            /**
+             * Adults
+             * @default 1
+             */
+            adults: number;
+            /**
+             * Children
+             * @default 0
+             */
+            children: number;
+            /**
+             * Rooms
+             * @description Hotels only
+             * @default 1
+             */
+            rooms: number;
+        };
+        /** ProductSearchResponse */
+        ProductSearchResponse: {
+            /**
+             * Search Id
+             * Format: uuid
+             */
+            search_id: string;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "hotel" | "car" | "cruise";
+            /** Currency */
+            currency: string;
+            /** Offers */
+            offers: components["schemas"]["ProductOfferOut"][];
+            /** Providers Queried */
+            providers_queried: number;
+            /** Providers Failed */
+            providers_failed: number;
+        };
         /** ProfileAssignment */
         ProfileAssignment: {
             /**
@@ -10619,6 +10928,13 @@ export interface components {
         ProfileRuleIn: {
             /** Name */
             name: string;
+            /**
+             * Product
+             * @description What the rule prices; each product has its own rules
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "hotel" | "car" | "cruise";
             /**
              * Percent
              * @default 0
@@ -11514,6 +11830,13 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Product
+             * @description What the rule prices; each product has its own rules
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "hotel" | "car" | "cruise";
+            /**
              * Percent
              * @default 0
              */
@@ -11554,6 +11877,11 @@ export interface components {
             name: string;
             /** Kind */
             kind: string;
+            /**
+             * Product
+             * @default flight
+             */
+            product: string;
             /** Percent */
             percent: string;
             /** Fixed Amount */
@@ -12119,6 +12447,34 @@ export interface components {
         StatusChange: {
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * StayOut
+         * @description A hotel stay, car rental or cruise cabin (empty for flights).
+         */
+        StayOut: {
+            /**
+             * Name
+             * @description Hotel name, car model, or ship and itinerary
+             */
+            name: string;
+            /** Category */
+            category: string;
+            /** Location */
+            location: string;
+            /** Location Name */
+            location_name: string;
+            /** Features */
+            features?: string[];
+            /** Cancellation Policy */
+            cancellation_policy?: string | null;
+            /**
+             * Facts
+             * @description Supplier facts for the voucher: address, check-in time, pick-up desk
+             */
+            facts?: {
+                [key: string]: unknown;
+            };
         };
         /** StorefrontDomain */
         StorefrontDomain: {
@@ -13479,6 +13835,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferExtrasOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_v1_products__product__search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: "hotel" | "car" | "cruise";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offer_v1_products__product__offers__offer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: "hotel" | "car" | "cruise";
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPricedOfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_booking_v1_products__product__bookings_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                product: "hotel" | "car" | "cruise";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductBookingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
                 };
             };
             /** @description Validation Error */
@@ -18019,7 +18479,7 @@ export interface operations {
     sales_report_v1_admin_finance_reports_sales_get: {
         parameters: {
             query?: {
-                group_by?: "channel" | "partner" | "provider" | "route" | "day" | "month";
+                group_by?: "channel" | "partner" | "provider" | "product" | "route" | "day" | "month";
                 channel?: ("b2c" | "b2b" | "white_label" | "api") | null;
                 from?: string | null;
                 to?: string | null;
@@ -18842,7 +19302,7 @@ export interface operations {
     brand_sales_v1_tenants__tenant_id__reports_sales_get: {
         parameters: {
             query?: {
-                group_by?: "route" | "day" | "month";
+                group_by?: "route" | "day" | "month" | "product";
                 from?: string | null;
                 to?: string | null;
                 format?: "json" | "csv";

@@ -35,10 +35,10 @@ Report = Literal["sales", "suppliers", "partner_sales", "brand_sales"]
 Range = Literal["last_7_days", "last_30_days", "month_to_date", "last_month"]
 Schedule = Literal["none", "weekly", "monthly"]
 GROUPS: dict[str, tuple[str, ...]] = {
-    "sales": ("channel", "partner", "provider", "route", "day", "month"),
+    "sales": ("channel", "partner", "provider", "product", "route", "day", "month"),
     "suppliers": (),
     "partner_sales": ("agent", "branch", "customer", "day", "month"),
-    "brand_sales": ("route", "day", "month"),
+    "brand_sales": ("route", "day", "month", "product"),
 }
 PAGES = {"sales": "/reports", "suppliers": "/reports", "partner_sales": "/company/reports",
          "brand_sales": "/brand/reports"}

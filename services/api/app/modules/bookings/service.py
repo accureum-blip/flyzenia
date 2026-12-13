@@ -32,6 +32,7 @@ from app.modules.customers.service import ensure_self_customer, self_customer_id
 from app.modules.customers.travellers import resolve_passengers, save_new_travellers
 from app.modules.funds import accounts as funds
 from app.modules.payments.gateway import get_gateway
+from app.modules.pricing.engine import PriceBreakdown
 from app.modules.sales.context import SalesContext
 from app.modules.search.extras import ResolvedExtra, cached_extras, extras_total, resolve_extras
 from app.modules.search.offers import CachedOffer
@@ -112,29 +113,10 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
                   else min(offer.supplier.expires_at, datetime.now(UTC) + PAYMENT_WINDOW))
 
     async with uow.system():
-        booking_id: UUID = (await uow.execute(
-            """
-            insert into public.bookings
-              (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, parent_partner_id,
-               organisation_id, branch_id, team_id, quote_id, corporate_employee_id, provider_id, provider_code,
-               supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at, status,
-               reseller_path, downstream_reference, api_client_id)
-            values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :parent,
-                    :org, :branch, :team, :quote, :employee, :provider,
-                    :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires,
-                    cast(:status as public.booking_status), cast(:path as uuid[]), :dref, :api_client)
-            returning id
-            """,
-            {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id,
-             "user": uow.principal.user_id if uow.principal else None, "api_client": ctx.api_client_id,
-             "partner": who.partner_id, "parent": who.parent_partner_id, "org": who.organisation_id,
-             "branch": who.branch_id, "team": who.team_id, "quote": who.quote_id,
-             "employee": who.corporate_employee_id, "status": status, "provider": offer.provider_id,
-             "provider_code": offer.supplier.provider_code, "offer_ref": offer.supplier.offer_ref,
-             "currency": price.currency, "total": total, "email": contact.email,
-             "phone": contact.phone, "expires": expires_at,
-             "path": [str(x) for x in ctx.reseller_path], "dref": who.downstream_reference},
-        )).scalar_one()
+        booking_id = await insert_header(
+            uow, ctx, who, contact, customer_id, status=status, provider_id=offer.provider_id,
+            provider_code=offer.supplier.provider_code, offer_ref=offer.supplier.offer_ref, currency=price.currency,
+            total=total, expires_at=expires_at)
 
         for seq, j in enumerate(offer.supplier.journeys, start=1):
             details = {
@@ -151,39 +133,8 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
                  "arr": j.arrival_at, "details": json.dumps(details)},
             )
 
-        for seq, px in enumerate(passengers, start=1):
-            await uow.execute(
-                """insert into public.booking_passengers
-                     (booking_id, sequence, passenger_type, title, given_name, family_name, date_of_birth, gender,
-                      nationality, document_type, document_number_enc, document_number_last4, document_expiry,
-                      document_country)
-                   values (:b, :seq, cast(:ptype as public.traveller_type), :title, :given, :family, :dob,
-                           cast(:gender as public.gender), :nat, :doc_type, :doc_enc, :doc_last4, :doc_exp,
-                           :doc_country)""",
-                {"b": booking_id, "seq": seq, "ptype": px.passenger_type, "title": px.title,
-                 "given": px.given_name.strip(), "family": px.family_name.strip(), "dob": px.date_of_birth,
-                 "gender": px.gender, "nat": px.nationality, "doc_type": px.document_type,
-                 "doc_enc": encrypt_pii(px.document_number), "doc_last4": last4(px.document_number),
-                 "doc_exp": px.document_expiry, "doc_country": px.document_country},
-            )
-
-        await uow.execute(
-            """insert into public.booking_commercial_snapshots
-                 (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
-                  selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
-                  discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs,
-                  reseller_markup_amount, reseller_markups, extras_amount)
-               values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
-                       :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb),
-                       :reseller, cast(:reseller_lines as jsonb), :extras)""",
-            {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
-             "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
-             "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
-             "fees": price.fees_amount, "total": total, "extras": extras_amount,
-             "disc": price.discount_amount, "agency": price.agency_markup_amount, "profile": ctx.pricing_profile_id,
-             "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs),
-             "reseller": price.reseller_markup_amount, "reseller_lines": json.dumps(price.reseller_markups)},
-        )
+        await insert_passengers(uow, booking_id, passengers)
+        await insert_snapshot(uow, ctx, booking_id, price, total, extras_amount)
 
         for x in extras:
             await uow.execute(
@@ -210,6 +161,77 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
                               "corporate_employee_id": str(who.corporate_employee_id)
                               if who.corporate_employee_id else None, "status": status})
     return booking_id
+
+
+async def insert_header(uow: UnitOfWork, ctx: SalesContext, who: Attribution, contact: ContactIn, customer_id: UUID,
+                        *, status: str, provider_id: UUID, provider_code: str, offer_ref: str, currency: str,
+                        total: Decimal, expires_at: datetime, product: str = "flight") -> UUID:
+    """The bookings row, for any product. Call inside uow.system()."""
+    assert uow.principal is not None or ctx.api_client_id is not None
+    booking_id: UUID = (await uow.execute(
+        """
+        insert into public.bookings
+          (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, parent_partner_id,
+           organisation_id, branch_id, team_id, quote_id, corporate_employee_id, provider_id, provider_code,
+           supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at, status,
+           reseller_path, downstream_reference, api_client_id, product)
+        values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :parent,
+                :org, :branch, :team, :quote, :employee, :provider,
+                :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires,
+                cast(:status as public.booking_status), cast(:path as uuid[]), :dref, :api_client, :product)
+        returning id
+        """,
+        {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id,
+         "user": uow.principal.user_id if uow.principal else None, "api_client": ctx.api_client_id,
+         "partner": who.partner_id, "parent": who.parent_partner_id, "org": who.organisation_id,
+         "branch": who.branch_id, "team": who.team_id, "quote": who.quote_id,
+         "employee": who.corporate_employee_id, "status": status, "provider": provider_id,
+         "provider_code": provider_code, "offer_ref": offer_ref, "currency": currency, "total": total,
+         "email": contact.email, "phone": contact.phone, "expires": expires_at,
+         "path": [str(x) for x in ctx.reseller_path], "dref": who.downstream_reference, "product": product},
+    )).scalar_one()
+    return booking_id
+
+
+async def insert_passengers(uow: UnitOfWork, booking_id: UUID, passengers: list[PassengerIn]) -> None:
+    """Travellers or guests. Call inside uow.system()."""
+    for seq, px in enumerate(passengers, start=1):
+        await uow.execute(
+            """insert into public.booking_passengers
+                 (booking_id, sequence, passenger_type, title, given_name, family_name, date_of_birth, gender,
+                  nationality, document_type, document_number_enc, document_number_last4, document_expiry,
+                  document_country)
+               values (:b, :seq, cast(:ptype as public.traveller_type), :title, :given, :family, :dob,
+                       cast(:gender as public.gender), :nat, :doc_type, :doc_enc, :doc_last4, :doc_exp,
+                       :doc_country)""",
+            {"b": booking_id, "seq": seq, "ptype": px.passenger_type, "title": px.title,
+             "given": px.given_name.strip(), "family": px.family_name.strip(), "dob": px.date_of_birth,
+             "gender": px.gender, "nat": px.nationality, "doc_type": px.document_type,
+             "doc_enc": encrypt_pii(px.document_number), "doc_last4": last4(px.document_number),
+             "doc_exp": px.document_expiry, "doc_country": px.document_country},
+        )
+
+
+async def insert_snapshot(uow: UnitOfWork, ctx: SalesContext, booking_id: UUID, price: PriceBreakdown,
+                          total: Decimal, extras_amount: Decimal = Decimal(0)) -> None:
+    """What was sold and how it was priced (immutable). Call inside uow.system()."""
+    await uow.execute(
+        """insert into public.booking_commercial_snapshots
+             (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
+              selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
+              discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs,
+              reseller_markup_amount, reseller_markups, extras_amount)
+           values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
+                   :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb),
+                   :reseller, cast(:reseller_lines as jsonb), :extras)""",
+        {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
+         "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
+         "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
+         "fees": price.fees_amount, "total": total, "extras": extras_amount,
+         "disc": price.discount_amount, "agency": price.agency_markup_amount, "profile": ctx.pricing_profile_id,
+         "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs),
+         "reseller": price.reseller_markup_amount, "reseller_lines": json.dumps(price.reseller_markups)},
+    )
 
 
 async def lock_booking(uow: UnitOfWork, booking_id: UUID):

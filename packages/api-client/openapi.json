@@ -418,6 +418,188 @@
         }
       }
     },
+    "/v1/products/{product}/search": {
+      "post": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Search hotels, car rentals or cruises across the suppliers enabled for the caller's channel",
+        "operationId": "search_v1_products__product__search_post",
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "hotel",
+                "car",
+                "cruise"
+              ],
+              "type": "string",
+              "title": "Product"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product}/offers/{offer_id}": {
+      "get": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Re-validate a hotel, car or cruise offer with the supplier and return its current price",
+        "operationId": "get_offer_v1_products__product__offers__offer_id__get",
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "hotel",
+                "car",
+                "cruise"
+              ],
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPricedOfferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{product}/bookings": {
+      "post": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Book a hotel, car or cruise offer (re-validates price; idempotent). Pay with POST /v1/bookings/{id}/payments",
+        "operationId": "create_booking_v1_products__product__bookings_post",
+        "parameters": [
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "hotel",
+                "car",
+                "cruise"
+              ],
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductBookingCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/bookings": {
       "post": {
         "tags": [
@@ -8011,6 +8193,7 @@
                 "channel",
                 "partner",
                 "provider",
+                "product",
                 "route",
                 "day",
                 "month"
@@ -9514,7 +9697,8 @@
               "enum": [
                 "route",
                 "day",
-                "month"
+                "month",
+                "product"
               ],
               "type": "string",
               "default": "day",
@@ -17298,6 +17482,12 @@
             "type": "object",
             "title": "Test Defaults",
             "description": "Public sandbox values (pre-fill for test connections)"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "description": "What connections of this adapter sell: flight, hotel, car, cruise",
+            "default": "flight"
           }
         },
         "type": "object",
@@ -20637,6 +20827,12 @@
             "format": "uuid",
             "title": "Tenant Id"
           },
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "description": "flight, hotel, car or cruise",
+            "default": "flight"
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -21009,6 +21205,23 @@
           "total_amount": {
             "type": "string",
             "title": "Total Amount"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "default": "flight"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Hotel, car or cruise name (empty for flights)"
           },
           "origin": {
             "anyOf": [
@@ -21432,6 +21645,18 @@
             "maxLength": 120,
             "minLength": 2,
             "title": "Name"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product",
+            "description": "What the rule prices; each product has its own rules",
+            "default": "flight"
           },
           "percent": {
             "anyOf": [
@@ -28799,6 +29024,12 @@
             "type": "integer",
             "title": "Sequence"
           },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type",
+            "description": "flight, hotel, car or cruise",
+            "default": "flight"
+          },
           "origin": {
             "anyOf": [
               {
@@ -28831,7 +29062,8 @@
                 "type": "null"
               }
             ],
-            "title": "Departure At"
+            "title": "Departure At",
+            "description": "Departure, check-in, pick-up or embarkation"
           },
           "arrival_at": {
             "anyOf": [
@@ -28843,7 +29075,8 @@
                 "type": "null"
               }
             ],
-            "title": "Arrival At"
+            "title": "Arrival At",
+            "description": "Arrival, check-out, drop-off or disembarkation"
           },
           "segments": {
             "items": {
@@ -28873,6 +29106,16 @@
               }
             ],
             "title": "Refundable"
+          },
+          "stay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StayOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -30322,6 +30565,23 @@
           "total_amount": {
             "type": "string",
             "title": "Total Amount"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "default": "flight"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Hotel, car or cruise name (empty for flights)"
           },
           "origin": {
             "anyOf": [
@@ -33171,6 +33431,400 @@
         ],
         "title": "PricedOfferOut"
       },
+      "ProductBookingCreate": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "expected_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Expected Total",
+            "description": "Total the customer agreed to; a different current price is rejected"
+          },
+          "guests": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PassengerIn"
+                },
+                {
+                  "$ref": "#/components/schemas/SavedTravellerRef"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 17,
+            "minItems": 1,
+            "title": "Guests",
+            "description": "Everyone staying, driving or sailing; the first adult is the lead guest"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactIn"
+          },
+          "save_travellers": {
+            "type": "boolean",
+            "title": "Save Travellers",
+            "description": "Save newly entered guests to my account for next time",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "expected_total",
+          "guests",
+          "contact"
+        ],
+        "title": "ProductBookingCreate"
+      },
+      "ProductOfferOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Hotel name, car model, or ship and itinerary"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "location_name": {
+            "type": "string",
+            "title": "Location Name"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At",
+            "description": "Check-in, pick-up or embarkation"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End At",
+            "description": "Check-out, drop-off or disembarkation"
+          },
+          "guests": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Guests"
+          },
+          "refundable": {
+            "type": "boolean",
+            "title": "Refundable"
+          },
+          "cancellation_policy": {
+            "type": "string",
+            "title": "Cancellation Policy"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Facts",
+            "description": "Supplier facts: address, check-in time, pick-up desk, cabin"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfferSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product",
+          "name",
+          "category",
+          "location",
+          "location_name",
+          "start_at",
+          "end_at",
+          "guests",
+          "refundable",
+          "cancellation_policy",
+          "features",
+          "facts",
+          "price",
+          "expires_at"
+        ],
+        "title": "ProductOfferOut"
+      },
+      "ProductPricedOfferOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Hotel name, car model, or ship and itinerary"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "location_name": {
+            "type": "string",
+            "title": "Location Name"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At",
+            "description": "Check-in, pick-up or embarkation"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End At",
+            "description": "Check-out, drop-off or disembarkation"
+          },
+          "guests": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Guests"
+          },
+          "refundable": {
+            "type": "boolean",
+            "title": "Refundable"
+          },
+          "cancellation_policy": {
+            "type": "string",
+            "title": "Cancellation Policy"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Facts",
+            "description": "Supplier facts: address, check-in time, pick-up desk, cabin"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfferSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_changed": {
+            "type": "boolean",
+            "title": "Price Changed"
+          },
+          "previous_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product",
+          "name",
+          "category",
+          "location",
+          "location_name",
+          "start_at",
+          "end_at",
+          "guests",
+          "refundable",
+          "cancellation_policy",
+          "features",
+          "facts",
+          "price",
+          "expires_at",
+          "price_changed"
+        ],
+        "title": "ProductPricedOfferOut"
+      },
+      "ProductSearchRequest": {
+        "properties": {
+          "location": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Location",
+            "description": "City, airport or port code (3 letters)"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "description": "Check-in, pick-up or sailing date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date",
+            "description": "Check-out, drop-off or return date"
+          },
+          "adults": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Adults",
+            "default": 1
+          },
+          "children": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 0.0,
+            "title": "Children",
+            "default": 0
+          },
+          "rooms": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rooms",
+            "description": "Hotels only",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "location",
+          "start_date",
+          "end_date"
+        ],
+        "title": "ProductSearchRequest"
+      },
+      "ProductSearchResponse": {
+        "properties": {
+          "search_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Search Id"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOfferOut"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "providers_queried": {
+            "type": "integer",
+            "title": "Providers Queried"
+          },
+          "providers_failed": {
+            "type": "integer",
+            "title": "Providers Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "search_id",
+          "product",
+          "currency",
+          "offers",
+          "providers_queried",
+          "providers_failed"
+        ],
+        "title": "ProductSearchResponse"
+      },
       "ProfileAssignment": {
         "properties": {
           "pricing_profile_id": {
@@ -33299,6 +33953,18 @@
             "maxLength": 120,
             "minLength": 2,
             "title": "Name"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product",
+            "description": "What the rule prices; each product has its own rules",
+            "default": "flight"
           },
           "percent": {
             "anyOf": [
@@ -35619,6 +36285,18 @@
             "minLength": 2,
             "title": "Name"
           },
+          "product": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product",
+            "description": "What the rule prices; each product has its own rules",
+            "default": "flight"
+          },
           "percent": {
             "anyOf": [
               {
@@ -35709,6 +36387,11 @@
           "kind": {
             "type": "string",
             "title": "Kind"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product",
+            "default": "flight"
           },
           "percent": {
             "type": "string",
@@ -37133,6 +37816,60 @@
         },
         "type": "object",
         "title": "StatusChange"
+      },
+      "StayOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Hotel name, car model, or ship and itinerary"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "location_name": {
+            "type": "string",
+            "title": "Location Name"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "cancellation_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Policy"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Facts",
+            "description": "Supplier facts for the voucher: address, check-in time, pick-up desk"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "location",
+          "location_name"
+        ],
+        "title": "StayOut",
+        "description": "A hotel stay, car rental or cruise cabin (empty for flights)."
       },
       "StorefrontDomain": {
         "properties": {

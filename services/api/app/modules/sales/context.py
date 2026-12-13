@@ -48,9 +48,14 @@ def _channel_for(kind: str, partner_id: UUID | None) -> str:
     return "white_label" if kind == "white_label" else "b2c"
 
 
-async def resolve_sales_context(uow: UnitOfWork, request: Request) -> SalesContext:
+PRODUCT_NAMES = {"flights": "Flights", "hotels": "Hotels", "cars": "Car rentals", "cruises": "Cruises"}
+STOREFRONT_PRODUCT = {"flight": "flights", "hotel": "hotels", "car": "cars", "cruise": "cruises"}
+
+
+async def resolve_sales_context(uow: UnitOfWork, request: Request, product: str = "flight") -> SalesContext:
     """Signed-in callers sell in their own tenant. Anonymous storefront callers are
-    identified by the storefront host (header set by the storefront server)."""
+    identified by the storefront host (header set by the storefront server). Shoppers and brand staff may only
+    buy products the storefront sells."""
     p = uow.principal
     async with uow.system():
         if p is not None:
@@ -66,8 +71,8 @@ async def resolve_sales_context(uow: UnitOfWork, request: Request) -> SalesConte
     if row is None:
         raise NotFound("No active storefront for this request")
     if p is not None and p.partner_id is not None:
-        return await _partner_context(uow, row)
-    return _shopper_context(row, request.headers.get(CURRENCY_HEADER), p.user_id if p else None)
+        return await _partner_context(uow, row, product)
+    return _shopper_context(row, request.headers.get(CURRENCY_HEADER), p.user_id if p else None, product)
 
 
 _HOST_SQL = """
@@ -81,9 +86,11 @@ def storefront_host(request: Request) -> str:
     return (request.headers.get(STOREFRONT_HOST_HEADER) or "").split(":", 1)[0].strip().lower()
 
 
-def _shopper_context(row: Any, wanted_currency: str | None, user_id: UUID | None) -> SalesContext:
-    if row.products is not None and "flights" not in row.products:
-        raise Forbidden("Flights are not sold on this storefront", extra={"code": "product_disabled"})
+def _shopper_context(row: Any, wanted_currency: str | None, user_id: UUID | None,
+                     product: str = "flight") -> SalesContext:
+    wanted = STOREFRONT_PRODUCT[product]
+    if row.products is not None and wanted not in row.products:
+        raise Forbidden(f"{PRODUCT_NAMES[wanted]} are not sold on this storefront", extra={"code": "product_disabled"})
     return SalesContext(
         tenant_id=row.id, tenant_code=row.code, tenant_kind=row.kind,
         currency=_currency(wanted_currency, row.default_currency.strip(), row.currencies),
@@ -106,9 +113,18 @@ def _currency(wanted: str | None, default: str, allowed: list[str] | None) -> st
     return wanted if wanted and allowed and wanted in allowed else default
 
 
-async def _partner_context(uow: UnitOfWork, tenant: Any) -> SalesContext:
-    """Partner users sell on the B2B channel, in their partner's currency, while the partner is active."""
+async def _partner_context(uow: UnitOfWork, tenant: Any, product: str = "flight") -> SalesContext:
+    """Partner users sell on the B2B channel, in their partner's currency, while the partner is active, and only
+    hotels, cars or cruises their partner account allows."""
     agent = await require_agent(uow, "search.execute")
+    if product != "flight":
+        async with uow.system():
+            allowed = (await uow.execute(
+                "select allowed_products from public.b2b_partner_settings where partner_id = :p",
+                {"p": agent.partner_id})).scalar_one_or_none() or []
+        if product not in allowed:
+            name = PRODUCT_NAMES[STOREFRONT_PRODUCT[product]]
+            raise Forbidden(f"{name} are not enabled for your agency", extra={"code": "product_disabled"})
     resellers, path = await load_chain(uow, agent.partner_id)
     return SalesContext(
         tenant_id=tenant.id, tenant_code=tenant.code, tenant_kind=tenant.kind, currency=agent.currency,

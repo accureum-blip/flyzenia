@@ -90,5 +90,5 @@ export async function continueAsGuest(form: FormData): Promise<void> {
   const tenant = await currentTenant();
   const { error } = await supabase.auth.signInAnonymously({ options: { data: { tenant_code: tenant?.code } } });
   if (error) redirect(`/login?next=${encodeURIComponent(next)}&guest=unavailable`);
-  redirect(next.startsWith("/book/") ? next : "/");
+  redirect(next.startsWith("/book/") || next.startsWith("/reserve/") ? next : "/");
 }

@@ -20,6 +20,7 @@ from app.modules.bookings.schemas import (
     PaymentOption,
     PaymentOut,
     ScheduleChangeOut,
+    StayOut,
 )
 
 PAYABLE = {"pending_payment", "payment_failed"}
@@ -27,7 +28,8 @@ CANCELLABLE = {"confirmed", "ticketed", "pending_payment", "payment_failed", "pe
 
 _SUMMARY_SQL = """
     select b.id, b.reference, b.status::text as status, b.sales_channel::text as sales_channel, b.currency,
-           b.total_amount, i.origin, i.destination, i.departure_at, b.contact_email::text as contact_email,
+           b.total_amount, b.product, i.details ->> 'name' as title, i.origin, i.destination, i.departure_at,
+           b.contact_email::text as contact_email,
            b.created_at,
            -- visible only to users with providers.read (RLS on flight_api_providers); null for everyone else
            (select f.name from public.flight_api_providers f where f.code = b.provider_code) as provider_name,
@@ -66,7 +68,8 @@ async def list_bookings(uow: UnitOfWork, *, status: str | None, reference: str |
 
 async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     b = (await uow.execute(
-        """select id, reference, status::text as status, sales_channel::text as sales_channel, tenant_id, currency,
+        """select id, reference, status::text as status, sales_channel::text as sales_channel, tenant_id, product,
+                  currency,
                   total_amount, contact_email::text as contact_email, contact_phone, provider_code,
                   (select f.name from public.flight_api_providers f where f.code = provider_code) as provider_name,
                   supplier_reference, offer_expires_at, created_at, confirmed_at, ticketed_at, cancelled_at,
@@ -78,9 +81,13 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
         raise NotFound("Booking not found")
 
     items = [
-        ItemOut(sequence=r.sequence, origin=r.origin, destination=r.destination, departure_at=r.departure_at,
-                arrival_at=r.arrival_at, segments=r.details.get("segments", []),
-                fare_brand=r.details.get("fare_brand"), refundable=r.details.get("refundable"))
+        ItemOut(sequence=r.sequence, product_type=r.product_type, origin=r.origin, destination=r.destination,
+                departure_at=r.departure_at, arrival_at=r.arrival_at, segments=r.details.get("segments", []),
+                fare_brand=r.details.get("fare_brand"), refundable=r.details.get("refundable"),
+                stay=StayOut(**{k: r.details.get(k) for k in ("name", "category", "location", "location_name")},
+                             features=r.details.get("features", []),
+                             cancellation_policy=r.details.get("cancellation_policy"),
+                             facts=r.details.get("facts", {})) if r.product_type != "flight" else None)
         for r in await uow.execute(
             "select * from public.booking_items where booking_id = :id order by sequence", {"id": booking_id})
     ]

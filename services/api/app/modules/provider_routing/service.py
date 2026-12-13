@@ -24,7 +24,8 @@ from app.core.logging import get_logger
 from app.modules.provider_routing.performance import apply_performance
 from app.modules.sales.context import SalesContext
 from app.suppliers.base import FlightProvider, SupplierError, SupplierPending, SupplierUnavailable
-from app.suppliers.registry import build_provider
+from app.suppliers.products import ProductProvider
+from app.suppliers.registry import build_product_provider, build_provider
 
 log = get_logger(__name__)
 
@@ -149,15 +150,31 @@ async def call_provider[T](
     fn: Callable[[FlightProvider], Awaitable[T]],
 ) -> T:
     """Run one supplier operation with timeout, circuit breaker and health logging."""
+    provider = build_provider(config.adapter, config.code, redis, config.settings, config.secrets)
+    return await _guarded(db, redis, config, operation, lambda: fn(provider))
+
+
+async def call_product_provider[T](
+    db: Database,
+    redis: Redis,
+    config: ProviderConfig,
+    operation: str,
+    fn: Callable[[ProductProvider], Awaitable[T]],
+) -> T:
+    """call_provider for hotel, car and cruise connections (search and price)."""
+    provider = build_product_provider(config.adapter, config.code, redis, config.settings, config.secrets)
+    return await _guarded(db, redis, config, operation, lambda: fn(provider))
+
+
+async def _guarded[T](db: Database, redis: Redis, config: ProviderConfig, operation: str,
+                      run: Callable[[], Awaitable[T]]) -> T:
     open_key, fail_key = f"cb:{config.code}:open", f"cb:{config.code}:failures"
     if await redis.exists(open_key):
         raise CircuitOpen(f"{config.code} temporarily disabled after repeated failures")
-
-    provider = build_provider(config.adapter, config.code, redis, config.settings, config.secrets)
     started = time.perf_counter()
     error: SupplierError | None = None
     try:
-        return await asyncio.wait_for(fn(provider), timeout=config.timeout_ms / 1000)
+        return await asyncio.wait_for(run(), timeout=config.timeout_ms / 1000)
     except TimeoutError as exc:
         error = SupplierUnavailable(f"{config.code} timed out after {config.timeout_ms} ms")
         raise error from exc

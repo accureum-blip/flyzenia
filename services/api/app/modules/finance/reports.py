@@ -18,6 +18,7 @@ SALES_KEYS = {
     "channel": ("f.channel", "f.channel"),
     "partner": ("coalesce(f.partner_id::text, 'direct')", "coalesce(f.partner_name, 'Direct (B2C / white-label)')"),
     "provider": ("f.provider_code", "f.provider_code"),
+    "product": ("f.product", "f.product"),
     "route": ("coalesce(f.route, '?')", "coalesce(f.route, '?')"),
     "day": ("to_char(f.ticketed_at at time zone 'utc', 'YYYY-MM-DD')",
             "to_char(f.ticketed_at at time zone 'utc', 'YYYY-MM-DD')"),

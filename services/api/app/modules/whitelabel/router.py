@@ -178,7 +178,7 @@ async def _brand_rules(uow: UnitOfWork, tenant_id: UUID) -> list[RuleOut]:
                 left join public.user_profiles u on u.id = r.created_by
                 where r.tenant_id = :t and r.sales_channel = 'white_label' and r.partner_id is null
                   and r.pricing_profile_id is null
-                order by (r.effective_to is null or r.effective_to > now()) desc, r.kind, r.priority,
+                order by (r.effective_to is null or r.effective_to > now()) desc, r.product, r.kind, r.priority,
                          r.effective_from desc""", {"t": tenant_id})).all()
     return [profiles._rule(r) for r in rows]
 
@@ -195,6 +195,9 @@ async def add_rule(tenant_id: UUID, body: BrandRuleIn, principal: CurrentPrincip
     tenant = await brands.require_brand(uow, tenant_id, "pricing.manage", staff_permission="pricing.manage")
     if tenant.kind != "white_label":
         raise Unprocessable("Platform pricing is managed under Pricing")
+    allowed = (await brands.get_settings_row(uow, tenant_id)).allowed_products
+    if access.PRODUCT_OF[body.product] not in allowed:
+        raise Unprocessable("This brand may not sell that product", extra={"code": "product_not_allowed"})
     await profiles._insert_rule(uow, kind=body.kind, body=body, currency=tenant.default_currency.strip(),
                                 channel="white_label", tenant_id=tenant_id)
     return await _brand_rules(uow, tenant_id)
@@ -251,7 +254,7 @@ def _period(date_from: date | None, date_to: date | None) -> tuple[date, date]:
 
 @brand_router.get("/reports/sales", response_model=list[SalesRow], summary="The brand's sales (ticketed bookings)")
 async def brand_sales(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
-                      group_by: Literal["route", "day", "month"] = "day",
+                      group_by: Literal["route", "day", "month", "product"] = "day",
                       date_from: date | None = Query(None, alias="from"),
                       date_to: date | None = Query(None, alias="to"), format: Format = "json"):
     await brands.require_brand(uow, tenant_id, "reports.read", staff_permission="reports.read")

@@ -12,6 +12,7 @@ function ruleBody(form: FormData): Schemas["RuleIn"] {
   const upper = (k: string) => cond(k)?.toUpperCase() ?? null;
   return {
     name: required(form, "name") ?? "",
+    product: "flight",   // partner (B2B) pricing covers flights; partners book hotels, cars and cruises later
     percent: text(form, "percent") ?? "0",
     fixed_amount: text(form, "fixed_amount") ?? "0",
     per_passenger: form.get("per_passenger") === "on",

@@ -6,9 +6,9 @@ import { money } from "@/lib/format";
 import { SavedReports } from "@/components/saved-reports";
 import { Loading, one, type Query } from "../desk/ui";
 
-const GROUPS = [["channel", "Channel"], ["partner", "Partner"], ["provider", "Supplier"], ["day", "Day"], ["month", "Month"]] as [string, string][];
+const GROUPS = [["channel", "Channel"], ["partner", "Partner"], ["provider", "Supplier"], ["product", "Product"], ["day", "Day"], ["month", "Month"]] as [string, string][];
 const CHANNELS = ["b2c", "b2b", "white_label", "api"] as const;
-type Group = "channel" | "partner" | "provider" | "day" | "month";
+type Group = "channel" | "partner" | "provider" | "product" | "day" | "month";
 type Channel = (typeof CHANNELS)[number];
 
 export default function ReportsPage({ searchParams }: PageProps<"/reports">) {

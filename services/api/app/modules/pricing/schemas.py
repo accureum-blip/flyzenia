@@ -21,6 +21,8 @@ class RuleConditions(BaseModel):
 
 class RuleIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
+    product: Literal["flight", "hotel", "car", "cruise"] = Field(
+        "flight", description="What the rule prices; each product has its own rules")
     percent: Decimal = Field(Decimal(0), ge=0, le=100, decimal_places=4)
     fixed_amount: Decimal = Field(Decimal(0), ge=0, le=Decimal("10000"), decimal_places=2)
     per_passenger: bool = False
@@ -46,6 +48,7 @@ class RuleOut(BaseModel):
     id: UUID
     name: str
     kind: str
+    product: str = "flight"
     percent: Decimal
     fixed_amount: Decimal
     currency: str

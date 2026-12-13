@@ -51,9 +51,14 @@ Fares come from the master CRM's supplier connections. The agency never needs it
 | Product | Status | What is needed |
 |---|---|---|
 | Flights | Available | Duffel, XML.Agency, and mock in development. Seats and bags are available on Duffel. |
-| Hotels | **To build** | A hotel supplier API (for example Hotelbeds, Expedia Rapid or Duffel Stays), plus hotel search, rooms and rates, booking, vouchers and cancellation rules |
-| Cars | **To build** | A car rental supplier API, plus search by pick-up and drop-off, booking and vouchers |
-| Cruises | **To build** | A cruise supplier API (few offer open APIs; supplier to be chosen), plus sailing search, cabin categories, booking and deposits |
+| Hotels | Working with test hotels | Search, booking, payment, vouchers and cancellation work end to end with the built-in test supplier. Needs a real hotel supplier API (for example Hotelbeds, Expedia Rapid or Duffel Stays), plus room choice and richer hotel pages (part E) |
+| Cars | Working with test cars | Same, with the built-in test car rental supplier. Needs a real car rental API and different pick-up and drop-off places (part F) |
+| Cruises | Working with test cruises | Same, with the built-in test cruise supplier. Needs a cruise supplier (few offer open APIs), plus deposits and cabin choice (part G) |
+
+Hotels, cars and cruises use the same steps as flights: the customer searches, books, pays by card, and gets a
+voucher (one number per guest, in place of e-tickets) by email and as a PDF. Cancellation, refunds, reports and
+the agency's earnings work the same way. The master CRM turns each product on for an agency (part A), and the
+agency chooses which of those its website sells; its website then shows a search tab for each.
 
 ### 2.4 Markup and fees
 
@@ -61,7 +66,7 @@ Fares come from the master CRM's supplier connections. The agency never needs it
 |---|---|
 | Agency adds a markup (percent and/or fixed) and service fees, added to every fare its customers see | Available (flights) |
 | Rules stop from a date; existing bookings keep their price | Available |
-| Markup per product (a different markup for hotels, cars and cruises) | **To build** with each product |
+| Markup per product (a different markup for hotels, cars and cruises) | Available: each rule is for one product; "per passenger" means per guest |
 | Markup by route, airline or cabin | **To build** (the pricing engine supports conditions; the agency screen does not expose them yet) |
 
 How a price is built on an agency site, for example: the supplier fare is 400.00. The agency's markup of 8% adds
@@ -127,10 +132,10 @@ The parts are ordered so that each one is usable on its own. Flights-only agenci
 | A. Master controls (done) | The master CRM sets each agency's allowed products and suppliers; the agency chooses within them | You control what each agency sells |
 | B. Agency earnings and payouts (done) | Earnings per booking, refund adjustments, settlement statement net of platform bills, payout records, earnings report | Needed for "platform collects, pays agency" |
 | C. Agency desk and documents (done) | Agent desk and customer list for agency staff; branded e-ticket, itinerary and receipt PDFs | Day-to-day agency work |
-| D. Multi-product foundation | Booking, pricing and reporting for products other than flights; markup per product | Shared by hotels, cars and cruises |
-| E. Hotels | First hotel supplier, search, booking, vouchers, cancellation rules | Most requested after flights |
-| F. Cars | First car supplier | |
-| G. Cruises | First cruise supplier | Depends on supplier access |
+| D. Multi-product foundation (done) | One booking pipeline for hotels, cars and cruises with built-in test suppliers: search, booking, payment, vouchers, cancellation, markup per product, reports by product | Shared by hotels, cars and cruises |
+| E. Hotels | Connect the first real hotel supplier; room choice and hotel pages | Most requested after flights |
+| F. Cars | Connect the first real car supplier; different drop-off place | |
+| G. Cruises | Connect a cruise supplier; deposits and cabin choice | Depends on supplier access |
 
 ## 4. Open questions
 

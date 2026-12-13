@@ -25,6 +25,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
   if (!b) return <p>Booking not found. <Link href="/trips" className="text-brand underline">My trips</Link></p>;
 
   const lastPayment = b.payments.at(-1);
+  const flight = b.product === "flight";
   return (
     <div className="flex flex-col gap-6">
       {me?.is_guest && (
@@ -38,7 +39,9 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
         <div>
           <div className="text-sm text-slate-500">Booking reference</div>
           <h1 className="font-mono text-3xl font-semibold">{b.reference}</h1>
-          {b.supplier_reference && <div className="text-sm text-slate-500">Airline reference {b.supplier_reference}</div>}
+          {b.supplier_reference && (
+            <div className="text-sm text-slate-500">{flight ? "Airline" : "Supplier"} reference {b.supplier_reference}</div>
+          )}
         </div>
         <div className="text-right">
           <div className={`text-lg font-semibold ${b.status === "ticketed" ? "text-green-700" : ""}`}>
@@ -51,7 +54,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
 
       {["confirmed", "ticketed", "cancel_requested", "cancelled"].includes(b.status) && (
         <p className="flex flex-wrap gap-4 text-sm">
-          <a href={`/trips/${b.id}/documents/itinerary`} download className="font-medium text-brand underline">E-ticket &amp; itinerary (PDF)</a>
+          <a href={`/trips/${b.id}/documents/itinerary`} download className="font-medium text-brand underline">{flight ? "E-ticket & itinerary (PDF)" : "Voucher (PDF)"}</a>
           {b.payments.some((p) => Number(p.captured_amount) > 0) && (
             <a href={`/trips/${b.id}/documents/receipt`} download className="font-medium text-brand underline">Receipt (PDF)</a>
           )}
@@ -63,7 +66,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       )}
       {b.status === "supplier_failed" && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
-          The airline could not confirm this booking ({b.failure_reason}). Your card was not charged.
+          The {flight ? "airline" : "supplier"} could not confirm this booking ({b.failure_reason}). Your card was not charged.
         </p>
       )}
       {b.can_pay && <RetryPayment bookingId={b.id} actionKey={newActionKey()} />}
@@ -101,14 +104,26 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       ))}
 
       <section className="flex flex-col gap-4 card p-6">
-        <h2 className="font-semibold">Itinerary</h2>
-        {b.items.map((item) => (
+        <h2 className="font-semibold">{flight ? "Itinerary" : "Your booking"}</h2>
+        {b.items.map((item) => item.stay ? (
+          <div key={item.sequence} className="flex flex-col gap-1 text-sm">
+            <div className="text-lg font-semibold text-slate-900">{item.stay.name}</div>
+            <div className="text-slate-600">{item.stay.category} · {item.stay.location_name}</div>
+            <div className="text-slate-600">
+              {item.departure_at && day(item.departure_at)} – {item.arrival_at && day(item.arrival_at)}
+            </div>
+            {Object.entries(item.stay.facts ?? {}).map(([k, v]) => (
+              <div key={k} className="text-slate-500">{k.replace("_", " ")}: {String(v)}</div>
+            ))}
+            {item.stay.cancellation_policy && <div className="text-slate-500">{item.stay.cancellation_policy}</div>}
+          </div>
+        ) : (
           <JourneyRow key={item.sequence} journey={item} />
         ))}
       </section>
 
       <section className="card p-6">
-        <h2 className="mb-3 font-semibold">Passengers</h2>
+        <h2 className="mb-3 font-semibold">{flight ? "Passengers" : "Guests"}</h2>
         <table className="w-full text-sm">
           <tbody>
             {b.passengers.map((p) => (
@@ -120,7 +135,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
                     .map((x) => `${x.description}${x.quantity > 1 ? ` × ${x.quantity}` : ""}${x.journey_index === 1 ? " (return)" : ""}`)
                     .join(" · ")}
                 </td>
-                <td className="text-right font-mono">{p.ticket_number ? `e-ticket ${p.ticket_number}` : "—"}</td>
+                <td className="text-right font-mono">{p.ticket_number ? `${flight ? "e-ticket" : "voucher"} ${p.ticket_number}` : "—"}</td>
               </tr>
             ))}
           </tbody>

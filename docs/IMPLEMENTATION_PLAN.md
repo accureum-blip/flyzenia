@@ -171,6 +171,22 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part D, multi-product foundation, added 13 Dec 2026 (migration `20261230000001_multi_product.sql`:
+>   product checks on suppliers, bookings, booking items, pricing rules and searches; `reporting.booking_facts.product`):
+>   - `app/suppliers/products.py` is the hotel, car and cruise supplier contract; `mock_products.py` the test
+>     suppliers (adapters `mock_hotel`, `mock_car`, `mock_cruise`; seeded as `mock_hotels`, `mock_cars`,
+>     `mock_cruises`; location ERR fails the search, DRF raises the price, a guest named Soldout is refused).
+>     Booking, voucher issue (`ticket`) and cancellation use the flight calls, so fulfilment, refunds, the ledger
+>     and agency earnings are unchanged. Connections get their product from the adapter.
+>   - `POST /v1/products/{hotel|car|cruise}/search`, `GET /v1/products/{product}/offers/{id}`,
+>     `POST /v1/products/{product}/bookings` (idempotent; pay with `POST /v1/bookings/{id}/payments`). The
+>     storefront must sell the product (`product_disabled`); B2B partners need it in their allowed products.
+>     Priced with the product's own rules (`pricing_rules.product`; place = origin and destination, guests =
+>     passengers). One booking item per booking with `product_type`, dates and the supplier's description;
+>     `BookingOut.product`, `ItemOut.stay`, `BookingSummary.title`. Emails `stay_confirmed`, `stay_vouchers`,
+>     `stay_failed`; the itinerary PDF becomes a voucher. Sales reports group by `product`.
+>   - Storefront: search tabs for the products sold, `/search/<product>`, `/reserve/<product>/<offer>`, trip page
+>     shows the stay and vouchers. Console: product on bookings, brand pricing rules per product, reports by product.
 > - Agency CRM part C, agent desk and documents, added 13 Dec 2026 (migration `20261229000001_agency_desk.sql`:
 >   brand admins and staff get search.execute, bookings.create and customers.manage; admins also bookings.amend):
 >   - `POST /v1/tenants/{id}/desk/customers` and `/desk/bookings`: the agency's own staff (their tenant only) book

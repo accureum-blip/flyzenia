@@ -35,6 +35,16 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                      "Hi {name},\n\nYour booking {reference} ({route}) is reserved for {total} {currency}.\n\n"
                      "Pay securely by card here:\n{link}\n\nThe airline holds this price until {expires}; "
                      "after that the link stops working and we will need to book again.\n\n{brand}"),
+    "stay_confirmed": ("Booking {reference} confirmed",
+                       "Hi {name},\n\nYour booking {reference} ({route}) is confirmed. "
+                       "Supplier reference: {supplier_reference}.\n"
+                       "Total paid: {total} {currency}.\n\nYour vouchers follow shortly.\n\n{brand}"),
+    "stay_vouchers": ("Your vouchers for {reference}",
+                      "Hi {name},\n\nYour vouchers for {reference} ({route}) are issued:\n"
+                      "{tickets}\n\nShow them on arrival. Have a great trip!\n\n{brand}"),
+    "stay_failed": ("We could not complete booking {reference}",
+                    "Hi {name},\n\nThe supplier could not confirm booking {reference}. "
+                    "Your card was not charged.\n\nReason: {reason}\n\n{brand}"),
     "booking_cancelled": ("Booking {reference} cancelled",
                           "Hi {name},\n\nBooking {reference} is cancelled. Refund: {refund} {currency}.\n\n{brand}"),
     "partner_application_received": ("We received your partner application",

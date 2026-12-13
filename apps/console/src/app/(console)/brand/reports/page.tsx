@@ -5,8 +5,8 @@ import { CsvLink, GroupPicker, RangeForm, ReportTable } from "@/components/finan
 import { Loading, one, type Query } from "../../desk/ui";
 import { BrandHeader, brandContext, Refused } from "../ui";
 
-const GROUPS: [string, string][] = [["day", "Day"], ["month", "Month"], ["route", "Route"]];
-type Group = "day" | "month" | "route";
+const GROUPS: [string, string][] = [["day", "Day"], ["month", "Month"], ["route", "Route"], ["product", "Product"]];
+type Group = "day" | "month" | "route" | "product";
 
 export default function BrandReportsPage({ searchParams }: PageProps<"/brand/reports">) {
   return <Suspense fallback={<Loading />}><Report searchParams={searchParams} /></Suspense>;

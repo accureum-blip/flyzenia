@@ -23,7 +23,7 @@ from app.modules.pricing.schemas import (
     RuleOut,
 )
 
-RULE_COLUMNS = """r.id, r.name, r.kind::text as kind, r.percent, r.fixed_amount, r.currency, r.per_passenger,
+RULE_COLUMNS = """r.id, r.name, r.kind::text as kind, r.product, r.percent, r.fixed_amount, r.currency, r.per_passenger,
                   r.conditions, r.priority, r.effective_from, r.effective_to, r.is_active,
                   (r.is_active and r.effective_from <= now() and (r.effective_to is null or r.effective_to > now()))
                     as in_force,
@@ -104,13 +104,14 @@ async def _insert_rule(uow: UnitOfWork, *, kind: str, body: RuleIn, currency: st
         rid = (await uow.execute(
             """insert into public.pricing_rules
                  (name, kind, sales_channel, tenant_id, pricing_profile_id, partner_id, conditions, percent,
-                  fixed_amount, currency, per_passenger, priority, effective_from, effective_to, created_by)
+                  fixed_amount, currency, per_passenger, priority, effective_from, effective_to, created_by, product)
                values (:name, cast(:kind as public.pricing_rule_kind), cast(:channel as public.sales_channel),
                        :tenant, :profile, :partner,
-                       cast(:cond as jsonb), :pct, :fixed, :cur, :pp, :prio, coalesce(:ef, now()), :et, :by)
+                       cast(:cond as jsonb), :pct, :fixed, :cur, :pp, :prio, coalesce(:ef, now()), :et, :by,
+                       :product)
                returning id""",
-            {"name": body.name, "kind": kind, "channel": channel, "tenant": tenant_id, "profile": profile_id,
-             "partner": partner_id,
+            {"name": body.name, "product": body.product, "kind": kind, "channel": channel, "tenant": tenant_id,
+             "profile": profile_id, "partner": partner_id,
              "cond": json.dumps(conditions), "pct": body.percent, "fixed": body.fixed_amount, "cur": currency,
              "pp": body.per_passenger, "prio": body.priority, "ef": body.effective_from, "et": body.effective_to,
              "by": uow.principal.user_id if uow.principal else None})).scalar_one()

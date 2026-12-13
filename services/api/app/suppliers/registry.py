@@ -3,7 +3,7 @@ settings each adapter needs (the console renders its "Add API connection" form f
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from redis.asyncio import Redis
 
@@ -11,6 +11,8 @@ from app.suppliers.base import FlightProvider
 from app.suppliers.duffel import LIVE_URL as DUFFEL_URL
 from app.suppliers.duffel import DuffelProvider
 from app.suppliers.mock import MockFlightProvider
+from app.suppliers.mock_products import MockProductProvider
+from app.suppliers.products import Product, ProductProvider
 from app.suppliers.xml_agency import TEST_URL, XmlAgencyProvider
 
 
@@ -36,6 +38,7 @@ class AdapterInfo:
     description: str
     fields: tuple[SettingField, ...] = field(default_factory=tuple)
     test_defaults: Mapping[str, str] = field(default_factory=dict)   # public sandbox values, if any
+    product: str = "flight"           # what the connection sells: flight, hotel, car or cruise
 
     def split(self, values: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
         """Separate submitted values into stored settings and encrypted secrets; unknown keys are dropped."""
@@ -105,7 +108,28 @@ ADAPTERS: dict[str, AdapterInfo] = {
                          "changes."),
         ),
     ),
+    "mock_hotel": AdapterInfo(
+        key="mock_hotel", name="Test hotels (development)", product="hotel",
+        description="Built-in fictional hotels for trying the hotel pipeline end to end. Needs no credentials.",
+    ),
+    "mock_car": AdapterInfo(
+        key="mock_car", name="Test car rental (development)", product="car",
+        description="Built-in fictional car rentals for trying the car pipeline end to end. Needs no credentials.",
+    ),
+    "mock_cruise": AdapterInfo(
+        key="mock_cruise", name="Test cruises (development)", product="cruise",
+        description="Built-in fictional cruises for trying the cruise pipeline end to end. Needs no credentials.",
+    ),
 }
+
+MOCK_PRODUCT_ADAPTERS: dict[str, Product] = {"mock_hotel": "hotel", "mock_car": "car", "mock_cruise": "cruise"}
+
+
+def build_product_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
+                           secrets: Mapping[str, Any] | None = None) -> ProductProvider:
+    if adapter in MOCK_PRODUCT_ADAPTERS:
+        return MockProductProvider(code, MOCK_PRODUCT_ADAPTERS[adapter], redis)
+    raise ValueError(f"no hotel, car or cruise adapter registered for '{adapter}'")
 
 
 def build_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
@@ -116,4 +140,9 @@ def build_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str,
         return XmlAgencyProvider(code, settings or {}, secrets or {})
     if adapter == "duffel":
         return DuffelProvider(code, settings or {}, secrets or {})
+    if adapter in MOCK_PRODUCT_ADAPTERS:
+        # Hotels, cars and cruises share the booking calls (book, retrieve, ticket, cancel, check) with flights,
+        # so fulfilment and connection tests use them through this contract; search and price go through
+        # build_product_provider.
+        return cast(FlightProvider, build_product_provider(adapter, code, redis, settings, secrets))
     raise ValueError(f"no adapter registered for '{adapter}'")

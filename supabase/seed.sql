@@ -62,6 +62,24 @@ insert into public.provider_channel_settings (provider_id, scope_type, scope_val
   ('20000000-0000-0000-0000-000000000001', 'channel', 'b2b',         true, 10),
   ('20000000-0000-0000-0000-000000000001', 'channel', 'api',         true, 10);
 
+-- Test suppliers for hotels, cars and cruises (docs/AGENCY_CRM.md, part D).
+insert into public.flight_api_providers (id, code, name, adapter, product, is_enabled, timeout_ms) values
+  ('20000000-0000-0000-0000-000000000011', 'mock_hotels',  'Test Hotels (dev)',      'mock_hotel',  'hotel',  true, 5000),
+  ('20000000-0000-0000-0000-000000000012', 'mock_cars',    'Test Car Rental (dev)',  'mock_car',    'car',    true, 5000),
+  ('20000000-0000-0000-0000-000000000013', 'mock_cruises', 'Test Cruises (dev)',     'mock_cruise', 'cruise', true, 5000);
+
+insert into public.provider_channel_settings (provider_id, scope_type, scope_value, is_enabled, priority)
+select p.id, 'channel', c, true, 10
+from (values ('20000000-0000-0000-0000-000000000011'::uuid), ('20000000-0000-0000-0000-000000000012'::uuid),
+             ('20000000-0000-0000-0000-000000000013'::uuid)) p(id)
+cross join unnest(array['b2c', 'white_label']) c;
+
+insert into public.pricing_rules (name, kind, sales_channel, tenant_id, percent, fixed_amount, currency, per_passenger, priority, product) values
+  ('Platform hotel markup',        'markup', null,          null,                                   10.0, 0, 'USD', false, 100, 'hotel'),
+  ('Platform car markup',          'markup', null,          null,                                   8.0,  0, 'USD', false, 100, 'car'),
+  ('Platform cruise markup',       'markup', null,          null,                                   6.0,  0, 'USD', false, 100, 'cruise'),
+  ('Demo brand hotel markup',      'markup', 'white_label', '00000000-0000-0000-0000-0000000000b1', 12.0, 0, 'EUR', false, 50,  'hotel');
+
 insert into public.pricing_rules (name, kind, sales_channel, tenant_id, percent, fixed_amount, currency, per_passenger, priority) values
   ('Platform default markup',     'markup',      null,          null,                                   5.0, 0,  'USD', false, 100),
   ('B2C booking fee',             'service_fee', 'b2c',         null,                                   0,   12, 'USD', false, 100),
@@ -349,7 +367,9 @@ values ('00000000-0000-0000-0000-0000000000b1', 'Demo Travel Brand', 'Fly furthe
         'Demo Travel Brand GmbH · Musterstraße 1 · Berlin', 'help@demo.local', '+49 30 1234567');
 insert into public.tenant_settings (tenant_id, currencies) values
   ('00000000-0000-0000-0000-0000000000b1', array['EUR', 'GBP', 'USD']);
-update public.tenant_settings set currencies = array['USD', 'EUR', 'GBP']
+update public.tenant_settings set currencies = array['USD', 'EUR', 'GBP'],
+       allowed_products = array['flights', 'hotels', 'cars', 'cruises'],
+       products = array['flights', 'hotels', 'cars', 'cruises']
  where tenant_id = '00000000-0000-0000-0000-000000000001';
 
 insert into public.subscription_plans (id, code, name, description, currency, monthly_fee, included_bookings, booking_fee,

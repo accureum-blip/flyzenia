@@ -44,6 +44,11 @@ def _amt(v: Decimal | str, currency: str) -> str:
     return f"{Decimal(v):,.2f} {currency}"
 
 
+PRODUCT_LABEL = {"hotel": "Hotel stay", "car": "Car rental", "cruise": "Cruise"}
+START_END = {"hotel": ("Check-in", "Check-out"), "car": ("Pick-up", "Drop-off"),
+             "cruise": ("Embarkation", "Disembarkation")}
+
+
 def _header(doc: Document, brand: Brand, heading: str, b: BookingOut) -> None:
     doc.band(brand.color)
     doc.text(MARGIN, brand.name, size=16, bold=True, width=300)
@@ -56,7 +61,8 @@ def _header(doc: Document, brand: Brand, heading: str, b: BookingOut) -> None:
     doc.text(360, f"Status: {b.status.replace('_', ' ')}", size=9)
     doc.line(9)
     if b.supplier_reference:
-        doc.text(360, f"Airline reference: {b.supplier_reference}", size=9)
+        who = "Airline" if b.product == "flight" else "Supplier"
+        doc.text(360, f"{who} reference: {b.supplier_reference}", size=9)
         doc.line(9)
     doc.text(360, f"Booked: {b.created_at:%d %b %Y}", size=9)
     doc.line(9, 14)
@@ -72,7 +78,48 @@ def _footer(doc: Document, brand: Brand, note: str) -> None:
         doc.line(8)
 
 
+def voucher_pdf(b: BookingOut, brand: Brand) -> bytes:
+    """Hotels, cars and cruises: one voucher with the stay, rental or cabin, and the guests."""
+    doc = Document(f"{brand.name} voucher {b.reference}")
+    _header(doc, brand, "VOUCHER", b)
+    for item in b.items:
+        stay = item.stay
+        if stay is None:
+            continue
+        start, end = START_END.get(item.product_type, ("From", "To"))
+        doc.text(MARGIN, f"{PRODUCT_LABEL.get(item.product_type, 'Booking')}: {stay.name}", size=12, bold=True,
+                 width=495)
+        doc.line(12, 4)
+        doc.text(MARGIN, f"{stay.category} · {stay.location_name}", size=9, width=495)
+        doc.line(9, 8)
+        rows = [(start, f"{item.departure_at:%a %d %b %Y %H:%M}" if item.departure_at else ""),
+                (end, f"{item.arrival_at:%a %d %b %Y %H:%M}" if item.arrival_at else "")]
+        rows += [(k.replace("_", " ").capitalize(), str(v)) for k, v in stay.facts.items()]
+        if stay.features:
+            rows.append(("Included", ", ".join(stay.features)))
+        for label, value in rows:
+            doc.row([(MARGIN, 120, label, "left"), (172, 373, value, "left")])
+        doc.line(4, 10)
+        if stay.cancellation_policy:
+            doc.text(MARGIN, f"Cancellation: {stay.cancellation_policy}", size=8, width=495)
+            doc.line(8, 10)
+
+    doc.text(MARGIN, "Guests", size=11, bold=True)
+    doc.line(11, 6)
+    doc.row([(MARGIN, 250, "Name", "left"), (305, 80, "Type", "left"), (390, 155, "Voucher number", "left")],
+            bold=True)
+    doc.rule()
+    for p in b.passengers:
+        name = " ".join(x for x in ((p.title or "").capitalize(), p.given_name, p.family_name.upper()) if x)
+        doc.row([(MARGIN, 250, name, "left"), (305, 80, p.passenger_type, "left"),
+                 (390, 155, p.ticket_number or "not issued yet", "left")])
+    _footer(doc, brand, "Show this voucher on arrival with photo ID for the lead guest. Times are local.")
+    return doc.render()
+
+
 def itinerary_pdf(b: BookingOut, brand: Brand) -> bytes:
+    if b.product != "flight":
+        return voucher_pdf(b, brand)
     doc = Document(f"{brand.name} itinerary {b.reference}")
     _header(doc, brand, "E-TICKET AND ITINERARY", b)
 
@@ -131,9 +178,14 @@ def receipt_pdf(b: BookingOut, brand: Brand, fees: Decimal, extras: Decimal) -> 
             doc.text(MARGIN, line, width=300)
             doc.line()
     doc.line(4)
-    route = " / ".join(f"{i.origin}-{i.destination}" for i in b.items if i.origin and i.destination)
     pax = len(b.passengers)
-    lines = [(f"Flights {route} ({pax} passenger{'s' if pax > 1 else ''})", b.total_amount - fees - extras)]
+    stay = b.items[0].stay if b.items else None
+    if stay is not None:
+        what = f"{PRODUCT_LABEL.get(b.product, 'Booking')}: {stay.name} ({pax} guest{'s' if pax > 1 else ''})"
+    else:
+        route = " / ".join(f"{i.origin}-{i.destination}" for i in b.items if i.origin and i.destination)
+        what = f"Flights {route} ({pax} passenger{'s' if pax > 1 else ''})"
+    lines = [(what, b.total_amount - fees - extras)]
     if fees:
         lines.append(("Service fee", fees))
     if extras:
@@ -157,7 +209,8 @@ def receipt_pdf(b: BookingOut, brand: Brand, fees: Decimal, extras: Decimal) -> 
             doc.row([(MARGIN, 370, "Refunded", "left"), (435, 110, _amt(-p.refunded_amount, cur), "right")])
     doc.rule()
     doc.row([(300, 130, "Paid", "left"), (435, 110, _amt(captured - refunded, cur), "right")], bold=True)
-    _footer(doc, brand, f"Prices include airline taxes. Payment received by card on behalf of {brand.name}.")
+    taxes = "airline taxes" if b.product == "flight" else "taxes"
+    _footer(doc, brand, f"Prices include {taxes}. Payment received by card on behalf of {brand.name}.")
     return doc.render()
 
 
@@ -166,7 +219,8 @@ async def render(uow: UnitOfWork, booking_id: UUID, kind: Kind) -> tuple[str, by
     b = await queries.get_booking(uow, booking_id)
     brand = await _brand(uow, b.tenant_id)
     if kind == "itinerary":
-        return f"itinerary-{b.reference}.pdf", itinerary_pdf(b, brand)
+        name = "itinerary" if b.product == "flight" else "voucher"
+        return f"{name}-{b.reference}.pdf", itinerary_pdf(b, brand)
     async with uow.system():
         s = (await uow.execute("select fees_amount, extras_amount from public.booking_commercial_snapshots "
                                "where booking_id = :b", {"b": booking_id})).one()

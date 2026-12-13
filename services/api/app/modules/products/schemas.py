@@ -1,0 +1,80 @@
+"""Hotels, cars and cruises: search, offer and booking payloads (docs/AGENCY_CRM.md, part D)."""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.modules.bookings.schemas import ContactIn, PassengerIn, SavedTravellerRef
+from app.modules.search.schemas import OfferSourceOut, PriceOut
+
+ProductName = Literal["hotel", "car", "cruise"]
+
+
+class ProductSearchRequest(BaseModel):
+    location: str = Field(min_length=3, max_length=3, description="City, airport or port code (3 letters)")
+    start_date: date = Field(description="Check-in, pick-up or sailing date")
+    end_date: date = Field(description="Check-out, drop-off or return date")
+    adults: int = Field(1, ge=1, le=9)
+    children: int = Field(0, ge=0, le=8)
+    rooms: int = Field(1, ge=1, le=5, description="Hotels only")
+
+    @field_validator("location", mode="before")
+    @classmethod
+    def _upper(cls, v: str) -> str:
+        return v.strip().upper() if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def _dates(self) -> "ProductSearchRequest":
+        if self.start_date < datetime.now(UTC).date():
+            raise ValueError("start_date must not be in the past")
+        if self.end_date <= self.start_date:
+            raise ValueError("end_date must be after start_date")
+        if self.end_date - self.start_date > timedelta(days=60):
+            raise ValueError("at most 60 days")
+        return self
+
+
+class ProductOfferOut(BaseModel):
+    id: UUID
+    product: ProductName
+    name: str = Field(description="Hotel name, car model, or ship and itinerary")
+    category: str
+    location: str
+    location_name: str
+    start_at: datetime = Field(description="Check-in, pick-up or embarkation")
+    end_at: datetime = Field(description="Check-out, drop-off or disembarkation")
+    guests: dict[str, int]
+    refundable: bool
+    cancellation_policy: str
+    features: list[str]
+    facts: dict[str, Any] = Field(description="Supplier facts: address, check-in time, pick-up desk, cabin")
+    price: PriceOut
+    expires_at: datetime
+    source: OfferSourceOut | None = None
+
+
+class ProductSearchResponse(BaseModel):
+    search_id: UUID
+    product: ProductName
+    currency: str
+    offers: list[ProductOfferOut]
+    providers_queried: int
+    providers_failed: int
+
+
+class ProductPricedOfferOut(ProductOfferOut):
+    price_changed: bool
+    previous_total: Decimal | None = None
+
+
+class ProductBookingCreate(BaseModel):
+    offer_id: UUID
+    expected_total: Decimal = Field(description="Total the customer agreed to; a different current price is rejected")
+    guests: list[PassengerIn | SavedTravellerRef] = Field(min_length=1, max_length=17,
+                                                         description="Everyone staying, driving or sailing; "
+                                                                     "the first adult is the lead guest")
+    contact: ContactIn
+    save_travellers: bool = Field(False, description="Save newly entered guests to my account for next time")

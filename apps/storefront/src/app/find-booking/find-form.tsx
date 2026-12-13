@@ -43,7 +43,7 @@ export function FindBookingForm() {
           <ul className="flex flex-col gap-2 border-t pt-3 text-sm">
             {b.items.map((it) => (
               <li key={it.sequence} className="flex flex-wrap justify-between gap-2">
-                <span className="font-medium">{it.origin} → {it.destination}</span>
+                <span className="font-medium">{it.stay ? `${it.stay.name} (${it.origin})` : `${it.origin} → ${it.destination}`}</span>
                 {it.departure_at && <span className="text-slate-500">Departs {when(it.departure_at)} (UTC)</span>}
               </li>
             ))}

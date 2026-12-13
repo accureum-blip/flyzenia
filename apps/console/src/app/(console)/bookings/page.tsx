@@ -56,7 +56,7 @@ async function BookingTable({ searchParams }: { searchParams: Promise<Query> }) 
             <td className="py-1.5 pr-4 font-mono"><Link href={`/bookings/${b.id}`} className="font-medium text-indigo-600 hover:underline">{b.reference}</Link></td>
             <td className="pr-4"><StatusBadge status={b.status} /></td>
             <td className="pr-4">{b.sales_channel}</td>
-            <td className="pr-4">{b.origin}→{b.destination}</td>
+            <td className="pr-4">{b.title ? `${b.product}: ${b.title} (${b.origin})` : `${b.origin}→${b.destination}`}</td>
             <td className="pr-4">{when(b.departure_at)}</td>
             <td className="pr-4">{b.lead_passenger}</td>
             <td className="pr-4 text-slate-600">{b.provider_name ?? "—"}</td>

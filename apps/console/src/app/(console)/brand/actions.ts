@@ -1,5 +1,6 @@
 "use server";
 
+import type { RuleProduct } from "@/lib/products";
 import { serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { type FormState, problem, text } from "@/lib/forms";
@@ -134,6 +135,7 @@ export async function addRule(_: FormState, form: FormData): Promise<FormState> 
     params: { path: tenant(form) },
     body: {
       kind: String(form.get("kind")) as "markup" | "service_fee",
+      product: String(form.get("product") || "flight") as RuleProduct,
       name: String(form.get("name") ?? ""),
       percent: String(form.get("percent") || "0"),
       fixed_amount: String(form.get("fixed_amount") || "0"),

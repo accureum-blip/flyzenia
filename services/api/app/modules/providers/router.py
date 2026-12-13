@@ -232,6 +232,7 @@ class AdapterOut(BaseModel):
     description: str
     fields: list[AdapterFieldOut]
     test_defaults: dict[str, str] = Field(description="Public sandbox values (pre-fill for test connections)")
+    product: str = Field("flight", description="What connections of this adapter sell: flight, hotel, car, cruise")
 
 
 class ConnectionCreate(BaseModel):
@@ -320,6 +321,7 @@ async def _store_secrets(uow: Uow, provider_id: UUID, environment: str, secrets:
 async def list_adapters(principal: CurrentPrincipal, uow: Uow) -> list[AdapterOut]:
     await require_permission(uow, "providers.read")
     return [AdapterOut(key=a.key, name=a.name, description=a.description, test_defaults=dict(a.test_defaults),
+                       product=a.product,
                        fields=[AdapterFieldOut(key=f.key, label=f.label, kind=f.kind, required=f.required,
                                                default=f.default, help=f.help, options=list(f.options))
                                for f in a.fields])
@@ -337,9 +339,10 @@ async def create_connection(body: ConnectionCreate, principal: CurrentPrincipal,
             raise Conflict(f"A connection with code '{body.code}' already exists")
         provider_id = (await uow.execute(
             """insert into public.flight_api_providers
-                 (code, name, adapter, is_enabled, timeout_ms, settings, environment, created_by)
-               values (:code, :name, :adapter, :en, :t, cast(:settings as jsonb), :env, :by) returning id""",
-            {"code": body.code, "name": body.name, "adapter": body.adapter, "en": body.is_enabled,
+                 (code, name, adapter, product, is_enabled, timeout_ms, settings, environment, created_by)
+               values (:code, :name, :adapter, :product, :en, :t, cast(:settings as jsonb), :env, :by) returning id""",
+            {"code": body.code, "name": body.name, "adapter": body.adapter, "product": ADAPTERS[body.adapter].product,
+             "en": body.is_enabled,
              "t": body.timeout_ms, "settings": _json(settings), "env": body.environment,
              "by": principal.user_id})).scalar_one()
         for channel in body.channels:

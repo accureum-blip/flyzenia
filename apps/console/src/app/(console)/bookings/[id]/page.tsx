@@ -75,8 +75,17 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <section>
-        <h2 className="mb-2 font-semibold">Itinerary</h2>
-        {b.items.map((i) => (
+        <h2 className="mb-2 font-semibold">{b.product === "flight" ? "Itinerary" : `Booked ${b.product}`}</h2>
+        {b.items.map((i) => i.stay ? (
+          <div key={i.sequence}>
+            <div className="font-medium">{i.stay.name}</div>
+            <div className="text-slate-600">{i.stay.category} · {i.stay.location_name} · {when(i.departure_at)} → {when(i.arrival_at)}</div>
+            <div className="text-xs text-slate-500">
+              {Object.entries(i.stay.facts ?? {}).map(([k, v]) => `${k.replace("_", " ")}: ${String(v)}`).join(" · ")}
+            </div>
+            {i.stay.cancellation_policy && <div className="text-xs text-slate-500">{i.stay.cancellation_policy}</div>}
+          </div>
+        ) : (
           <div key={i.sequence}>{i.origin}→{i.destination} · {when(i.departure_at)} → {when(i.arrival_at)} ·{" "}
             {i.segments.map((s) => s.flight_number).join(", ")} · {i.fare_brand}</div>
         ))}

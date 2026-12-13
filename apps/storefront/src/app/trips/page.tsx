@@ -28,7 +28,7 @@ async function Trips() {
             <div>
               <div className="font-mono font-semibold">{b.reference}</div>
               <div className="text-sm text-slate-500">
-                {b.origin} → {b.destination}
+                {b.title ? `${b.title} (${b.origin})` : `${b.origin} → ${b.destination}`}
                 {b.departure_at && ` · ${new Date(b.departure_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}`}
                 {b.lead_passenger && ` · ${b.lead_passenger}`}
               </div>

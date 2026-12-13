@@ -2,6 +2,7 @@ import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { money, when } from "@/lib/format";
+import { PLURAL, RULE_PRODUCTS } from "@/lib/products";
 import { permissionCodes, requireMe } from "@/lib/session";
 import { Loading, type Query } from "../../desk/ui";
 import { addRule, endRule } from "../actions";
@@ -25,13 +26,21 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
     <div className="flex flex-col gap-6 text-sm">
       <BrandHeader brand={b} suffix={suffix} active="/brand/pricing" />
       <p className="max-w-3xl text-slate-600">
-        Your markup and service fee are added to the airline fare on your storefront. Where several rules match, the lowest
+        Your markup and service fee are added to the supplier price on your storefront, with separate rules for each
+        product you sell (per passenger means per guest for hotels, cars and cruises). Where several rules match, the lowest
         priority number wins; rules limited to a route beat general ones of the same priority only if their priority is lower.
         Changes apply to new searches; booked trips keep their price. Amounts are in {b.settings.default_currency}.
       </p>
       {canManage && b.kind === "white_label" && (
         <ActionForm action={addRule} className="flex flex-wrap items-end gap-3">
           <Hidden tenantId={b.id} />
+          <Field label="Product">
+            <select name="product" className={inputClass}>
+              {RULE_PRODUCTS.filter(([code]) => b.settings.allowed_products.includes(PLURAL[code])).map(([code, label]) => (
+                <option key={code} value={code}>{label}</option>
+              ))}
+            </select>
+          </Field>
           <Field label="Type">
             <select name="kind" className={inputClass}><option value="markup">Markup</option><option value="service_fee">Service fee</option></select>
           </Field>
@@ -49,7 +58,7 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
         <table>
           <thead>
             <tr className="text-left text-slate-500">
-              <th className="pr-4">Rule</th><th className="pr-4">Type</th><th className="pr-4">Amount</th><th className="pr-4">Applies to</th>
+              <th className="pr-4">Rule</th><th className="pr-4">Product</th><th className="pr-4">Type</th><th className="pr-4">Amount</th><th className="pr-4">Applies to</th>
               <th className="pr-4">Priority</th><th className="pr-4">From</th><th className="pr-4">Status</th><th></th>
             </tr>
           </thead>
@@ -57,12 +66,13 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
             {(rules ?? []).map((r) => (
               <tr key={r.id} className={`border-t ${r.in_force ? "" : "text-slate-400"}`}>
                 <td className="py-1.5 pr-4">{r.name}</td>
+                <td className="pr-4">{r.product ?? "flight"}</td>
                 <td className="pr-4">{r.kind.replace("_", " ")}</td>
                 <td className="pr-4">
                   {Number(r.percent) > 0 && `${Number(r.percent)} %`}{Number(r.percent) > 0 && Number(r.fixed_amount) > 0 && " + "}
                   {Number(r.fixed_amount) > 0 && money(r.fixed_amount, r.currency)}{r.per_passenger && " per passenger"}
                 </td>
-                <td className="pr-4">{Object.keys(r.conditions).length ? Object.entries(r.conditions).map(([k, v]) => `${k} ${v}`).join(", ") : "all flights"}</td>
+                <td className="pr-4">{Object.keys(r.conditions).length ? Object.entries(r.conditions).map(([k, v]) => `${k} ${v}`).join(", ") : `all ${r.product === "flight" || !r.product ? "flights" : `${r.product}s`}`}</td>
                 <td className="pr-4">{r.priority}</td>
                 <td className="pr-4">{when(r.effective_from)}</td>
                 <td className="pr-4">{r.in_force ? "in force" : `ended ${when(r.effective_to)}`}</td>

@@ -120,15 +120,29 @@ class ScheduleChangeOut(BaseModel):
     resolved_at: datetime | None
 
 
+class StayOut(BaseModel):
+    """A hotel stay, car rental or cruise cabin (empty for flights)."""
+    name: str = Field(description="Hotel name, car model, or ship and itinerary")
+    category: str
+    location: str
+    location_name: str
+    features: list[str] = Field(default_factory=list)
+    cancellation_policy: str | None = None
+    facts: dict[str, Any] = Field(default_factory=dict,
+                                  description="Supplier facts for the voucher: address, check-in time, pick-up desk")
+
+
 class ItemOut(BaseModel):
     sequence: int
+    product_type: str = Field("flight", description="flight, hotel, car or cruise")
     origin: str | None
     destination: str | None
-    departure_at: datetime | None
-    arrival_at: datetime | None
+    departure_at: datetime | None = Field(description="Departure, check-in, pick-up or embarkation")
+    arrival_at: datetime | None = Field(description="Arrival, check-out, drop-off or disembarkation")
     segments: list[SegmentOut]
     fare_brand: str | None
     refundable: bool | None
+    stay: StayOut | None = None
 
 
 class PassengerOut(BaseModel):
@@ -203,6 +217,8 @@ class BookingSummary(CurrencyAmounts, BaseModel):
     sales_channel: str
     currency: str
     total_amount: Decimal
+    product: str = "flight"
+    title: str | None = Field(None, description="Hotel, car or cruise name (empty for flights)")
     origin: str | None
     destination: str | None
     departure_at: datetime | None
@@ -266,6 +282,7 @@ class BookingOut(CurrencyAmounts, BaseModel):
     status: str
     sales_channel: str
     tenant_id: UUID
+    product: str = Field("flight", description="flight, hotel, car or cruise")
     currency: str
     total_amount: Decimal
     contact_email: str
