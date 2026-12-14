@@ -2,7 +2,7 @@
 shared storefront secret. Rate limits such as Find my booking then count per shopper; a forwarded address without
 the right secret is ignored."""
 
-import random
+import secrets
 
 import pytest
 
@@ -28,8 +28,8 @@ def test_client_ip_trusts_only_the_storefront_secret():
 
 
 async def test_find_my_booking_limit_is_per_shopper(client):
-    a = f"198.51.100.{random.randint(1, 254)}"
-    b = f"203.0.113.{random.randint(1, 254)}"
+    a = f"198.51.100.{secrets.randbelow(254) + 1}"
+    b = f"203.0.113.{secrets.randbelow(254) + 1}"
     for _ in range(10):
         assert (await client.post("/v1/bookings/find", json=FIND, headers=shopper(a))).status_code == 404
     assert (await client.post("/v1/bookings/find", json=FIND, headers=shopper(a))).status_code == 429

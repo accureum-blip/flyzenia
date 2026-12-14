@@ -349,6 +349,7 @@ goes in a task definition or an image.
 | `SUPABASE_SECRET_KEY` | api, worker | §4.1 |
 | `PII_ENCRYPTION_KEY` | api, worker | `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `MARKETING_LINK_SECRET` | api, worker | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `FORWARDED_ALLOW_IPS` | api | not secret: the VPC CIDR, e.g. `10.20.0.0/16` (the load balancer's network; see the ECS services step below) |
 | `STOREFRONT_SECRET` | api, storefront (same value) | `python -c "import secrets; print(secrets.token_urlsafe(48))"`. The storefront sends it with the shopper's address (last `X-Forwarded-For` entry, added by the edge), so rate limits such as Find my booking and the contact form count per shopper rather than per storefront task |
 | `PAYMENT_WEBHOOK_SECRET` | api | shared with the payment provider; signs `/v1/webhooks/payments/{gateway}` (endpoint is off while unset) |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | api, worker | §7 (after gap G1) |
@@ -427,8 +428,10 @@ console a Service Connect name for it.
 | `storefront` | `flyzenia/storefront` | image default | 512 / 1024 | 3000 | NLB TCP; Caddy proxies |
 | `edge` | `flyzenia/edge` | image default | 256 / 512 | 80, 443 | NLB TCP 443 |
 
-   The API image already runs `uvicorn --proxy-headers --forwarded-allow-ips *`, so client IPs come from the
-   ALB's `X-Forwarded-For`. Rate limits and audit logs depend on that.
+   The API image runs `uvicorn --proxy-headers` and believes `X-Forwarded-For` only from `FORWARDED_ALLOW_IPS`.
+   Set it on the `api` service to the VPC CIDR (for example `10.20.0.0/16`), where the ALB's nodes live. The client
+   address is then the one the ALB appended, so a caller cannot pick its own address by sending the header. Rate
+   limits and audit logs depend on that. `*` would believe the caller and is refused in staging and production.
 
 4. Create the services in the private subnets with no public IP:
 
@@ -787,6 +790,7 @@ All settings are in `services/api/app/core/config.py`; names are case-insensitiv
 | `PII_ENCRYPTION_KEY` | dev key | secret; required outside local/test |
 | `MARKETING_LINK_SECRET` | dev value | secret; required outside local/test |
 | `STOREFRONT_SECRET` | dev value | secret shared with the storefront; required outside local/test |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | proxies whose `X-Forwarded-For` is believed (VPC CIDR on AWS); `*` refused outside local/test |
 | `MARKETING_CLICKS_PER_MINUTE` | `30` | per link |
 | `MARKETING_VISITOR_CLICKS_PER_HOUR` | `20` | per visitor and channel |
 | `PAYMENT_WEBHOOK_SECRET` | unset | secret; enables the chargeback webhook |

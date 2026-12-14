@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     # The edge's public IPv4 address, shown to agencies as an A record once the platform approves their domain
     # (the CNAME to edge_hostname is offered as the alternative). Empty: only the CNAME is shown.
     edge_ip: str = ""
+    # Proxies whose X-Forwarded-For is believed (uvicorn reads the same FORWARDED_ALLOW_IPS variable): addresses or
+    # networks, comma-separated, e.g. the VPC CIDR the load balancer sits in. The client is then the rightmost
+    # address not in this list, i.e. the one the load balancer itself added. "*" would take the leftmost address,
+    # which callers can forge, so it is refused outside local/test.
+    forwarded_allow_ips: str = "127.0.0.1"
     domain_verification: Literal["dns", "mock"] = "mock"
     storefront_url: str = "http://localhost:3000"
 
@@ -112,6 +117,14 @@ class Settings(BaseSettings):
             raise ValueError("EDGE_IP must be an IPv4 address")
         return v
 
+    @field_validator("forwarded_allow_ips")
+    @classmethod
+    def _forwarded(cls, v: str) -> str:
+        for item in (x.strip() for x in v.split(",")):
+            if item and item != "*":
+                ipaddress.ip_network(item, strict=False)  # raises for anything that is not an address or network
+        return v.strip()
+
     @model_validator(mode="after")
     def _no_dev_secrets_outside_local(self) -> "Settings":
         if self.environment in ("staging", "production"):
@@ -121,6 +134,8 @@ class Settings(BaseSettings):
                 raise ValueError("MARKETING_LINK_SECRET must be set outside local/test")
             if self.storefront_secret.get_secret_value() == DEV_STOREFRONT_SECRET:
                 raise ValueError("STOREFRONT_SECRET must be set outside local/test")
+            if "*" in (x.strip() for x in self.forwarded_allow_ips.split(",")):
+                raise ValueError("FORWARDED_ALLOW_IPS must list the load balancer's network, not '*'")
             if self.jobs_mode != "celery":
                 raise ValueError("JOBS_MODE must be 'celery' outside local/test")
             if self.domain_verification != "dns":
