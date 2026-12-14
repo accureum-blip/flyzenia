@@ -3225,6 +3225,126 @@
         }
       }
     },
+    "/v1/partner/branding": {
+      "get": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "My brand on customers' documents and emails, and whether I may use my own",
+        "operationId": "get_branding_v1_partner_branding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBrandingOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "Set my brand (when allowed; organisation.manage)",
+        "operationId": "put_branding_v1_partner_branding_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerBrandingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBrandingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/partner/branding/logo": {
+      "post": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "Upload my logo (PNG, JPEG or WebP, up to 1 MB)",
+        "operationId": "upload_branding_logo_v1_partner_branding_logo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_branding_logo_v1_partner_branding_logo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBrandingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "partner-portal"
+        ],
+        "summary": "Remove my logo",
+        "operationId": "delete_branding_logo_v1_partner_branding_logo_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBrandingOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/partner/organisation": {
       "get": {
         "tags": [
@@ -20768,6 +20888,21 @@
         ],
         "title": "BillingRunOut"
       },
+      "Body_upload_branding_logo_v1_partner_branding_logo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_branding_logo_v1_partner_branding_logo_post"
+      },
       "Body_upload_document_v1_partner_documents_post": {
         "properties": {
           "doc_type": {
@@ -26707,6 +26842,12 @@
           "terms": {
             "$ref": "#/components/schemas/ResellerTermsIn"
           },
+          "allow_branding": {
+            "type": "boolean",
+            "title": "Allow Branding",
+            "description": "Let it put its own brand (logo, name, colour, contact details) on its customers' documents and emails instead of yours",
+            "default": false
+          },
           "message": {
             "anyOf": [
               {
@@ -26805,6 +26946,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "allow_branding": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Branding",
+            "description": "It may put its own brand on its customers' documents and emails; only for partners directly below you"
           }
         },
         "type": "object",
@@ -26838,10 +26991,23 @@
               }
             ],
             "title": "Account Reference"
+          },
+          "allow_branding": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Branding",
+            "description": "Allow or withdraw its own branding"
           }
         },
         "type": "object",
-        "title": "DownstreamUpdate"
+        "title": "DownstreamUpdate",
+        "description": "Only the fields given are changed."
       },
       "EarningOut": {
         "properties": {
@@ -30981,6 +31147,167 @@
           "team_name"
         ],
         "title": "PartnerBookingSummary"
+      },
+      "PartnerBrandingIn": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Display Name",
+            "description": "Name shown to your customers"
+          },
+          "primary_color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Primary Color",
+            "default": "#0f172a"
+          },
+          "support_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254,
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Email"
+          },
+          "support_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Phone"
+          },
+          "footer_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footer Text",
+            "description": "Company details printed at the bottom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "display_name"
+        ],
+        "title": "PartnerBrandingIn"
+      },
+      "PartnerBrandingOut": {
+        "properties": {
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "description": "You may use your own brand"
+          },
+          "allowed_reason": {
+            "type": "string",
+            "title": "Allowed Reason"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "primary_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Color"
+          },
+          "support_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Email"
+          },
+          "support_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Phone"
+          },
+          "footer_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footer Text"
+          },
+          "shown": {
+            "$ref": "#/components/schemas/ShownBrand",
+            "description": "What your customers see now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed",
+          "allowed_reason",
+          "can_manage",
+          "display_name",
+          "logo_url",
+          "primary_color",
+          "support_email",
+          "support_phone",
+          "footer_text",
+          "shown"
+        ],
+        "title": "PartnerBrandingOut"
       },
       "PartnerCreate": {
         "properties": {
@@ -37710,6 +38037,42 @@
           "users"
         ],
         "title": "SetupOut"
+      },
+      "ShownBrand": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "own, upstream (a partner above yours) or platform"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "primary_color": {
+            "type": "string",
+            "title": "Primary Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "name",
+          "logo_url",
+          "primary_color"
+        ],
+        "title": "ShownBrand"
       },
       "SpendLine": {
         "properties": {

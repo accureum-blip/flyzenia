@@ -21,6 +21,7 @@ from app.core.pdf import A4, MARGIN, Document, Image
 from app.core.runtime import runtime
 from app.modules.bookings import queries
 from app.modules.bookings.schemas import BookingOut
+from app.modules.partners import branding as partner_branding
 from app.modules.whitelabel.brands import logo_url
 
 Kind = Literal["itinerary", "receipt"]
@@ -234,7 +235,9 @@ def receipt_pdf(b: BookingOut, brand: Brand, fees: Decimal, extras: Decimal) -> 
         doc.row([(300, 130, f"Balance due by {d.balance_due_at:%d %b %Y}", "left"),
                  (435, 110, _amt(d.balance_amount, cur), "right")], bold=True)
     taxes = "airline taxes" if b.product == "flight" else "taxes"
-    _footer(doc, brand, f"Prices include {taxes}. Payment received by card on behalf of {brand.name}.")
+    by_card = any(p.method == "card" and p.captured_amount > 0 for p in b.payments)
+    paid = f"Payment received by card on behalf of {brand.name}." if by_card else f"Issued by {brand.name}."
+    _footer(doc, brand, f"Prices include {taxes}. {paid}")
     return doc.render()
 
 
@@ -242,6 +245,12 @@ async def render(uow: UnitOfWork, booking_id: UUID, kind: Kind) -> tuple[str, by
     """(filename, PDF). get_booking applies the caller's visibility."""
     b = await queries.get_booking(uow, booking_id)
     brand = await _brand(uow, b.tenant_id)
+    if b.partner_id is not None:
+        own = await partner_branding.effective(uow, b.partner_id)
+        if own is not None:   # the selling agency's own brand (or its distributor's)
+            contact = " · ".join(x for x in (own.support_email, own.support_phone) if x)
+            logo = await logo_for_pdf(runtime().redis, own.logo_path, partner_branding.logo_url(own.logo_path))
+            brand = Brand(name=own.name, color=own.color, contact=contact, footer=own.footer, logo=logo)
     if kind == "itinerary":
         name = "itinerary" if b.product == "flight" else "voucher"
         async with uow.system():

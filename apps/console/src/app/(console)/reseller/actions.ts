@@ -57,9 +57,22 @@ export async function referPartner(_: FormState, form: FormData): Promise<FormSt
       registration_number: text(form, "registration_number") ?? null,
       account_reference: text(form, "account_reference") ?? null,
       message: text(form, "message") ?? null,
+      allow_branding: form.get("allow_branding") === "on",
       terms,
     },
   });
   refresh();
   return error ? problem(error) : { ok: "Referred. The platform team will verify the company and invite its owner." };
+}
+
+export async function setBranding(_: FormState, form: FormData): Promise<FormState> {
+  const allowed = form.get("allow_branding") === "true";
+  const api = await serverApi();
+  const { error } = await api.PATCH("/v1/reseller/downstream/{partner_id}", {
+    params: { path: { partner_id: String(form.get("partner_id")) } },
+    body: { allow_branding: allowed },
+  });
+  refresh();
+  return error ? problem(error)
+    : { ok: allowed ? "Allowed: they can now set their own brand." : "Withdrawn: their customers see your brand again." };
 }

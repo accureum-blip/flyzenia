@@ -15,7 +15,7 @@ from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission
 from app.modules.admin import service as admin_service
 from app.modules.admin.schemas import RoleAssignmentCreate
-from app.modules.partners import documents, members, organisation, queries, service
+from app.modules.partners import branding, documents, members, organisation, queries, service
 from app.modules.partners.access import my_membership
 from app.modules.partners.schemas import (
     ApplicationReceipt,
@@ -237,6 +237,32 @@ async def upload_document(principal: CurrentPrincipal, uow: Uow, doc_type: Annot
 async def my_download(document_id: UUID, principal: CurrentPrincipal, uow: Uow) -> DownloadLink:
     m = await my_membership(uow)
     return await documents.download_link(uow, m.partner_id, document_id, as_member=m)
+
+
+@portal_router.get("/branding", response_model=branding.PartnerBrandingOut,
+                   summary="My brand on customers' documents and emails, and whether I may use my own")
+async def get_branding(principal: CurrentPrincipal, uow: Uow) -> branding.PartnerBrandingOut:
+    return await branding.get_mine(uow, await my_membership(uow))
+
+
+@portal_router.put("/branding", response_model=branding.PartnerBrandingOut,
+                   summary="Set my brand (when allowed; organisation.manage)")
+async def put_branding(body: branding.PartnerBrandingIn, principal: CurrentPrincipal,
+                       uow: Uow) -> branding.PartnerBrandingOut:
+    return await branding.update(uow, await my_membership(uow), body)
+
+
+@portal_router.post("/branding/logo", response_model=branding.PartnerBrandingOut,
+                    summary="Upload my logo (PNG, JPEG or WebP, up to 1 MB)")
+async def upload_branding_logo(principal: CurrentPrincipal, uow: Uow,
+                               file: Annotated[UploadFile, File()]) -> branding.PartnerBrandingOut:
+    m = await my_membership(uow)
+    return await branding.set_logo(uow, m, await file.read(branding.MAX_LOGO_BYTES + 1))
+
+
+@portal_router.delete("/branding/logo", response_model=branding.PartnerBrandingOut, summary="Remove my logo")
+async def delete_branding_logo(principal: CurrentPrincipal, uow: Uow) -> branding.PartnerBrandingOut:
+    return await branding.remove_logo(uow, await my_membership(uow))
 
 
 @portal_router.get("/organisation", response_model=list[Branch], summary="My branches and teams")

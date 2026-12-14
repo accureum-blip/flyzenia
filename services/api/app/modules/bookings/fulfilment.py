@@ -47,6 +47,7 @@ from app.modules.funds import accounts as funds
 from app.modules.funds import earnings
 from app.modules.ledger.service import credit, debit, post
 from app.modules.notifications.service import queue_email
+from app.modules.partners import branding as partner_branding
 from app.modules.payments.gateway import get_gateway
 from app.modules.provider_routing.service import call_provider, provider_by_code
 from app.modules.whitelabel import earnings as brand_earnings
@@ -128,12 +129,17 @@ async def _notify(uow: UnitOfWork, b: Any, template: str, **extra: Any) -> None:
         # Hotels, cars and cruises: the place and dates instead of a route, and voucher wording.
         route = f"{item.name}, {item.location}, {item.departure_at:%d %b %Y} to {item.arrival_at:%d %b %Y}"
         template = STAY_TEMPLATES.get(template, template)
+    sender: dict[str, Any] = {}
+    if b.partner_id is not None:
+        own = await partner_branding.effective(uow, b.partner_id)
+        if own is not None:   # sent in the selling agency's name (or its distributor's)
+            sender = {"brand": own.name, "_from_name": own.name, "_reply_to": own.support_email}
     await queue_email(
         uow, tenant_id=b.tenant_id, template=template, recipient=b.contact_email,
         dedupe_key=f"{template}:{b.id}",
         payload={"reference": b.reference, "name": lead.given_name if lead else "traveller", "route": route,
                  "currency": b.currency, "total": str(b.total_amount),
-                 "supplier_reference": b.supplier_reference, **extra},
+                 "supplier_reference": b.supplier_reference, **extra, **sender},
     )
 
 

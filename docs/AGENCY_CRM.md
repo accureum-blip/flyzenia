@@ -190,6 +190,20 @@ Prices are Hotelbeds net rates in the account's currency; the agency's and platf
   passed on as for any booking.
 - Partner bookings paid from a wallet or credit pay the whole net amount at once.
 
+### Agencies created by a distributor: their own brand
+
+A distributor (a wholesaler with a reseller network) creates agencies below it under Reseller network → "Refer a
+new partner". The tick box "Let them use their own brand" decides what the agency's customers see. The distributor
+can change it later per agency ("Allow own branding" / "Withdraw own branding").
+
+- **Allowed:** the agency's owner or administrators set a name, logo, colour, support email and phone, and a footer
+  under My company → Branding. The brand goes on the agency's customers' e-tickets, vouchers and receipts. Booking
+  emails go out in the agency's name, with replies to its support email. The partner portal shows its logo.
+- **Not allowed, or no brand set yet:** customers see the nearest brand above the agency (its distributor's, if it
+  has set one), otherwise the platform's.
+- Partners that signed up directly with the platform may always set their own brand.
+- Withdrawing keeps the saved brand, so allowing it again restores it.
+
 ## 4. Open questions
 
 1. **Hotel, car and cruise suppliers:** hotels use Hotelbeds; test keys come from the Hotelbeds developer portal,

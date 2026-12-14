@@ -171,6 +171,20 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Distributor agencies' own branding, added 14 Dec 2026 (migration `20270101000001_partner_branding.sql`):
+>   - `b2b_partner_relationships.allow_own_branding` (default off) and `b2b_partner_branding` (display name,
+>     logo path in the public `branding` bucket under `partners/<id>/`, colour, support email and phone, footer;
+>     RLS read for staff and the partner's `organisation.manage`; written by the API).
+>   - `POST /v1/reseller/downstream` takes `allow_branding`; `PATCH /v1/reseller/downstream/{id}` changes only the
+>     fields given (`account_reference`, `allow_branding`); the network lists `allow_branding` for direct children.
+>   - `GET|PUT /v1/partner/branding`, `POST|DELETE /v1/partner/branding/logo` (`app/modules/partners/branding.py`).
+>     A partner may brand itself when it has no parent or its parent allows it; `effective()` walks up the chain to
+>     the nearest allowed partner with a brand, else the platform.
+>   - Customer documents of partner bookings use the effective brand (logo included); the receipt says "Issued by
+>     <brand>" unless a card paid. Booking emails carry `brand`, `_from_name` and `_reply_to`, which
+>     `notifications.deliver` uses for the sender name and Reply-To.
+>   - Console: tick box and allow/withdraw button on Reseller network; My company → Branding; the sidebar shows the
+>     partner's brand. Integration tests: `tests/integration/test_partner_branding.py`.
 > - Agency CRM part H, agency polish, added 14 Dec 2026 (no migration):
 >   - Logo on customer PDFs: `app/core/images.py` decodes the brand's PNG/JPEG/WebP logo with Pillow (new
 >     dependency), flattens transparency onto white, shrinks it to at most 600 x 200 px and caches it in Redis by

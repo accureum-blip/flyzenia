@@ -126,3 +126,39 @@ export async function revokeColleagueRole(_: FormState, form: FormData): Promise
   refresh();
   return error ? problem(error) : { ok: "Role removed" };
 }
+
+export async function saveBranding(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.PUT("/v1/partner/branding", {
+    body: {
+      display_name: required(form, "display_name") ?? "",
+      primary_color: String(form.get("primary_color") ?? "#0f172a"),
+      support_email: text(form, "support_email") ?? null,
+      support_phone: text(form, "support_phone") ?? null,
+      footer_text: text(form, "footer_text") ?? null,
+    },
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Brand saved; new documents and emails use it" };
+}
+
+export async function uploadBrandLogo(_: FormState, form: FormData): Promise<FormState> {
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose an image" };
+  const upload = new FormData();
+  upload.set("file", file, file.name);
+  const api = await serverApi();
+  const { error } = await api.POST("/v1/partner/branding/logo", {
+    body: upload as never,
+    bodySerializer: (body) => body as unknown as FormData,
+  });
+  refresh();
+  return error ? problem(error) : { ok: "Logo updated" };
+}
+
+export async function removeBrandLogo(): Promise<FormState> {
+  const api = await serverApi();
+  const { error } = await api.DELETE("/v1/partner/branding/logo");
+  refresh();
+  return error ? problem(error) : { ok: "Logo removed" };
+}

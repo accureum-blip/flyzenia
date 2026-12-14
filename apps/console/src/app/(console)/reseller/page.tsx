@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { when } from "@/lib/format";
 import { Loading } from "../desk/ui";
-import { referPartner, setAccountReference, setTerms } from "./actions";
+import { referPartner, setAccountReference, setBranding, setTerms } from "./actions";
 import { Refused, TermsFields, termsText } from "./ui";
 
 export default function NetworkPage() {
@@ -50,7 +50,7 @@ async function Network() {
             <thead>
               <tr className="text-left text-slate-500">
                 <th className="pr-4">Partner</th><th className="pr-4">Type</th><th className="pr-4">Status</th>
-                <th className="pr-4">Below</th><th className="pr-4">Your reference</th><th className="pr-4">Your terms</th><th>Since</th>
+                <th className="pr-4">Below</th><th className="pr-4">Your reference</th><th className="pr-4">Your terms</th><th className="pr-4">Own brand</th><th>Since</th>
               </tr>
             </thead>
             <tbody>
@@ -62,6 +62,7 @@ async function Network() {
                   <td className="pr-4">{d.depth === 1 ? "you" : d.parent_name}</td>
                   <td className="pr-4">{d.account_reference ?? "—"}</td>
                   <td className="pr-4">{d.depth === 1 ? termsText(d.terms) : <span className="text-slate-500">set by {d.parent_name}</span>}</td>
+                  <td className="pr-4">{d.depth === 1 ? (d.allow_branding ? "allowed" : "your brand") : <span className="text-slate-500">set by {d.parent_name}</span>}</td>
                   <td className="text-slate-500">{when(d.created_at).slice(0, 10)}</td>
                 </tr>
               ))}
@@ -107,6 +108,10 @@ async function Network() {
               <Field label="Your reference for them"><input name="account_reference" maxLength={60} className={inputClass} /></Field>
             </div>
             <div className="flex flex-wrap items-end gap-3"><TermsFields /></div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="allow_branding" />
+              Let them use their own brand (logo, name, contact details) on their customers&apos; documents and emails
+            </label>
             <Field label="Note for the platform team"><input name="message" maxLength={2000} className={inputClass} /></Field>
             <div><Submit>Refer partner</Submit></div>
           </ActionForm>
@@ -131,6 +136,16 @@ async function DirectPartner({ d, currency }: { d: Schemas["DownstreamPartner"];
         <input type="hidden" name="partner_id" value={d.partner_id} />
         <TermsFields t={d.terms} />
         <Submit>Save terms</Submit>
+      </ActionForm>
+      <ActionForm action={setBranding} className="mt-3 flex items-center gap-3">
+        <input type="hidden" name="partner_id" value={d.partner_id} />
+        <input type="hidden" name="allow_branding" value={d.allow_branding ? "false" : "true"} />
+        <span>
+          {d.allow_branding
+            ? "They may use their own brand (logo, name, contact details) on their customers' documents and emails."
+            : "Their customers see your brand (or the platform's, if you have none)."}
+        </span>
+        <Submit tone="plain">{d.allow_branding ? "Withdraw own branding" : "Allow own branding"}</Submit>
       </ActionForm>
       <ActionForm action={setAccountReference} className="mt-3 flex items-end gap-2">
         <input type="hidden" name="partner_id" value={d.partner_id} />

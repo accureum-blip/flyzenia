@@ -41,13 +41,13 @@ CHILD_TYPE = {"sub_agent": "agency", "sub_reseller": "wholesaler", "corporate_cl
 
 DOWN_SQL = """
     with recursive down(partner_id, parent_id, relationship_id, relationship_type, account_reference, depth,
-                        linked_at) as (
+                        linked_at, allow_own_branding) as (
         select r.child_partner_id, r.parent_partner_id, r.id, r.relationship_type, r.account_reference, 1,
-               r.created_at
+               r.created_at, r.allow_own_branding
         from public.b2b_partner_relationships r where r.parent_partner_id = :p
       union all
         select r.child_partner_id, r.parent_partner_id, r.id, r.relationship_type, r.account_reference,
-               down.depth + 1, r.created_at
+               down.depth + 1, r.created_at, r.allow_own_branding
         from public.b2b_partner_relationships r join down on r.parent_partner_id = down.partner_id
         where down.depth < 10
     )
@@ -157,7 +157,8 @@ async def network(uow: UnitOfWork) -> NetworkOut:
         relationship_id=r.relationship_id, relationship_type=r.relationship_type, depth=r.depth,
         parent_partner_id=r.parent_id, parent_name=r.parent_name,
         account_reference=r.account_reference if r.depth == 1 else None,
-        terms=terms.get(r.relationship_id) if r.depth == 1 else None, created_at=r.linked_at) for r in down_rows]
+        terms=terms.get(r.relationship_id) if r.depth == 1 else None, created_at=r.linked_at,
+        allow_branding=r.allow_own_branding if r.depth == 1 else None) for r in down_rows]
     return NetworkOut(partner_id=agent.partner_id, name=agent.partner_name, currency=agent.currency,
                       can_manage=can_manage, hierarchy_enabled=hierarchy,
                       can_refer=can_manage and hierarchy and len(up_rows) < MAX_DEPTH - 1 and me.status == "active",
@@ -166,7 +167,8 @@ async def network(uow: UnitOfWork) -> NetworkOut:
 
 async def _direct_child(uow: UnitOfWork, agent: Agent, child_id: UUID) -> Any:
     row = (await uow.execute(
-        """select r.id, r.child_partner_id, r.account_reference from public.b2b_partner_relationships r
+        """select r.id, r.child_partner_id, r.account_reference, r.allow_own_branding
+           from public.b2b_partner_relationships r
            where r.parent_partner_id = :p and r.child_partner_id = :c""",
         {"p": agent.partner_id, "c": child_id})).first()
     if row is None:
@@ -202,10 +204,11 @@ async def refer(uow: UnitOfWork, body: DownstreamCreate) -> NetworkOut:
                                          notes=notes)
         rel_id = (await uow.execute(
             """insert into public.b2b_partner_relationships (parent_partner_id, child_partner_id, relationship_type,
-                                                             account_reference, created_by)
-               values (:p, :c, :t, :ref, :by) returning id""",
+                                                             account_reference, created_by, allow_own_branding)
+               values (:p, :c, :t, :ref, :by, :brand) returning id""",
             {"p": parent.id, "c": child_id, "t": body.relationship_type,
-             "ref": (body.account_reference or "").strip() or None, "by": agent.user_id})).scalar_one()
+             "ref": (body.account_reference or "").strip() or None, "by": agent.user_id,
+             "brand": body.allow_branding})).scalar_one()
         await _set_terms(uow, rel_id, parent.id, child_id, parent.currency.strip(), body.terms, agent.user_id)
         child = await partner_queries.partner_row(uow, child_id)
     await queue_email(uow, tenant_id=child.tenant_id, template="partner_application_received", recipient=email,
@@ -214,7 +217,7 @@ async def refer(uow: UnitOfWork, body: DownstreamCreate) -> NetworkOut:
     await audit.record(uow, action="partner.referred", resource_type="partner", resource_id=child_id,
                        tenant_id=child.tenant_id,
                        after={"partner_code": child.partner_code, "parent_partner_id": str(parent.id),
-                              "relationship_type": body.relationship_type,
+                              "relationship_type": body.relationship_type, "allow_branding": body.allow_branding,
                               "terms": body.terms.model_dump(mode="json")})
     return await network(uow)
 
@@ -234,14 +237,26 @@ async def set_terms(uow: UnitOfWork, child_id: UUID, body: ResellerTermsIn) -> N
 
 async def update_downstream(uow: UnitOfWork, child_id: UUID, body: DownstreamUpdate) -> NetworkOut:
     agent = await require_manager(uow)
+    given = body.model_fields_set or {"account_reference"}
     async with uow.system():
         rel = await _direct_child(uow, agent, child_id)
-        await uow.execute("update public.b2b_partner_relationships set account_reference = :ref where id = :id",
-                          {"ref": (body.account_reference or "").strip() or None, "id": rel.id})
-    await audit.record(uow, action="reseller.account_reference_changed", resource_type="partner",
-                       resource_id=child_id, tenant_id=agent.tenant_id,
-                       before={"account_reference": rel.account_reference},
-                       after={"account_reference": body.account_reference})
+        if "account_reference" in given:
+            await uow.execute("update public.b2b_partner_relationships set account_reference = :ref where id = :id",
+                              {"ref": (body.account_reference or "").strip() or None, "id": rel.id})
+        if "allow_branding" in given and body.allow_branding is not None:
+            await uow.execute("update public.b2b_partner_relationships set allow_own_branding = :b where id = :id",
+                              {"b": body.allow_branding, "id": rel.id})
+    if "account_reference" in given:
+        await audit.record(uow, action="reseller.account_reference_changed", resource_type="partner",
+                           resource_id=child_id, tenant_id=agent.tenant_id,
+                           before={"account_reference": rel.account_reference},
+                           after={"account_reference": body.account_reference})
+    if "allow_branding" in given and body.allow_branding is not None \
+            and body.allow_branding != rel.allow_own_branding:
+        await audit.record(uow, action="reseller.branding_allowed" if body.allow_branding
+                           else "reseller.branding_withdrawn", resource_type="partner", resource_id=child_id,
+                           tenant_id=agent.tenant_id, before={"allow_branding": rel.allow_own_branding},
+                           after={"allow_branding": body.allow_branding})
     return await network(uow)
 
 

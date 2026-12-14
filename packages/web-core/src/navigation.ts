@@ -46,6 +46,7 @@ export const consoleNavigation: NavGroup[] = [
     items: [
       { label: "Company & onboarding", href: "/company", anyOf: [], audience: "partner" },
       { label: "Branches & teams", href: "/organisation", anyOf: ["organisation.manage"], audience: "partner" },
+      { label: "Branding", href: "/company/branding", anyOf: ["organisation.manage"], audience: "partner" },
       { label: "Colleagues", href: "/company/users", anyOf: ["users.read"], audience: "partner" },
       { label: "Wallet & credit", href: "/company/funds", anyOf: ["wallet.read", "credit.read"], audience: "partner" },
       { label: "Invoices & statement", href: "/company/invoices", anyOf: ["invoices.read"], audience: "partner" },

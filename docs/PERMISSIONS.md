@@ -53,8 +53,9 @@ the API and RLS policies both call it.
   - Booking visibility (`app.can_read_booking`) also covers the travelling employee, the designated approver and
     holders of `corporate.approve` in the company.
 - **Reseller networks** (migration 012, Phase 6; agencies and wholesalers):
-  - `resellers.manage`: change terms and account references for partners directly below yours. Your partner
-    must have hierarchy enabled by staff to refer new partners.
+  - `resellers.manage`: change terms and account references for partners directly below yours, and allow or
+    withdraw their own branding. Your partner must have hierarchy enabled by staff to refer new partners.
+  - `organisation.manage`: also sets the partner's own brand (My company → Branding), when the partner may use one.
   - `resellers.manage` or `reports.read`:
     - the network page, and downstream sales of every partner below yours, at any depth;
     - the reseller statement.

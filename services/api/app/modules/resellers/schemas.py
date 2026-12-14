@@ -72,6 +72,8 @@ class DownstreamPartner(BaseModel):
     account_reference: str | None = Field(description="Your reference for a partner directly below you")
     terms: ResellerTermsOut | None = Field(description="Your current terms; only for partners directly below you")
     created_at: datetime
+    allow_branding: bool | None = Field(None, description="It may put its own brand on its customers' documents "
+                                                          "and emails; only for partners directly below you")
 
 
 class UpstreamPartner(BaseModel):
@@ -108,11 +110,15 @@ class DownstreamCreate(BaseModel):
     address: Address = Field(default_factory=Address)
     account_reference: str | None = Field(None, max_length=60)
     terms: ResellerTermsIn = Field(default_factory=ResellerTermsIn)
+    allow_branding: bool = Field(False, description="Let it put its own brand (logo, name, colour, contact details) "
+                                                    "on its customers' documents and emails instead of yours")
     message: str | None = Field(None, max_length=2000, description="Note for the platform's review team")
 
 
 class DownstreamUpdate(BaseModel):
+    """Only the fields given are changed."""
     account_reference: str | None = Field(None, max_length=60)
+    allow_branding: bool | None = Field(None, description="Allow or withdraw its own branding")
 
 
 # ---------------------------------------------------------------- reporting --

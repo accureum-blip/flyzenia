@@ -1,4 +1,5 @@
 import { visibleNavigation } from "@flyzenia/web-core/navigation";
+import { serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ConsoleNav, CurrentSection, type NavGroupView } from "@/components/console-nav";
@@ -10,11 +11,9 @@ export default function ConsoleLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-screen flex-1">
       <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-[radial-gradient(120%_60%_at_0%_0%,#312e81_0%,#0f172a_55%)] text-slate-200">
         <Link href="/" className="flex items-center gap-2.5 px-5 pb-5 pt-6">
-          <Logo />
-          <span className="flex flex-col leading-tight">
-            <span className="text-[1.05rem] font-semibold tracking-tight text-white">Flyzenia</span>
-            <span className="text-[0.68rem] uppercase tracking-[0.14em] text-indigo-300">Console</span>
-          </span>
+          <Suspense fallback={<PlatformMark />}>
+            <BrandMark />
+          </Suspense>
         </Link>
         <div className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]">
           <Suspense fallback={<NavSkeleton />}>
@@ -39,6 +38,43 @@ export default function ConsoleLayout({ children }: LayoutProps<"/">) {
         </main>
       </div>
     </div>
+  );
+}
+
+function PlatformMark() {
+  return (
+    <>
+      <Logo />
+      <span className="flex flex-col leading-tight">
+        <span className="text-[1.05rem] font-semibold tracking-tight text-white">Flyzenia</span>
+        <span className="text-[0.68rem] uppercase tracking-[0.14em] text-indigo-300">Console</span>
+      </span>
+    </>
+  );
+}
+
+/** Partner members see the brand their customers see (their own or their distributor's), if there is one. */
+async function BrandMark() {
+  const me = await requireMe();
+  if (!me.partner) return <PlatformMark />;
+  const api = await serverApi();
+  const { data: b } = await api.GET("/v1/partner/branding");
+  if (!b || b.shown.source === "platform") return <PlatformMark />;
+  return (
+    <>
+      {b.shown.logo_url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- logo from the storage host
+        <img src={b.shown.logo_url} alt="" className="h-9 max-w-20 rounded-lg bg-white object-contain p-1" />
+      ) : (
+        <span className="grid h-9 w-9 place-items-center rounded-xl font-semibold text-white" style={{ background: b.shown.primary_color }}>
+          {b.shown.name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-[1.05rem] font-semibold tracking-tight text-white">{b.shown.name}</span>
+        <span className="text-[0.68rem] uppercase tracking-[0.14em] text-indigo-300">Partner portal</span>
+      </span>
+    </>
   );
 }
 

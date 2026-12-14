@@ -964,6 +964,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/partner/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My brand on customers' documents and emails, and whether I may use my own */
+        get: operations["get_branding_v1_partner_branding_get"];
+        /** Set my brand (when allowed; organisation.manage) */
+        put: operations["put_branding_v1_partner_branding_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partner/branding/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload my logo (PNG, JPEG or WebP, up to 1 MB) */
+        post: operations["upload_branding_logo_v1_partner_branding_logo_post"];
+        /** Remove my logo */
+        delete: operations["delete_branding_logo_v1_partner_branding_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/partner/organisation": {
         parameters: {
             query?: never;
@@ -6103,6 +6139,14 @@ export interface components {
             /** Invoices */
             invoices: components["schemas"]["InvoiceSummary"][];
         };
+        /** Body_upload_branding_logo_v1_partner_branding_logo_post */
+        Body_upload_branding_logo_v1_partner_branding_logo_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_document_v1_partner_documents_post */
         Body_upload_document_v1_partner_documents_post: {
             /**
@@ -8245,6 +8289,12 @@ export interface components {
             account_reference?: string | null;
             terms?: components["schemas"]["ResellerTermsIn"];
             /**
+             * Allow Branding
+             * @description Let it put its own brand (logo, name, colour, contact details) on its customers' documents and emails instead of yours
+             * @default false
+             */
+            allow_branding: boolean;
+            /**
              * Message
              * @description Note for the platform's review team
              */
@@ -8296,11 +8346,24 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Allow Branding
+             * @description It may put its own brand on its customers' documents and emails; only for partners directly below you
+             */
+            allow_branding?: boolean | null;
         };
-        /** DownstreamUpdate */
+        /**
+         * DownstreamUpdate
+         * @description Only the fields given are changed.
+         */
         DownstreamUpdate: {
             /** Account Reference */
             account_reference?: string | null;
+            /**
+             * Allow Branding
+             * @description Allow or withdraw its own branding
+             */
+            allow_branding?: boolean | null;
         };
         /** EarningOut */
         EarningOut: {
@@ -9845,6 +9908,54 @@ export interface components {
             branch_name: string | null;
             /** Team Name */
             team_name: string | null;
+        };
+        /** PartnerBrandingIn */
+        PartnerBrandingIn: {
+            /**
+             * Display Name
+             * @description Name shown to your customers
+             */
+            display_name: string;
+            /**
+             * Primary Color
+             * @default #0f172a
+             */
+            primary_color: string;
+            /** Support Email */
+            support_email?: string | null;
+            /** Support Phone */
+            support_phone?: string | null;
+            /**
+             * Footer Text
+             * @description Company details printed at the bottom
+             */
+            footer_text?: string | null;
+        };
+        /** PartnerBrandingOut */
+        PartnerBrandingOut: {
+            /**
+             * Allowed
+             * @description You may use your own brand
+             */
+            allowed: boolean;
+            /** Allowed Reason */
+            allowed_reason: string;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Display Name */
+            display_name: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Primary Color */
+            primary_color: string | null;
+            /** Support Email */
+            support_email: string | null;
+            /** Support Phone */
+            support_phone: string | null;
+            /** Footer Text */
+            footer_text: string | null;
+            /** @description What your customers see now */
+            shown: components["schemas"]["ShownBrand"];
         };
         /**
          * PartnerCreate
@@ -12394,6 +12505,20 @@ export interface components {
             approval_rules: components["schemas"]["ApprovalRuleOut"][];
             /** Users */
             users: components["schemas"]["CompanyUser"][];
+        };
+        /** ShownBrand */
+        ShownBrand: {
+            /**
+             * Source
+             * @description own, upstream (a partner above yours) or platform
+             */
+            source: string;
+            /** Name */
+            name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Primary Color */
+            primary_color: string;
         };
         /** SpendLine */
         SpendLine: {
@@ -15659,6 +15784,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_branding_v1_partner_branding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerBrandingOut"];
+                };
+            };
+        };
+    };
+    put_branding_v1_partner_branding_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerBrandingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerBrandingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_branding_logo_v1_partner_branding_logo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_branding_logo_v1_partner_branding_logo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerBrandingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_branding_logo_v1_partner_branding_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerBrandingOut"];
                 };
             };
         };

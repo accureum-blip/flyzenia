@@ -242,11 +242,13 @@ async def deliver(notification_id: str) -> None:
         subject_t, body_t = TEMPLATES[n.template]
         white_label = n.tenant_kind == "white_label" and bool(n.display_name)
         payload = {"brand": n.display_name if white_label else "The Flyzenia team", **n.payload}
+        # A partner's own brand (payload _from_name/_reply_to) wins over the tenant's.
+        from_name = payload.get("_from_name") or (n.display_name if white_label else None)
+        reply_to = payload.get("_reply_to") or (n.support_email if white_label else None)
         try:
             if rt.settings.smtp_enabled:
                 await asyncio.to_thread(_send_smtp, n.recipient, subject_t.format(**payload), body_t.format(**payload),
-                                        n.display_name if white_label else None,
-                                        n.support_email if white_label else None)
+                                        from_name, reply_to)
             await uow.execute("update public.notifications_outbox set status = 'sent', sent_at = now(), "
                               "attempts = attempts + 1, payload = cast(:p as jsonb) where id = :id",
                               {"id": n.id, "p": json.dumps(_redact(dict(n.payload)), default=str)})
