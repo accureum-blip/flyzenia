@@ -1,8 +1,10 @@
 import { serverApi } from "@flyzenia/web-core/server";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { money } from "@/lib/format";
 import { PRODUCTS } from "@/lib/products";
+import { FONTS } from "@/lib/themes";
 import { Loading, type Query } from "../desk/ui";
 import { removeLogo, saveBranding, saveSettings, uploadLogo } from "./actions";
 import { BrandHeader, brandContext, Hidden, Refused } from "./ui";
@@ -17,7 +19,7 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
   const { data: b, error } = await api.GET("/v1/tenants/{tenant_id}", { params: { path: { tenant_id: tenantId } } });
   if (!b) return <Refused error={error} />;
   const t = b.branding;
-  const font = t.font === "serif" ? "Georgia, serif" : t.font === "rounded" ? "ui-rounded, 'Nunito', sans-serif" : "inherit";
+  const font = b.theme ? FONTS[b.theme.style.font].css : "inherit";
   return (
     <div className="flex flex-col gap-8">
       <BrandHeader brand={b} suffix={suffix} active="/brand" />
@@ -37,17 +39,16 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
       <section className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <ActionForm action={saveBranding} className="grid max-w-2xl grid-cols-2 gap-3">
           <Hidden tenantId={b.id} />
-          <h2 className="col-span-2 font-semibold">Theme &amp; content</h2>
+          <h2 className="col-span-2 font-semibold">Brand &amp; content</h2>
           <Field label="Brand name"><input name="display_name" required minLength={2} maxLength={80} defaultValue={t.display_name} className={inputClass} /></Field>
           <Field label="Tagline"><input name="tagline" maxLength={160} defaultValue={t.tagline ?? ""} className={inputClass} /></Field>
           <Field label="Main colour"><input name="primary_color" type="color" defaultValue={t.primary_color} className="h-9 w-20 rounded-lg border" /></Field>
           <Field label="Accent colour"><input name="accent_color" type="color" defaultValue={t.accent_color} className="h-9 w-20 rounded-lg border" /></Field>
-          <Field label="Font">
-            <select name="font" defaultValue={t.font} className={inputClass}>
-              <option value="sans">Clean (sans-serif)</option><option value="serif">Classic (serif)</option><option value="rounded">Friendly (rounded)</option>
-            </select>
-          </Field>
-          <div />
+          <input type="hidden" name="font" value={t.font} />
+          <p className="col-span-2 text-xs text-slate-500">
+            Layout, fonts and corners come from your website theme
+            {b.theme && <> (now <Link href={`/brand/themes${suffix}`} className="text-indigo-600 hover:underline">{b.theme.name}</Link>)</>}.
+          </p>
           <Field label="Home page heading"><input name="hero_heading" maxLength={120} defaultValue={t.hero_heading ?? ""} className={inputClass} /></Field>
           <Field label="Home page text"><input name="hero_text" maxLength={400} defaultValue={t.hero_text ?? ""} className={inputClass} /></Field>
           <Field label="Support email"><input name="support_email" type="email" defaultValue={t.support_email ?? ""} className={inputClass} /></Field>
@@ -56,7 +57,7 @@ async function Brand({ searchParams }: { searchParams: Promise<Query> }) {
           <Field label="Privacy URL"><input name="privacy_url" type="url" defaultValue={t.privacy_url ?? ""} className={inputClass} /></Field>
           <label className="col-span-2 flex flex-col gap-1 text-sm"><span className="text-slate-600">Footer</span>
             <textarea name="footer_text" maxLength={400} rows={2} defaultValue={t.footer_text ?? ""} className={inputClass} /></label>
-          <div className="col-span-2"><Submit>Save theme</Submit></div>
+          <div className="col-span-2"><Submit>Save</Submit></div>
         </ActionForm>
 
         <aside className="flex flex-col gap-3">

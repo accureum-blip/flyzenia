@@ -22,7 +22,8 @@ Decisions this plan is based on (13 Dec 2026):
 |---|---|---|
 | Create the agency as a brand: name, subdomain, plan with trial, first administrator | Platform → White-label brands → Onboard | Available |
 | Choose which suppliers the agency's fares come from | Platform → Flight providers offers a supplier to white-label brands; White-label brands → (agency) → Agency access allows or blocks it for that agency; the agency switches allowed ones on or off under My brand → Suppliers | Available (flights) |
-| Choose which products the agency may sell | White-label brands → (agency) → Agency access. The agency switches products on or off within that list under My brand → Theme & settings; taking a product away also takes it off their storefront | Available (only flights can be booked until parts E to G) |
+| Choose which products the agency may sell | White-label brands → (agency) → Agency access. The agency switches products on or off within that list under My brand → Brand & settings; taking a product away also takes it off their storefront | Available (only flights can be booked until parts E to G) |
+| Choose which website themes the agency may use (all active themes unless unticked) | Platform → White-label brands → Onboard, or later White-label brands → (agency) → Website themes | Available |
 | Put the agency live, suspend it, change its plan | Platform → White-label brands | Available |
 | Bill the agency (subscription and booking fees, PDF bills, overdue reminders, automatic suspension) | Platform → White-label brands → Billing | Available |
 
@@ -40,6 +41,7 @@ Decisions this plan is based on (13 Dec 2026):
 
 | Feature | Status |
 |---|---|
+| Website theme: homepage layout and style picked from the themes the platform allows, previewed on the live site first (see *Website themes* below) | Available |
 | Own domain with HTTPS, logo, colours, content, currencies | Available: the agency asks for its domain once its logo and name are set; the platform approves it (see *Agency domains* below) |
 | Customer accounts, guest checkout, saved travellers, "My trips" | Available |
 | Marketing channels the agency can join | Available |
@@ -226,7 +228,7 @@ Every website carries its own CRM under `/crm`, with its own sign-in page:
 Every agency's website answers on its platform address (`<code>.<WHITE_LABEL_BASE_DOMAIN>`). For its own domain,
 for example `travel.theiragency.com`:
 
-1. **The agency brands itself first.** Under My brand → Theme & settings it adds its logo and brand name. Until then
+1. **The agency brands itself first.** Under My brand → Brand & settings it adds its logo and brand name. Until then
    My brand → Domains says what is missing and refuses the request.
 2. **The agency asks for the domain** under My brand → Domains ("Ask for domain"). It shows as *waiting for
    approval*, with no DNS records yet.
@@ -244,6 +246,34 @@ for example `travel.theiragency.com`:
 
 Staff adding a domain for an agency themselves (opening the brand from White-label brands) skip the approval step.
 Domains that were already added before approval existed keep their status.
+
+### Website themes
+
+The platform keeps a library of website themes under Platform → Website themes. A theme is a **homepage layout**
+plus a **style**:
+
+| Layout | What it looks like | Built-in styles |
+|---|---|---|
+| Horizon | Full-width colour band; the search card overlaps it | Classic, Sunset, Emerald, Royal, Noir |
+| Split | Message on the left, search on a tinted panel on the right | Coast, Terracotta, Lagoon, Orchid, Slate |
+| Spotlight | Tall dark stage with the heading and search centred | Midnight, Aurora, Ruby, Ocean, Graphite |
+| Minimal | No banner: a clean heading over the search | Paper, Mint, Sand, Sky, Mono |
+| Magazine | Shorter band, trending destinations and inspiration tiles | Voyage, Safari, Tropic, Alpine |
+
+The style sets the font (clean, serif, rounded, geometric or condensed), corners (square, soft or round), page
+background (white, warm or cool), header (light, brand colour or dark) and two suggested colours.
+
+- **The platform curates.** Staff with `tenants.manage` can rename any theme, retire it or offer it again, and
+  copy a theme to make a new one with other colours, fonts, corners, background or header. A copy keeps its
+  layout; new layouts need code. Built-in styles are fixed; copies can be restyled. A retired theme is no longer
+  offered, but an agency already using it keeps it until it switches.
+- **The platform chooses per agency.** At onboarding every active theme is ticked; untick any the agency should
+  not have. The agency's page lists them again later. The theme the agency uses cannot be taken away until it
+  switches. A new agency starts on Horizon Classic when it is allowed, otherwise on the first allowed theme.
+- **The agency picks.** Under My brand → Theme it sees its allowed themes drawn in its own colours, can open any of
+  them on its live website first ("Preview on website": only that browser sees it, for an hour, with a banner to
+  stop), and switches with "Use this theme". Its logo, colours and text stay; "Use its colours" takes the theme's
+  colours too.
 
 ## 4. Open questions
 

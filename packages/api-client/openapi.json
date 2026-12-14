@@ -128,6 +128,25 @@
               "maxLength": 253,
               "title": "Host"
             }
+          },
+          {
+            "name": "preview_theme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Show the site in another theme the brand may use",
+              "title": "Preview Theme"
+            },
+            "description": "Show the site in another theme the brand may use"
           }
         ],
         "responses": {
@@ -9043,6 +9062,102 @@
         }
       }
     },
+    "/v1/tenants/{tenant_id}/themes": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Website themes this brand may use",
+        "operationId": "brand_themes_v1_tenants__tenant_id__themes_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandThemes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/theme": {
+      "put": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Switch the website theme (logo, colours and text stay unless use_theme_colours)",
+        "operationId": "choose_theme_v1_tenants__tenant_id__theme_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemeChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandThemes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tenants/{tenant_id}/branding": {
       "put": {
         "tags": [
@@ -10977,6 +11092,217 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BrandSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/tenants/{tenant_id}/themes": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Themes this brand may use, and the one it uses",
+        "operationId": "tenant_themes_v1_admin_tenants__tenant_id__themes_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantThemes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Set the themes this brand may use (409 theme_in_use if its current theme is left out)",
+        "operationId": "put_tenant_themes_v1_admin_tenants__tenant_id__themes_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantThemesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantThemes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/themes": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "The website theme library",
+        "operationId": "list_themes_v1_admin_themes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ThemeOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Themes V1 Admin Themes Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Make a theme by copying one and changing its colours, fonts and shapes",
+        "operationId": "copy_theme_v1_admin_themes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemeCopyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/themes/{theme_id}": {
+      "patch": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Rename, describe, retire or bring back a theme; restyle a copy",
+        "operationId": "update_theme_v1_admin_themes__theme_id__patch",
+        "parameters": [
+          {
+            "name": "theme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Theme Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeOut"
                 }
               }
             }
@@ -22513,6 +22839,34 @@
           "customised"
         ],
         "title": "BrandSupplierOut"
+      },
+      "BrandThemes": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeOut"
+            },
+            "type": "array",
+            "title": "Available",
+            "description": "Active themes this brand may switch to"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "available"
+        ],
+        "title": "BrandThemes"
       },
       "BrandUser": {
         "properties": {
@@ -36200,6 +36554,23 @@
           },
           "branding": {
             "$ref": "#/components/schemas/PublicBranding"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicTheme"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The website theme: homepage layout and style"
+          },
+          "previewing": {
+            "type": "boolean",
+            "title": "Previewing",
+            "description": "True when `theme` is a preview, not the brand's chosen theme",
+            "default": false
           }
         },
         "type": "object",
@@ -36217,6 +36588,40 @@
         ],
         "title": "PublicTenant",
         "description": "What a storefront needs to render a brand. No commercial or contact data beyond what customers see."
+      },
+      "PublicTheme": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "horizon",
+              "split",
+              "spotlight",
+              "minimal",
+              "magazine"
+            ],
+            "title": "Layout"
+          },
+          "style": {
+            "$ref": "#/components/schemas/ThemeStyle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "layout",
+          "style"
+        ],
+        "title": "PublicTheme"
       },
       "QuoteCreate": {
         "properties": {
@@ -39813,6 +40218,22 @@
             "maxLength": 120,
             "minLength": 2,
             "title": "Admin Name"
+          },
+          "theme_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Ids",
+            "description": "Themes the agency may use; leave out for every active theme"
           }
         },
         "type": "object",
@@ -39909,6 +40330,16 @@
           },
           "branding": {
             "$ref": "#/components/schemas/PublicBranding"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicTheme"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "settings": {
             "$ref": "#/components/schemas/BrandSettings"
@@ -40062,6 +40493,55 @@
           "created_at"
         ],
         "title": "TenantSummary"
+      },
+      "TenantThemes": {
+        "properties": {
+          "theme_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Theme Ids"
+          },
+          "current_theme_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Theme Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme_ids",
+          "current_theme_id"
+        ],
+        "title": "TenantThemes"
+      },
+      "TenantThemesIn": {
+        "properties": {
+          "theme_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Theme Ids",
+            "description": "Themes this brand may use"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme_ids"
+        ],
+        "title": "TenantThemesIn"
       },
       "TenantUpdate": {
         "properties": {
@@ -40233,6 +40713,382 @@
         "type": "object",
         "title": "TermsOverride",
         "description": "A different rate for one carrier and/or route. The most specific match wins (carrier + origin +\ndestination beats carrier only); trips matching no override use the base rate."
+      },
+      "ThemeChoice": {
+        "properties": {
+          "theme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Theme Id"
+          },
+          "use_theme_colours": {
+            "type": "boolean",
+            "title": "Use Theme Colours",
+            "description": "Also replace the brand colours with the theme's colours",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme_id"
+        ],
+        "title": "ThemeChoice"
+      },
+      "ThemeCopyIn": {
+        "properties": {
+          "from_theme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "From Theme Id"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "style": {
+            "$ref": "#/components/schemas/ThemeStylePatch"
+          },
+          "grant_all": {
+            "type": "boolean",
+            "title": "Grant All",
+            "description": "Let every brand that may use the original use the copy too",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_theme_id",
+          "code",
+          "name"
+        ],
+        "title": "ThemeCopyIn",
+        "description": "A new theme made from an existing one: same layout, with its own name and style changes."
+      },
+      "ThemeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "horizon",
+              "split",
+              "spotlight",
+              "minimal",
+              "magazine"
+            ],
+            "title": "Layout"
+          },
+          "style": {
+            "$ref": "#/components/schemas/ThemeStyle"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin"
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "retired"
+            ],
+            "title": "Status"
+          },
+          "agencies_allowed": {
+            "type": "integer",
+            "title": "Agencies Allowed",
+            "description": "Brands that may use this theme",
+            "default": 0
+          },
+          "agencies_using": {
+            "type": "integer",
+            "title": "Agencies Using",
+            "description": "Brands whose website uses it now",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "layout",
+          "style",
+          "builtin",
+          "based_on",
+          "status"
+        ],
+        "title": "ThemeOut"
+      },
+      "ThemeStyle": {
+        "properties": {
+          "primary": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Primary"
+          },
+          "accent": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Accent"
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "rounded",
+              "geometric",
+              "condensed"
+            ],
+            "title": "Font"
+          },
+          "radius": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "soft",
+              "round"
+            ],
+            "title": "Radius"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "light",
+              "warm",
+              "cool"
+            ],
+            "title": "Surface"
+          },
+          "header": {
+            "type": "string",
+            "enum": [
+              "light",
+              "brand",
+              "dark"
+            ],
+            "title": "Header"
+          }
+        },
+        "type": "object",
+        "required": [
+          "primary",
+          "accent",
+          "font",
+          "radius",
+          "surface",
+          "header"
+        ],
+        "title": "ThemeStyle",
+        "description": "How a theme looks: suggested colours, fonts, corners, page background and header."
+      },
+      "ThemeStylePatch": {
+        "properties": {
+          "primary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary"
+          },
+          "accent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent"
+          },
+          "font": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sans",
+                  "serif",
+                  "rounded",
+                  "geometric",
+                  "condensed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font"
+          },
+          "radius": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sharp",
+                  "soft",
+                  "round"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radius"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "warm",
+                  "cool"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "brand",
+                  "dark"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          }
+        },
+        "type": "object",
+        "title": "ThemeStylePatch"
+      },
+      "ThemeUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "retired"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeStylePatch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for copies; built-in styles are fixed"
+          }
+        },
+        "type": "object",
+        "title": "ThemeUpdate"
       },
       "TicketCounts": {
         "properties": {

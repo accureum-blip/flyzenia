@@ -5,7 +5,7 @@ from uuid import UUID
 from app.core import audit
 from app.core.db import UnitOfWork
 from app.core.errors import Conflict, NotFound, Unprocessable
-from app.modules.whitelabel import billing, brands, domains, users
+from app.modules.whitelabel import billing, brands, domains, themes, users
 from app.modules.whitelabel.schemas import (
     BrandUserInvite,
     StatusChange,
@@ -62,6 +62,7 @@ async def create(uow: UnitOfWork, body: TenantCreate) -> TenantDetail:
             {"t": tid, "d": platform_host, "by": uow.principal.user_id})
     await audit.record(uow, action="tenant.created", resource_type="tenant", resource_id=tid, tenant_id=tid,
                        after=body.model_dump(mode="json"))
+    await themes.grant(uow, tid, body.theme_ids, audit_it=False)
     await billing.subscribe(uow, tid, SubscriptionChange(plan_code=body.plan_code, trial_days=body.trial_days))
     await users.invite(uow, tid, BrandUserInvite(email=body.admin_email, full_name=body.admin_name,
                                                  role_code="tenant_admin"), as_staff=True)

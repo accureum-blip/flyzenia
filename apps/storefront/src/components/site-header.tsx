@@ -8,7 +8,7 @@ import { currentTenant } from "@/lib/tenant";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--header-fg)] backdrop-blur-md">
      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
       <Link href="/" className="rounded-lg">
         <Suspense fallback={<span className="text-xl font-semibold">…</span>}>
@@ -42,7 +42,7 @@ async function Brand() {
           </svg>
         </span>
       )}
-      <span className="text-xl font-semibold tracking-tight text-slate-900">{b.display_name}</span>
+      <span className="text-xl font-semibold tracking-tight">{b.display_name}</span>
     </span>
   );
 }
@@ -54,7 +54,7 @@ async function CurrencySwitcher() {
   const chosen = (await cookies()).get(CURRENCY_COOKIE)?.value;
   const current = chosen && tenant.currencies.includes(chosen) ? chosen : tenant.default_currency;
   return (
-    <form action={setCurrency} className="flex items-center gap-1 rounded-full border bg-white p-1 text-sm">
+    <form action={setCurrency} className="flex items-center gap-1 rounded-full border bg-white p-1 text-sm text-slate-900">
       <select name="currency" defaultValue={current} aria-label="Currency" className="rounded-full !border-0 bg-transparent py-0.5 pl-2 pr-1 font-medium">
         {tenant.currencies.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
@@ -68,7 +68,7 @@ async function Account() {
   const { data: me } = await api.GET("/v1/me");
   if (!me) {
     return (
-      <Link href="/login" className="rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white">
+      <Link href="/login" className="rounded-full bg-[var(--header-cta)] px-4 py-1.5 text-sm font-medium text-white">
         Sign in
       </Link>
     );
@@ -76,15 +76,15 @@ async function Account() {
   const name = me.is_guest ? "Guest" : (me.full_name ?? me.email ?? "Account");
   return (
     <form action={signOut} className="flex items-center gap-2 text-sm sm:gap-3">
-      <Link href="/trips" className="rounded-full px-3 py-1.5 font-medium text-slate-700 hover:bg-brand-soft hover:text-brand">
+      <Link href="/trips" className="rounded-full px-3 py-1.5 font-medium text-[var(--header-muted)] hover:bg-brand-soft hover:text-brand">
         My trips
       </Link>
       {me.is_guest ? (
-        <Link href="/account" className="rounded-full px-3 py-1.5 font-medium text-brand hover:bg-brand-soft">
+        <Link href="/account" className="rounded-full px-3 py-1.5 font-medium text-[var(--header-fg)] underline-offset-4 hover:bg-brand-soft hover:text-brand">
           Create account
         </Link>
       ) : (
-        <Link href="/travellers" className="hidden rounded-full px-3 py-1.5 font-medium text-slate-700 hover:bg-brand-soft hover:text-brand sm:inline">
+        <Link href="/travellers" className="hidden rounded-full px-3 py-1.5 font-medium text-[var(--header-muted)] hover:bg-brand-soft hover:text-brand sm:inline">
           Travellers
         </Link>
       )}
@@ -92,9 +92,9 @@ async function Account() {
         <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-xs font-semibold uppercase text-brand">
           {name.slice(0, 1)}
         </span>
-        <span className="max-w-40 truncate text-slate-700">{name}</span>
+        <span className="max-w-40 truncate text-[var(--header-muted)]">{name}</span>
       </span>
-      <button className="rounded-full border px-3 py-1.5 text-slate-600 hover:bg-slate-50">Sign out</button>
+      <button className="rounded-full border border-current/25 px-3 py-1.5 text-[var(--header-muted)] hover:bg-slate-50 hover:text-slate-700">Sign out</button>
     </form>
   );
 }

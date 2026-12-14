@@ -2527,6 +2527,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Website themes this brand may use */
+        get: operations["brand_themes_v1_tenants__tenant_id__themes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenants/{tenant_id}/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch the website theme (logo, colours and text stay unless use_theme_colours) */
+        put: operations["choose_theme_v1_tenants__tenant_id__theme_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/branding": {
         parameters: {
             query?: never;
@@ -3023,6 +3057,59 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/tenants/{tenant_id}/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Themes this brand may use, and the one it uses */
+        get: operations["tenant_themes_v1_admin_tenants__tenant_id__themes_get"];
+        /** Set the themes this brand may use (409 theme_in_use if its current theme is left out) */
+        put: operations["put_tenant_themes_v1_admin_tenants__tenant_id__themes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The website theme library */
+        get: operations["list_themes_v1_admin_themes_get"];
+        put?: never;
+        /** Make a theme by copying one and changing its colours, fonts and shapes */
+        post: operations["copy_theme_v1_admin_themes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/themes/{theme_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, describe, retire or bring back a theme; restyle a copy */
+        patch: operations["update_theme_v1_admin_themes__theme_id__patch"];
         trace?: never;
     };
     "/v1/admin/tenants/{tenant_id}/suppliers": {
@@ -6732,6 +6819,15 @@ export interface components {
              * @description The brand (or platform) has a setting for this storefront
              */
             customised: boolean;
+        };
+        /** BrandThemes */
+        BrandThemes: {
+            current: components["schemas"]["ThemeOut"] | null;
+            /**
+             * Available
+             * @description Active themes this brand may switch to
+             */
+            available: components["schemas"]["ThemeOut"][];
         };
         /** BrandUser */
         BrandUser: {
@@ -11732,6 +11828,27 @@ export interface components {
             /** Customer Signup */
             customer_signup: boolean;
             branding: components["schemas"]["PublicBranding"];
+            /** @description The website theme: homepage layout and style */
+            theme?: components["schemas"]["PublicTheme"] | null;
+            /**
+             * Previewing
+             * @description True when `theme` is a preview, not the brand's chosen theme
+             * @default false
+             */
+            previewing: boolean;
+        };
+        /** PublicTheme */
+        PublicTheme: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Layout
+             * @enum {string}
+             */
+            layout: "horizon" | "split" | "spotlight" | "minimal" | "magazine";
+            style: components["schemas"]["ThemeStyle"];
         };
         /** QuoteCreate */
         QuoteCreate: {
@@ -13186,6 +13303,11 @@ export interface components {
             admin_email: string;
             /** Admin Name */
             admin_name: string;
+            /**
+             * Theme Ids
+             * @description Themes the agency may use; leave out for every active theme
+             */
+            theme_ids?: string[] | null;
         };
         /** TenantDetail */
         TenantDetail: {
@@ -13219,6 +13341,7 @@ export interface components {
              */
             created_at: string;
             branding: components["schemas"]["PublicBranding"];
+            theme?: components["schemas"]["PublicTheme"] | null;
             settings: components["schemas"]["BrandSettings"];
             /** Domains */
             domains: components["schemas"]["DomainOut"][];
@@ -13267,6 +13390,21 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** TenantThemes */
+        TenantThemes: {
+            /** Theme Ids */
+            theme_ids: string[];
+            /** Current Theme Id */
+            current_theme_id: string | null;
+        };
+        /** TenantThemesIn */
+        TenantThemesIn: {
+            /**
+             * Theme Ids
+             * @description Themes this brand may use
+             */
+            theme_ids: string[];
         };
         /** TenantUpdate */
         TenantUpdate: {
@@ -13328,6 +13466,141 @@ export interface components {
              * @default 0
              */
             markup_fixed: string;
+        };
+        /** ThemeChoice */
+        ThemeChoice: {
+            /**
+             * Theme Id
+             * Format: uuid
+             */
+            theme_id: string;
+            /**
+             * Use Theme Colours
+             * @description Also replace the brand colours with the theme's colours
+             * @default false
+             */
+            use_theme_colours: boolean;
+        };
+        /**
+         * ThemeCopyIn
+         * @description A new theme made from an existing one: same layout, with its own name and style changes.
+         */
+        ThemeCopyIn: {
+            /**
+             * From Theme Id
+             * Format: uuid
+             */
+            from_theme_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            style?: components["schemas"]["ThemeStylePatch"];
+            /**
+             * Grant All
+             * @description Let every brand that may use the original use the copy too
+             * @default false
+             */
+            grant_all: boolean;
+        };
+        /** ThemeOut */
+        ThemeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Layout
+             * @enum {string}
+             */
+            layout: "horizon" | "split" | "spotlight" | "minimal" | "magazine";
+            style: components["schemas"]["ThemeStyle"];
+            /** Builtin */
+            builtin: boolean;
+            /** Based On */
+            based_on: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "retired";
+            /**
+             * Agencies Allowed
+             * @description Brands that may use this theme
+             * @default 0
+             */
+            agencies_allowed: number;
+            /**
+             * Agencies Using
+             * @description Brands whose website uses it now
+             * @default 0
+             */
+            agencies_using: number;
+        };
+        /**
+         * ThemeStyle
+         * @description How a theme looks: suggested colours, fonts, corners, page background and header.
+         */
+        ThemeStyle: {
+            /** Primary */
+            primary: string;
+            /** Accent */
+            accent: string;
+            /**
+             * Font
+             * @enum {string}
+             */
+            font: "sans" | "serif" | "rounded" | "geometric" | "condensed";
+            /**
+             * Radius
+             * @enum {string}
+             */
+            radius: "sharp" | "soft" | "round";
+            /**
+             * Surface
+             * @enum {string}
+             */
+            surface: "light" | "warm" | "cool";
+            /**
+             * Header
+             * @enum {string}
+             */
+            header: "light" | "brand" | "dark";
+        };
+        /** ThemeStylePatch */
+        ThemeStylePatch: {
+            /** Primary */
+            primary?: string | null;
+            /** Accent */
+            accent?: string | null;
+            /** Font */
+            font?: ("sans" | "serif" | "rounded" | "geometric" | "condensed") | null;
+            /** Radius */
+            radius?: ("sharp" | "soft" | "round") | null;
+            /** Surface */
+            surface?: ("light" | "warm" | "cool") | null;
+            /** Header */
+            header?: ("light" | "brand" | "dark") | null;
+        };
+        /** ThemeUpdate */
+        ThemeUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Status */
+            status?: ("active" | "retired") | null;
+            /** @description Only for copies; built-in styles are fixed */
+            style?: components["schemas"]["ThemeStylePatch"] | null;
         };
         /** TicketCounts */
         TicketCounts: {
@@ -14145,6 +14418,8 @@ export interface operations {
         parameters: {
             query: {
                 host: string;
+                /** @description Show the site in another theme the brand may use */
+                preview_theme?: string | null;
             };
             header?: never;
             path?: never;
@@ -19439,6 +19714,72 @@ export interface operations {
             };
         };
     };
+    brand_themes_v1_tenants__tenant_id__themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandThemes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_theme_v1_tenants__tenant_id__theme_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThemeChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandThemes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_branding_v1_tenants__tenant_id__branding_put: {
         parameters: {
             query?: never;
@@ -20560,6 +20901,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrandSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tenant_themes_v1_admin_tenants__tenant_id__themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantThemes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_tenant_themes_v1_admin_tenants__tenant_id__themes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantThemesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantThemes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_themes_v1_admin_themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeOut"][];
+                };
+            };
+        };
+    };
+    copy_theme_v1_admin_themes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThemeCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_theme_v1_admin_themes__theme_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThemeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeOut"];
                 };
             };
             /** @description Validation Error */

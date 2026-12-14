@@ -25,7 +25,7 @@ from app.modules.finance.schemas import SalesRow
 from app.modules.pricing import profiles
 from app.modules.pricing.schemas import RuleIn, RuleOut
 from app.modules.products.schemas import ProductName
-from app.modules.whitelabel import access, billing, brands, desk, domains, earnings, suppliers, tenants, users
+from app.modules.whitelabel import access, billing, brands, desk, domains, earnings, suppliers, tenants, themes, users
 from app.modules.whitelabel.schemas import (
     AgencyBalance,
     AgencyEarningLine,
@@ -42,6 +42,7 @@ from app.modules.whitelabel.schemas import (
     BrandSettings,
     BrandSupplierIn,
     BrandSupplierOut,
+    BrandThemes,
     BrandUser,
     BrandUserInvite,
     CrmSite,
@@ -68,7 +69,13 @@ from app.modules.whitelabel.schemas import (
     TenantCreate,
     TenantDetail,
     TenantSummary,
+    TenantThemes,
+    TenantThemesIn,
     TenantUpdate,
+    ThemeChoice,
+    ThemeCopyIn,
+    ThemeOut,
+    ThemeUpdate,
 )
 
 public_router = APIRouter(prefix="/v1", tags=["tenants"])
@@ -84,8 +91,11 @@ class BrandRuleIn(RuleIn):
 # =================================================================== public ==
 @public_router.get("/tenants/resolve", response_model=PublicTenant,
                    summary="Resolve a storefront host to its brand, theme and settings (public)")
-async def resolve_tenant(uow: Uow, host: str = Query(min_length=1, max_length=253)) -> PublicTenant:
-    return await brands.resolve(uow, host)
+async def resolve_tenant(uow: Uow, host: str = Query(min_length=1, max_length=253),
+                         preview_theme: str | None = Query(None, max_length=40,
+                                                           description="Show the site in another theme the brand "
+                                                                       "may use")) -> PublicTenant:
+    return await brands.resolve(uow, host, preview_theme)
 
 
 @public_router.get("/tenants/resolve-crm", response_model=CrmSite,
@@ -116,6 +126,19 @@ async def _custom_domain_limit(uow: UnitOfWork, tenant_id: UUID) -> int | None:
 async def get_brand(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> TenantDetail:
     await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
     return await brands.detail(uow, tenant_id)
+
+
+@brand_router.get("/themes", response_model=BrandThemes, summary="Website themes this brand may use")
+async def brand_themes(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> BrandThemes:
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
+    return await themes.brand_themes(uow, tenant_id)
+
+
+@brand_router.put("/theme", response_model=BrandThemes,
+                  summary="Switch the website theme (logo, colours and text stay unless use_theme_colours)")
+async def choose_theme(tenant_id: UUID, body: ThemeChoice, principal: CurrentPrincipal, uow: Uow) -> BrandThemes:
+    await brands.require_brand(uow, tenant_id)
+    return await themes.choose(uow, tenant_id, body)
 
 
 @brand_router.put("/branding", response_model=PublicBranding, summary="Update the storefront theme and content")
@@ -414,6 +437,43 @@ async def put_allowed_products(tenant_id: UUID, body: AllowedProductsIn, princip
     await require_permission(uow, "tenants.manage")
     await brands.require_brand(uow, tenant_id, staff_permission="tenants.manage")
     return await access.set_allowed_products(uow, tenant_id, list(body.allowed_products))
+
+
+@admin_router.get("/tenants/{tenant_id}/themes", response_model=TenantThemes,
+                  summary="Themes this brand may use, and the one it uses")
+async def tenant_themes(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> TenantThemes:
+    await require_permission(uow, "tenants.read")
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.read")
+    return await themes.tenant_access(uow, tenant_id)
+
+
+@admin_router.put("/tenants/{tenant_id}/themes", response_model=TenantThemes,
+                  summary="Set the themes this brand may use (409 theme_in_use if its current theme is left out)")
+async def put_tenant_themes(tenant_id: UUID, body: TenantThemesIn, principal: CurrentPrincipal,
+                            uow: Uow) -> TenantThemes:
+    await require_permission(uow, "tenants.manage")
+    await brands.require_brand(uow, tenant_id, staff_permission="tenants.manage")
+    return await themes.grant(uow, tenant_id, body.theme_ids)
+
+
+@admin_router.get("/themes", response_model=list[ThemeOut], summary="The website theme library")
+async def list_themes(principal: CurrentPrincipal, uow: Uow) -> list[ThemeOut]:
+    await require_permission(uow, "tenants.read")
+    return await themes.list_themes(uow)
+
+
+@admin_router.post("/themes", response_model=ThemeOut, status_code=201,
+                   summary="Make a theme by copying one and changing its colours, fonts and shapes")
+async def copy_theme(body: ThemeCopyIn, principal: CurrentPrincipal, uow: Uow) -> ThemeOut:
+    await require_permission(uow, "tenants.manage")
+    return await themes.copy(uow, body)
+
+
+@admin_router.patch("/themes/{theme_id}", response_model=ThemeOut,
+                    summary="Rename, describe, retire or bring back a theme; restyle a copy")
+async def update_theme(theme_id: UUID, body: ThemeUpdate, principal: CurrentPrincipal, uow: Uow) -> ThemeOut:
+    await require_permission(uow, "tenants.manage")
+    return await themes.update(uow, theme_id, body)
 
 
 @admin_router.get("/tenants/{tenant_id}/suppliers", response_model=list[AgencySupplierOut],

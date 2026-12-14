@@ -8,7 +8,8 @@ import { PRODUCTS } from "@/lib/products";
 import { permissionCodes, requireMe } from "@/lib/session";
 import { StatusPill } from "../../brand/ui";
 import { Loading } from "../../desk/ui";
-import { activateTenant, changePlan, setAgencySupplier, setAllowedProducts, suspendTenant, updateTenant } from "../actions";
+import { ThemeChecklist } from "@/components/theme-checklist";
+import { activateTenant, changePlan, setAgencySupplier, setAllowedProducts, setTenantThemes, suspendTenant, updateTenant } from "../actions";
 
 export default function TenantPage({ params }: PageProps<"/tenants/[id]">) {
   return <Suspense fallback={<Loading />}><Tenant params={params} /></Suspense>;
@@ -18,13 +19,16 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const api = await serverApi();
   const path = { tenant_id: id };
-  const [me, { data: t, error }, { data: plans }, { data: users }, { data: bills }, { data: suppliers }] = await Promise.all([
+  const [me, { data: t, error }, { data: plans }, { data: users }, { data: bills }, { data: suppliers }, { data: themes },
+    { data: access }] = await Promise.all([
     requireMe(),
     api.GET("/v1/tenants/{tenant_id}", { params: { path } }),
     api.GET("/v1/admin/subscription-plans"),
     api.GET("/v1/tenants/{tenant_id}/users", { params: { path } }),
     api.GET("/v1/tenants/{tenant_id}/bills", { params: { path } }),
     api.GET("/v1/admin/tenants/{tenant_id}/suppliers", { params: { path } }),
+    api.GET("/v1/admin/themes"),
+    api.GET("/v1/admin/tenants/{tenant_id}/themes", { params: { path } }),
   ]);
   if (!t) return <p className="text-sm text-red-600">{(error as { detail?: string })?.detail ?? "Not found."}</p>;
   const canManage = permissionCodes(me).includes("tenants.manage");
@@ -46,7 +50,8 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
         {t.status_reason && <p className="text-red-700">Suspended: {t.status_reason}</p>}
         {t.kind === "white_label" && (
           <p className="flex flex-wrap gap-3">
-            <Link href={brand("/brand")} className="text-indigo-600 hover:underline">Theme &amp; settings</Link>
+            <Link href={brand("/brand")} className="text-indigo-600 hover:underline">Brand &amp; settings</Link>
+            <Link href={brand("/brand/themes")} className="text-indigo-600 hover:underline">Theme{t.theme && <>: {t.theme.name}</>}</Link>
             <Link href={brand("/brand/domains")} className="text-indigo-600 hover:underline">Domains ({t.domains.length})</Link>
             <Link href={brand("/brand/pricing")} className="text-indigo-600 hover:underline">Markup &amp; fees</Link>
             <Link href={brand("/brand/users")} className="text-indigo-600 hover:underline">Users ({users?.length ?? 0})</Link>
@@ -143,6 +148,28 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
               {(suppliers ?? []).length === 0 && <tr><td colSpan={5} className="text-slate-500">No suppliers are offered to agencies yet (Platform → Flight providers, white-label channel).</td></tr>}
             </tbody>
           </table>
+        </section>
+      )}
+
+      {themes && access && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className="font-semibold">Website themes</h2>
+            <p className="text-xs text-slate-500">
+              The agency picks from these under My brand → Theme. Now using: <strong>{t.theme?.name ?? "none"}</strong>.
+              Retired themes are not listed; manage the library under Platform → Website themes.
+            </p>
+          </div>
+          {canManage ? (
+            <ActionForm action={setTenantThemes} className="flex flex-col gap-3">
+              {hidden}
+              <ThemeChecklist themes={themes.filter((x) => x.status === "active" || access.theme_ids.includes(x.id))}
+                checked={access.theme_ids} locked={access.current_theme_id} />
+              <div><Submit tone="plain">Save themes</Submit></div>
+            </ActionForm>
+          ) : (
+            <p>{themes.filter((x) => access.theme_ids.includes(x.id)).map((x) => x.name).join(", ")}</p>
+          )}
         </section>
       )}
 

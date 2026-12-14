@@ -11,6 +11,13 @@
   --brand-soft: color-mix(in oklab, var(--brand) 9%, white);
   --brand-deep: color-mix(in oklab, var(--brand) 70%, black);
   --brand-ring: color-mix(in oklab, var(--brand) 35%, transparent);
+  /* Header colours: the theme may make it brand-coloured or dark. */
+  --header-bg: rgb(255 255 255 / 0.8);
+  --header-fg: #0f172a;
+  --header-muted: #334155;
+  --header-border: rgb(226 232 240 / 0.7);
+  --header-cta: var(--brand);
+  --brand-stretch: normal;
 }
 
 @theme inline {
@@ -35,6 +42,7 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--brand-font);
+    font-stretch: var(--brand-stretch);
     overflow-x: clip;
   }
 

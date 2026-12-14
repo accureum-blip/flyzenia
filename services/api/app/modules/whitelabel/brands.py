@@ -10,7 +10,7 @@ from app.core.db import UnitOfWork
 from app.core.errors import Forbidden, NotFound, Unauthenticated, Unprocessable
 from app.core.permissions import enforce_staff_mfa
 from app.core.supabase_admin import storage_delete, storage_upload
-from app.modules.whitelabel import domains
+from app.modules.whitelabel import domains, themes
 from app.modules.whitelabel.schemas import (
     BrandingIn,
     BrandSettings,
@@ -65,20 +65,23 @@ def _branding(r: Any) -> PublicBranding:
 
 BRAND_SQL = """
     select t.id, t.code, t.name, t.kind::text as kind, t.status::text as status, t.default_currency,
-           t.default_locale, s.currencies, s.products, s.customer_signup, s.allowed_products, b.*
+           t.default_locale, s.currencies, s.products, s.customer_signup, s.allowed_products, b.*,
+           th.code as theme_code, th.name as theme_name, th.layout as theme_layout, th.style as theme_style
     from public.tenants t
     join public.tenant_branding b on b.tenant_id = t.id
     join public.tenant_settings s on s.tenant_id = t.id
+    left join public.storefront_themes th on th.id = b.theme_id
 """
 
 
 def _public(r: Any) -> PublicTenant:
     return PublicTenant(id=r.id, code=r.code, name=r.name, kind=r.kind, default_currency=r.default_currency.strip(),
                         default_locale=r.default_locale, currencies=list(r.currencies), products=list(r.products),
-                        customer_signup=r.customer_signup, branding=_branding(r))
+                        customer_signup=r.customer_signup, branding=_branding(r),
+                        theme=themes.public(r.theme_code, r.theme_name, r.theme_layout, r.theme_style))
 
 
-async def resolve(uow: UnitOfWork, host: str) -> PublicTenant:
+async def resolve(uow: UnitOfWork, host: str, preview_theme: str | None = None) -> PublicTenant:
     hostname = host.split(":", 1)[0].strip().lower().rstrip(".")
     async with uow.system():
         row = (await uow.execute(
@@ -87,7 +90,12 @@ async def resolve(uow: UnitOfWork, host: str) -> PublicTenant:
             {"host": hostname})).first()
     if row is None:
         raise NotFound("No active storefront for this host")
-    return _public(row)
+    out = _public(row)
+    if preview_theme and preview_theme != (out.theme.code if out.theme else None):
+        theme = await themes.preview(uow, row.id, preview_theme)
+        if theme is not None:
+            out.theme, out.previewing = theme, True
+    return out
 
 
 def storefront_url(domain: str | None) -> str | None:
@@ -271,6 +279,7 @@ async def detail(uow: UnitOfWork, tenant_id: UUID) -> TenantDetail:
         id=r.id, code=r.code, name=r.name, kind=r.kind, status=r.status, status_reason=r.status_reason,
         legal_name=r.legal_name, contact_email=str(r.contact_email) if r.contact_email else None,
         activated_at=r.activated_at, created_at=r.tenant_created_at, branding=_branding(r),
+        theme=themes.public(r.theme_code, r.theme_name, r.theme_layout, r.theme_style),
         settings=BrandSettings(default_currency=r.default_currency.strip(), currencies=list(r.currencies),
                                products=list(r.products), customer_signup=r.customer_signup,
                                allowed_products=list(r.allowed_products)),

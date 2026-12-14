@@ -1,6 +1,6 @@
 "use server";
 
-import { serverApi } from "@flyzenia/web-core/server";
+import { type Schemas, serverApi } from "@flyzenia/web-core/server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormState, problem, text } from "@/lib/forms";
@@ -23,6 +23,7 @@ export async function createTenant(_: FormState, form: FormData): Promise<FormSt
       trial_days: Number(form.get("trial_days") || 0),
       admin_email: String(form.get("admin_email") ?? ""),
       admin_name: String(form.get("admin_name") ?? ""),
+      theme_ids: form.getAll("theme_ids").map(String),
     },
   });
   if (error || !data) return problem(error);
@@ -164,4 +165,54 @@ export async function rejectDomain(_: FormState, form: FormData): Promise<FormSt
   });
   refresh();
   return error || !data ? problem(error) : { ok: `${data.domain} rejected` };
+}
+
+const STYLE_KEYS = ["primary", "accent", "font", "radius", "surface", "header"] as const;
+
+function stylePatch(form: FormData): Schemas["ThemeStylePatch"] {
+  return Object.fromEntries(STYLE_KEYS.map((k) => [k, text(form, k) ?? null])) as Schemas["ThemeStylePatch"];
+}
+
+/** Staff: a new theme copied from another, with its own name and style. */
+export async function copyTheme(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/admin/themes", {
+    body: {
+      from_theme_id: String(form.get("from_theme_id")),
+      code: String(form.get("code") ?? "").toLowerCase(),
+      name: String(form.get("name") ?? ""),
+      description: text(form, "description") ?? null,
+      style: stylePatch(form),
+      grant_all: form.get("grant_all") === "on",
+    },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `${data.name} added to the library` };
+}
+
+/** Staff: rename, describe, retire or bring back a theme; restyle a copy. */
+export async function updateTheme(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const status = text(form, "status") as "active" | "retired" | undefined;
+  const body: Schemas["ThemeUpdate"] = status ? { status } : {
+    name: text(form, "name") ?? null,
+    description: text(form, "description") ?? null,
+    ...(form.get("restyle") === "1" ? { style: stylePatch(form) } : {}),
+  };
+  const { data, error } = await api.PATCH("/v1/admin/themes/{theme_id}", {
+    params: { path: { theme_id: String(form.get("theme_id")) } }, body,
+  });
+  refresh();
+  if (error || !data) return problem(error);
+  return { ok: status === "retired" ? `${data.name} retired: no longer offered to agencies` : status ? `${data.name} offered again` : "Saved" };
+}
+
+/** Staff: which themes an agency may use. */
+export async function setTenantThemes(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.PUT("/v1/admin/tenants/{tenant_id}/themes", {
+    params: { path: tenant(form) }, body: { theme_ids: form.getAll("theme_ids").map(String) },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `${data.theme_ids.length} themes available to this agency` };
 }

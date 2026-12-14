@@ -30,7 +30,7 @@ export async function saveBranding(_: FormState, form: FormData): Promise<FormSt
     },
   });
   refresh();
-  return error ? problem(error) : { ok: "Theme saved; the storefront shows it straight away" };
+  return error ? problem(error) : { ok: "Saved; your website shows it straight away" };
 }
 
 export async function uploadLogo(_: FormState, form: FormData): Promise<FormState> {
@@ -188,4 +188,15 @@ export async function setUserStatus(_: FormState, form: FormData): Promise<FormS
     : await api.POST("/v1/tenants/{tenant_id}/users/{user_id}/suspend", { params: { path } });
   refresh();
   return error ? problem(error) : { ok: form.get("active") === "true" ? "Reactivated" : "Suspended" };
+}
+
+/** Brand admin (or staff): switch the website theme. Logo, colours and text stay unless the theme's colours are asked for. */
+export async function chooseTheme(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.PUT("/v1/tenants/{tenant_id}/theme", {
+    params: { path: tenant(form) },
+    body: { theme_id: String(form.get("theme_id")), use_theme_colours: form.get("use_theme_colours") === "on" },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `Your website now uses ${data.current?.name ?? "the new theme"}` };
 }

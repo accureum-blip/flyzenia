@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { permissionCodes, requireMe } from "@/lib/session";
+import { ThemeChecklist } from "@/components/theme-checklist";
 import { StatusPill } from "../brand/ui";
 import { Loading } from "../desk/ui";
 import { createTenant } from "./actions";
@@ -24,8 +25,8 @@ export default function TenantsPage() {
 
 async function Tenants() {
   const api = await serverApi();
-  const [me, { data: tenants, error }, { data: plans }] = await Promise.all([
-    requireMe(), api.GET("/v1/admin/tenants"), api.GET("/v1/admin/subscription-plans"),
+  const [me, { data: tenants, error }, { data: plans }, { data: themes }] = await Promise.all([
+    requireMe(), api.GET("/v1/admin/tenants"), api.GET("/v1/admin/subscription-plans"), api.GET("/v1/admin/themes"),
   ]);
   if (!tenants) return <p className="text-sm text-red-600">{(error as { detail?: string })?.detail ?? "Not available."}</p>;
   const canManage = permissionCodes(me).includes("tenants.manage");
@@ -69,6 +70,10 @@ async function Tenants() {
             <Field label="Free trial (days)"><input name="trial_days" type="number" min="0" max="90" defaultValue="30" className={inputClass} /></Field>
             <Field label="Administrator name"><input name="admin_name" required minLength={2} className={inputClass} /></Field>
             <Field label="Administrator email"><input name="admin_email" type="email" required className={inputClass} /></Field>
+            <div className="col-span-3">
+              <ThemeChecklist themes={(themes ?? []).filter((x) => x.status === "active")} />
+              <p className="mt-1 text-xs text-slate-500">All ticked by default. The website starts on Horizon Classic if it is ticked, otherwise the first ticked theme.</p>
+            </div>
             <div className="col-span-3"><Submit>Create brand and invite administrator</Submit></div>
           </ActionForm>
         </section>

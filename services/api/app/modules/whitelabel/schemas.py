@@ -19,6 +19,11 @@ PRODUCTS: tuple[str, ...] = ("flights", "hotels", "cars", "cruises")
 BOOKABLE: tuple[str, ...] = ("flights",)
 Font = Literal["sans", "serif", "rounded"]
 TenantStatus = Literal["pending", "active", "suspended", "closed"]
+ThemeLayout = Literal["horizon", "split", "spotlight", "minimal", "magazine"]
+ThemeFont = Literal["sans", "serif", "rounded", "geometric", "condensed"]
+ThemeRadius = Literal["sharp", "soft", "round"]
+ThemeSurface = Literal["light", "warm", "cool"]
+ThemeHeader = Literal["light", "brand", "dark"]
 
 
 # ----------------------------------------------------------------- public --
@@ -36,6 +41,24 @@ class PublicBranding(BaseModel):
     support_phone: str | None
     terms_url: str | None
     privacy_url: str | None
+
+
+class ThemeStyle(BaseModel):
+    """How a theme looks: suggested colours, fonts, corners, page background and header."""
+
+    primary: str = Field(pattern=HEX)
+    accent: str = Field(pattern=HEX)
+    font: ThemeFont
+    radius: ThemeRadius
+    surface: ThemeSurface
+    header: ThemeHeader
+
+
+class PublicTheme(BaseModel):
+    code: str
+    name: str
+    layout: ThemeLayout
+    style: ThemeStyle
 
 
 class CrmSite(BaseModel):
@@ -65,6 +88,8 @@ class PublicTenant(BaseModel):
     products: list[str]
     customer_signup: bool
     branding: PublicBranding
+    theme: PublicTheme | None = Field(None, description="The website theme: homepage layout and style")
+    previewing: bool = Field(False, description="True when `theme` is a preview, not the brand's chosen theme")
 
 
 # --------------------------------------------------------------- branding --
@@ -314,6 +339,8 @@ class TenantCreate(BaseModel):
     trial_days: int = Field(30, ge=0, le=90)
     admin_email: EmailStr
     admin_name: str = Field(min_length=2, max_length=120)
+    theme_ids: list[UUID] | None = Field(None, description="Themes the agency may use; leave out for every active "
+                                                           "theme")
 
 
 class TenantUpdate(BaseModel):
@@ -351,12 +378,74 @@ class TenantDetail(BaseModel):
     activated_at: datetime | None
     created_at: datetime
     branding: PublicBranding
+    theme: PublicTheme | None = None
     settings: BrandSettings
     domains: list[DomainOut]
     crm_url: str | None = Field(None, description="The brand's CRM: its primary website address + /crm")
     subscription: SubscriptionOut | None
     storefront_url: str | None
     go_live_blockers: list[str] = Field(description="Why the brand cannot be activated yet")
+
+
+# ------------------------------------------------------------------ themes --
+class ThemeOut(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    description: str | None
+    layout: ThemeLayout
+    style: ThemeStyle
+    builtin: bool
+    based_on: UUID | None
+    status: Literal["active", "retired"]
+    agencies_allowed: int = Field(0, description="Brands that may use this theme")
+    agencies_using: int = Field(0, description="Brands whose website uses it now")
+
+
+class ThemeStylePatch(BaseModel):
+    primary: str | None = Field(None, pattern=HEX)
+    accent: str | None = Field(None, pattern=HEX)
+    font: ThemeFont | None = None
+    radius: ThemeRadius | None = None
+    surface: ThemeSurface | None = None
+    header: ThemeHeader | None = None
+
+
+class ThemeCopyIn(BaseModel):
+    """A new theme made from an existing one: same layout, with its own name and style changes."""
+
+    from_theme_id: UUID
+    code: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,39}$")
+    name: str = Field(min_length=2, max_length=60)
+    description: str | None = Field(None, max_length=300)
+    style: ThemeStylePatch = Field(default_factory=ThemeStylePatch)
+    grant_all: bool = Field(False, description="Let every brand that may use the original use the copy too")
+
+
+class ThemeUpdate(BaseModel):
+    name: str | None = Field(None, min_length=2, max_length=60)
+    description: str | None = Field(None, max_length=300)
+    status: Literal["active", "retired"] | None = None
+    style: ThemeStylePatch | None = Field(None, description="Only for copies; built-in styles are fixed")
+
+
+class TenantThemesIn(BaseModel):
+    theme_ids: list[UUID] = Field(min_length=1, description="Themes this brand may use")
+
+
+class TenantThemes(BaseModel):
+    theme_ids: list[UUID]
+    current_theme_id: UUID | None
+
+
+class BrandThemes(BaseModel):
+    current: ThemeOut | None
+    available: list[ThemeOut] = Field(description="Active themes this brand may switch to")
+
+
+class ThemeChoice(BaseModel):
+    theme_id: UUID
+    use_theme_colours: bool = Field(False, description="Also replace the brand colours with the theme's colours")
 
 
 # ----------------------------------------------------------- agency earnings --
