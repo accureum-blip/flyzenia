@@ -349,14 +349,15 @@ goes in a task definition or an image.
 | `SUPABASE_SECRET_KEY` | api, worker | §4.1 |
 | `PII_ENCRYPTION_KEY` | api, worker | `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `MARKETING_LINK_SECRET` | api, worker | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `STOREFRONT_SECRET` | api, storefront (same value) | `python -c "import secrets; print(secrets.token_urlsafe(48))"`. The storefront sends it with the shopper's address (last `X-Forwarded-For` entry, added by the edge), so rate limits such as Find my booking and the contact form count per shopper rather than per storefront task |
 | `PAYMENT_WEBHOOK_SECRET` | api | shared with the payment provider; signs `/v1/webhooks/payments/{gateway}` (endpoint is off while unset) |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | api, worker | §7 (after gap G1) |
 
 **`PII_ENCRYPTION_KEY` encrypts passport numbers. If you lose it, that data is unreadable.** Keep a copy in a
 second, access-controlled place (an offline vault). If you ever rotate it, existing rows need re-encrypting first.
 
-The API refuses to start in `staging` or `production` while `PII_ENCRYPTION_KEY` or `MARKETING_LINK_SECRET` is
-left at its development default, or while `JOBS_MODE` is not `celery` or `DOMAIN_VERIFICATION` is not `dns`.
+The API refuses to start in `staging` or `production` while `PII_ENCRYPTION_KEY`, `MARKETING_LINK_SECRET` or
+`STOREFRONT_SECRET` is left at its development default, or while `JOBS_MODE` is not `celery` or `DOMAIN_VERIFICATION` is not `dns`.
 
 ### 8.4 Environment variables (not secret)
 
@@ -401,7 +402,7 @@ project's JWKS.
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | as at build time |
 | `PORT`, `HOSTNAME` | `3000`, `0.0.0.0` |
 
-**Storefront:** `API_URL`, the two `NEXT_PUBLIC_*` values, `PORT=3000`, `HOSTNAME=0.0.0.0`, and `CRM_ORIGIN`, the
+**Storefront:** `API_URL`, `STOREFRONT_SECRET` (from Secrets Manager, same as the API's), the two `NEXT_PUBLIC_*` values, `PORT=3000`, `HOSTNAME=0.0.0.0`, and `CRM_ORIGIN`, the
 internal console address (e.g. `http://console.flyzenia-<env>.local:3000`) that `/crm/*` is forwarded to. Give the
 console a Service Connect name for it.
 
@@ -785,6 +786,7 @@ All settings are in `services/api/app/core/config.py`; names are case-insensitiv
 | `JOBS_MODE` | `celery` | must be `celery` outside local/test |
 | `PII_ENCRYPTION_KEY` | dev key | secret; required outside local/test |
 | `MARKETING_LINK_SECRET` | dev value | secret; required outside local/test |
+| `STOREFRONT_SECRET` | dev value | secret shared with the storefront; required outside local/test |
 | `MARKETING_CLICKS_PER_MINUTE` | `30` | per link |
 | `MARKETING_VISITOR_CLICKS_PER_HOUR` | `20` | per visitor and channel |
 | `PAYMENT_WEBHOOK_SECRET` | unset | secret; enables the chargeback webhook |

@@ -195,7 +195,7 @@ Notes:
 
 - With the `+asyncpg` driver, the TLS option is `ssl=require`, not `sslmode=require`.
 - The password in the URL must be URL-encoded if it contains `@ : / ? #`.
-- `PII_ENCRYPTION_KEY` and `MARKETING_LINK_SECRET` can stay at their development defaults while
+- `PII_ENCRYPTION_KEY`, `MARKETING_LINK_SECRET` and `STOREFRONT_SECRET` can stay at their development defaults while
   `ENVIRONMENT=local`. Passport numbers in this dev project are then encrypted with the well-known dev key, which is
   fine for test data only.
 - `DATABASE_POOL_SIZE=5` keeps the API, worker and beat together well under the free plan's pooler limit.
@@ -314,6 +314,7 @@ JOBS_MODE=celery
 DOMAIN_VERIFICATION=dns
 PII_ENCRYPTION_KEY=<python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())">
 MARKETING_LINK_SECRET=<python -c "import secrets; print(secrets.token_urlsafe(48))">
+STOREFRONT_SECRET=<python -c "import secrets; print(secrets.token_urlsafe(48))">   # same value in the storefront
 REQUIRE_MFA_FOR_STAFF=true
 ```
 

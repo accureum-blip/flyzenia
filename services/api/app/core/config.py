@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_PII_KEY = "ZGV2LW9ubHktcGlpLWtleS0zMmJ5dGVzLWxvbmctISE="  # base64 of 32 bytes; dev only
 DEV_MARKETING_LINK_SECRET = "dev-only-marketing-link-secret-change-me"  # noqa: S105
+DEV_STOREFRONT_SECRET = "dev-only-storefront-secret-change-me"  # noqa: S105
 
 
 class Settings(BaseSettings):
@@ -67,6 +68,10 @@ class Settings(BaseSettings):
     # Signs marketing deeplinks / campaign links and the attribution cookie (Phase 10). Refused outside local/test
     # when left at the development default.
     marketing_link_secret: SecretStr = SecretStr(DEV_MARKETING_LINK_SECRET)
+    # Shared with the storefront servers (STOREFRONT_SECRET there too). Their calls carry the shopper's own address
+    # in x-shopper-ip with this secret in x-storefront-secret; the API then rate-limits and audits by the shopper,
+    # not by the storefront server. Refused outside local/test when left at the development default.
+    storefront_secret: SecretStr = SecretStr(DEV_STOREFRONT_SECRET)
     # Clicks recorded per visitor address per minute (POST /v1/marketing/clicks).
     marketing_clicks_per_minute: int = 30
     marketing_visitor_clicks_per_hour: int = 20
@@ -114,6 +119,8 @@ class Settings(BaseSettings):
                 raise ValueError("PII_ENCRYPTION_KEY must be set outside local/test")
             if self.marketing_link_secret.get_secret_value() == DEV_MARKETING_LINK_SECRET:
                 raise ValueError("MARKETING_LINK_SECRET must be set outside local/test")
+            if self.storefront_secret.get_secret_value() == DEV_STOREFRONT_SECRET:
+                raise ValueError("STOREFRONT_SECRET must be set outside local/test")
             if self.jobs_mode != "celery":
                 raise ValueError("JOBS_MODE must be 'celery' outside local/test")
             if self.domain_verification != "dns":

@@ -53,6 +53,8 @@ export async function serverApi(options: ServerApiOptions = {}) {
   const token = options.accessToken ?? (await getAccessToken());
   const correlationId = (await headers()).get("x-correlation-id") ?? crypto.randomUUID();
   const host = options.storefront ? await requestHost() : null;
+  const shopperIp = options.storefront ? await requestClientIp() : null;
+  const storefrontSecret = env.storefrontSecret;
   // Storefront shoppers choose a selling currency (cookie set by the currency switcher); the API checks it.
   const jar = options.storefront ? await cookies() : null;
   const currency = jar?.get(CURRENCY_COOKIE)?.value ?? null;
@@ -65,6 +67,11 @@ export async function serverApi(options: ServerApiOptions = {}) {
       const request = new Request(input, init);
       request.headers.set("x-correlation-id", correlationId);
       if (host) request.headers.set("x-storefront-host", host);
+      // Rate limits (find my booking, contact form) count per shopper, not per storefront server.
+      if (shopperIp && storefrontSecret) {
+        request.headers.set("x-shopper-ip", shopperIp);
+        request.headers.set("x-storefront-secret", storefrontSecret);
+      }
       if (currency && /^[A-Z]{3}$/.test(currency)) request.headers.set("x-currency", currency);
       if (attribution && /^[A-Za-z0-9_.-]{10,2000}$/.test(attribution)) request.headers.set("x-attribution", attribution);
       return fetch(request, { cache: "no-store" });
@@ -86,6 +93,15 @@ export async function apiDownload(path: string, query: URLSearchParams): Promise
     cache: "no-store",
     headers: { "x-correlation-id": correlationId, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
+}
+
+/** The shopper's address: the last X-Forwarded-For entry, which the proxy in front of this server (the edge, or
+ *  Next itself locally) appends; earlier entries come from the client and are not trusted. */
+export async function requestClientIp(): Promise<string | null> {
+  const h = await headers();
+  const forwarded = h.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean).at(-1);
+  const ip = forwarded ?? h.get("x-real-ip")?.trim();
+  return ip && /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : null;
 }
 
 /** Host name of the current request (white-label storefronts resolve their tenant from it). */

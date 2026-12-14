@@ -412,9 +412,10 @@ async def _amendment(uow: UnitOfWork, a: AmendmentIn, booking: Any) -> tuple[dic
 @router.post("/contact", response_model=ContactOut, status_code=201,
              summary="Website Contact page: opens a support request with the brand (public; rate limited)")
 async def contact(body: ContactIn, request: Request, uow: Uow) -> ContactOut:
-    # Per sender: shoppers' calls arrive from the storefront server, so the address alone would be shared by everyone.
-    sender = f"{get_request_info().ip_address or 'unknown'}:{str(body.email).lower()}"
-    await ratelimit.enforce("support-contact-sender", sender, limit=5, window_seconds=3600)
+    # The address is the shopper's own (forwarded by the storefront server, see core.middleware.client_ip).
+    ip = get_request_info().ip_address or "unknown"
+    await ratelimit.enforce("support-contact-ip", ip, limit=20, window_seconds=3600)
+    await ratelimit.enforce("support-contact-sender", f"{ip}:{str(body.email).lower()}", limit=5, window_seconds=3600)
     host = storefront_host(request)
     if not host:
         raise Unprocessable("Send the storefront host")

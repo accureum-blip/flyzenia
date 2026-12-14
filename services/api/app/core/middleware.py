@@ -1,14 +1,33 @@
+import hmac
+import ipaddress
 import re
 import time
 import uuid
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.config import get_settings
 from app.core.context import RequestInfo, reset_request_info, set_request_info
 from app.core.logging import get_logger
 
 log = get_logger("http")
 CORRELATION_HEADER = "x-correlation-id"
+SHOPPER_IP_HEADER = "x-shopper-ip"
+STOREFRONT_SECRET_HEADER = "x-storefront-secret"  # noqa: S105 - header name, not a secret
+
+
+def client_ip(headers: dict[str, str], peer: str | None) -> str | None:
+    """The caller's address. Storefront servers call on behalf of shoppers, so when a call proves it comes from a
+    storefront (shared secret) the shopper's address it forwards is used; anyone else's header is ignored."""
+    shopper = headers.get(SHOPPER_IP_HEADER, "").strip()
+    given = headers.get(STOREFRONT_SECRET_HEADER, "")
+    if shopper and given and hmac.compare_digest(
+            given.encode(), get_settings().storefront_secret.get_secret_value().encode()):
+        try:
+            return str(ipaddress.ip_address(shopper))
+        except ValueError:
+            pass
+    return peer
 _VALID_ID = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
 
 
@@ -29,7 +48,7 @@ class RequestContextMiddleware:
         client = scope.get("client")
         token = set_request_info(RequestInfo(
             correlation_id=correlation_id,
-            ip_address=client[0] if client else None,
+            ip_address=client_ip(headers, client[0] if client else None),
             user_agent=headers.get("user-agent"),
         ))
         started = time.perf_counter()
