@@ -68,7 +68,10 @@ ssh ubuntu@<ip> 'sudo mkdir -p /opt/flyzenia && sudo chown ubuntu /opt/flyzenia 
 
 `bootstrap.sh` installs Docker, adds 2 GB swap, turns on automatic security updates and writes
 `/opt/flyzenia/env/{api,web,edge}.env` with new random secrets. Then on the server fill every `<...>` value in
-those three files (`nano /opt/flyzenia/env/api.env`). **Save `PII_ENCRYPTION_KEY` in your password manager**:
+those three files (`nano /opt/flyzenia/env/api.env`). For passwords and keys use the helper, which asks for
+the value without showing it or keeping it in shell history, and writes it to every file that needs it:
+`ssh -t ubuntu@<ip> bash /opt/flyzenia/set-env.sh SUPABASE_SECRET_KEY` (`DATABASE_URL` may be pasted as
+Supabase shows it). **Save `PII_ENCRYPTION_KEY` in your password manager**:
 without it, encrypted customer data cannot be read. `deploy.sh` refuses to run while placeholders remain.
 
 ### 4. The database

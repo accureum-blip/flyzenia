@@ -82,7 +82,7 @@ jobs:
       - name: Copy compose files
         run: |
           cd infra/lightsail
-          scp docker-compose.yml Caddyfile env.example deploy.sh bootstrap.sh "ubuntu@$HOST:/opt/flyzenia/"
+          scp docker-compose.yml Caddyfile env.example deploy.sh bootstrap.sh set-env.sh "ubuntu@$HOST:/opt/flyzenia/"
       - name: Deploy
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
