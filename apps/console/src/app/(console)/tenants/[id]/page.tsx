@@ -48,7 +48,7 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
           <p className="flex flex-wrap gap-3">
             <Link href={brand("/brand")} className="text-indigo-600 hover:underline">Theme &amp; settings</Link>
             <Link href={brand("/brand/domains")} className="text-indigo-600 hover:underline">Domains ({t.domains.length})</Link>
-            <Link href={brand("/brand/pricing")} className="text-indigo-600 hover:underline">Pricing</Link>
+            <Link href={brand("/brand/pricing")} className="text-indigo-600 hover:underline">Markup &amp; fees</Link>
             <Link href={brand("/brand/users")} className="text-indigo-600 hover:underline">Users ({users?.length ?? 0})</Link>
             <Link href={brand("/brand/reports")} className="text-indigo-600 hover:underline">Sales</Link>
             <Link href={`/providers`} className="text-indigo-600 hover:underline">Supplier routing (scope: tenant {t.code})</Link>

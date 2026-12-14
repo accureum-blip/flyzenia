@@ -60,7 +60,7 @@ export const consoleNavigation: NavGroup[] = [
     items: [
       { label: "Brand & theme", href: "/brand", anyOf: ["whitelabel.manage"], audience: "brand" },
       { label: "Domains", href: "/brand/domains", anyOf: ["whitelabel.manage"], audience: "brand" },
-      { label: "Pricing", href: "/brand/pricing", anyOf: ["pricing.read"], audience: "brand" },
+      { label: "Markup & fees", href: "/brand/pricing", anyOf: ["pricing.read"], audience: "brand" },
       { label: "Agent desk", href: "/brand/desk", anyOf: ["bookings.create"], audience: "brand" },
       { label: "Bookings", href: "/bookings", anyOf: ["bookings.read"], audience: "brand" },
       { label: "Customers", href: "/customers", anyOf: ["customers.read"], audience: "brand" },

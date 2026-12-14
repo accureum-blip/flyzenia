@@ -1,4 +1,5 @@
 import { serverApi } from "@flyzenia/web-core/server";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { money, when } from "@/lib/format";
@@ -27,6 +28,15 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <div className="flex flex-col gap-6 text-sm">
       <BrandHeader brand={b} suffix={suffix} active="/brand/pricing" />
+      <div className="max-w-3xl rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-slate-700">
+        <strong>Your markup is your earning.</strong> It is added to every price your customers see on your website and
+        that your staff quote at the <Link href={`/brand/desk${suffix}`} className="text-indigo-600 underline">Agent desk</Link>.
+        On each paid booking it is credited to you: see{" "}
+        <Link href={`/brand/earnings${suffix}`} className="text-indigo-600 underline">Earnings &amp; payouts</Link> and{" "}
+        <Link href={`/brand/reports${suffix}`} className="text-indigo-600 underline">Sales reports</Link>.
+        Example: a hotel at {b.settings.default_currency} 200.00 with a 10% markup and a 5.00 service fee costs your
+        customer 225.00, and you earn 25.00.
+      </div>
       <p className="max-w-3xl text-slate-600">
         Your markup and service fee are added to the supplier price on your storefront, with separate rules for each
         product you sell (per passenger means per guest for hotels, cars and cruises). Where several rules match, the lowest

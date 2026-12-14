@@ -12,7 +12,7 @@ export async function brandContext(q: Query): Promise<{ tenantId: string; suffix
 }
 
 const TABS: [string, string][] = [
-  ["/brand", "Theme & settings"], ["/brand/domains", "Domains"], ["/brand/pricing", "Pricing"],
+  ["/brand", "Theme & settings"], ["/brand/domains", "Domains"], ["/brand/pricing", "Markup & fees"],
   ["/brand/suppliers", "Suppliers"],
   ["/brand/users", "Users"], ["/brand/reports", "Sales"], ["/brand/marketing", "Marketing"], ["/brand/earnings", "Earnings"],
   ["/brand/billing", "Billing"],
