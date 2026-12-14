@@ -37,3 +37,16 @@ export async function acceptScheduleChange(_: TripActionState, form: FormData): 
   refresh();
   return error ? { error: (error as ApiProblem).detail ?? "The change could not be accepted." } : {};
 }
+
+export async function payBalance(_: TripActionState, form: FormData): Promise<TripActionState> {
+  const api = await serverApi({ storefront: true });
+  const { data, error } = await api.POST("/v1/bookings/{booking_id}/balance-payment", {
+    params: { path: { booking_id: String(form.get("booking_id")) },
+              header: { "Idempotency-Key": String(form.get("action_key")) } },
+    body: { payment_token: String(form.get("payment_token")) },
+  });
+  refresh();
+  if (error) return { error: (error as ApiProblem).detail ?? "Payment could not be processed." };
+  const last = data.payments.at(-1);
+  return last?.status === "failed" ? { error: `Payment declined: ${last.failure_message ?? "try another card"}` } : {};
+}

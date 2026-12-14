@@ -86,6 +86,11 @@ class PaymentCreate(BaseModel):
         return self
 
 
+class BalancePayment(BaseModel):
+    payment_token: str = Field(min_length=4, max_length=200,
+                               description="PSP token from the browser SDK (mock: tok_visa, tok_decline)")
+
+
 class CancelRequest(BaseModel):
     reason: str | None = Field(None, max_length=500)
 
@@ -183,6 +188,7 @@ class PaymentOut(CurrencyAmounts, BaseModel):
     failure_code: str | None
     failure_message: str | None
     created_at: datetime
+    purpose: str = Field("full", description="full, deposit or balance (cruises booked on a deposit)")
 
 
 class HistoryOut(BaseModel):
@@ -227,6 +233,7 @@ class BookingSummary(CurrencyAmounts, BaseModel):
     contact_email: str
     created_at: datetime
     provider_name: str | None = Field(None, description="API connection that holds the booking (staff only)")
+    balance_due_at: datetime | None = Field(None, description="Cruises: an unpaid balance is due by then")
 
 
 class PaymentOption(BaseModel):
@@ -276,6 +283,14 @@ class CorporateTripOut(BaseModel):
     allocations: list[CostAllocationOut]
 
 
+class BookingDepositOut(BaseModel):
+    amount: Decimal = Field(description="Deposit, paid when booking")
+    balance_amount: Decimal
+    balance_due_at: datetime
+    balance_paid_at: datetime | None
+    overdue: bool = Field(description="The due date has passed and the balance is unpaid")
+
+
 class BookingOut(CurrencyAmounts, BaseModel):
     money_fields: ClassVar[tuple[str, ...]] = ("total_amount", "customer_refund_amount")
     id: UUID
@@ -311,6 +326,8 @@ class BookingOut(CurrencyAmounts, BaseModel):
     commercial: CommercialOut | None
     can_pay: bool
     can_cancel: bool
+    deposit: BookingDepositOut | None = Field(None, description="Cruises: paid as a deposit now and a balance later")
+    can_pay_balance: bool = False
     # Who sold it (B2B); empty for B2C.
     customer_id: UUID
     customer_name: str | None = None

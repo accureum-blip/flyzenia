@@ -51,6 +51,12 @@ class ProductSearchRequest(BaseModel):
         return self
 
 
+class DepositOut(BaseModel):
+    amount: Decimal = Field(description="Paid by card when booking")
+    balance_amount: Decimal = Field(description="The rest of the total")
+    balance_due_at: datetime = Field(description="The balance must be paid by then")
+
+
 class ProductOfferOut(BaseModel):
     id: UUID
     product: ProductName
@@ -68,6 +74,7 @@ class ProductOfferOut(BaseModel):
     facts: dict[str, Any] = Field(description="Supplier facts: address, check-in time, pick-up desk, cabin")
     price: PriceOut
     expires_at: datetime
+    deposit: DepositOut | None = Field(None, description="Cruises: pay a deposit now and the balance later")
     source: OfferSourceOut | None = None
 
 

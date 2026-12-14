@@ -53,7 +53,7 @@ Fares come from the master CRM's supplier connections. The agency never needs it
 | Flights | Available | Duffel, XML.Agency, and mock in development. Seats and bags are available on Duffel. |
 | Hotels | Available with Hotelbeds (needs your Hotelbeds keys) | Hotelbeds connection: hotel search by city, every room and rate per hotel, board, cancellation terms, taxes payable at the hotel, the hotel's own notes, booking, vouchers and cancellation. Test hotels also remain for development. Live use needs Hotelbeds to certify the integration |
 | Cars | Available with CarTrawler (needs a CarTrawler partner account) | CarTrawler connection: cars from many rental companies, one-way rentals (return at a different airport), pick-up and drop-off times, driver age, fuel policy and rental desk, booking, vouchers and cancellation. Test cars also remain for development |
-| Cruises | Working with test cruises | Same, with the built-in test cruise supplier. Needs a cruise supplier (few offer open APIs), plus deposits and cabin choice (part G) |
+| Cruises | Available with Traveltek (needs a Traveltek account) | Traveltek connection: sailings from a port for the chosen length, one offer per cabin type (inside, ocean view, balcony, suite), the cheapest cabin grade of that type with the line's deposit and balance date, booking on a deposit, cancellation. The cruise line assigns the cabin number. Test cruises also remain for development |
 
 Hotels, cars and cruises use the same steps as flights: the customer searches, books, pays by card, and gets a
 voucher (one number per guest, in place of e-tickets) by email and as a PDF. Cancellation, refunds, reports and
@@ -103,7 +103,7 @@ The agency's monthly bill from the platform is deducted from its earnings before
 | Airline schedule changes: customer emailed, accepts new times or cancels | Available (Duffel) |
 | Branded e-ticket and itinerary PDF (agency logo and contact details) | Available: agency name, brand colour, contact details and footer; download from the trip page and the console booking page. The logo is not printed yet |
 | Branded customer receipt or invoice PDF | Available: receipt with fare, service fee, extras, payments and refunds. Tax details on the receipt wait for open question 3 |
-| Hotel, car and cruise vouchers | **To build** with each product |
+| Hotel, car and cruise vouchers | Available: one voucher number per guest, emailed and as a PDF. Cruises booked on a deposit get their vouchers once the balance is paid |
 
 ### 2.8 After-sales
 
@@ -135,7 +135,7 @@ The parts are ordered so that each one is usable on its own. Flights-only agenci
 | D. Multi-product foundation (done) | One booking pipeline for hotels, cars and cruises with built-in test suppliers: search, booking, payment, vouchers, cancellation, markup per product, reports by product | Shared by hotels, cars and cruises |
 | E. Hotels (done, waiting for Hotelbeds keys) | Hotelbeds connection, rooms and rates grouped per hotel, child ages, the hotel's notes and Hotelbeds voucher wording | Most requested after flights |
 | F. Cars (done, waiting for a CarTrawler account) | CarTrawler connection, one-way rentals, pick-up and drop-off times, driver age | |
-| G. Cruises | Connect a cruise supplier; deposits and cabin choice | Depends on supplier access |
+| G. Cruises (done, waiting for a Traveltek account) | Traveltek connection, cabin grades (the line assigns the cabin), deposit now and balance later, balance reminders, unpaid balances flagged for staff | |
 
 ### Connecting Hotelbeds
 
@@ -160,11 +160,40 @@ Prices are Hotelbeds net rates in the account's currency; the agency's and platf
 5. Before going live, check a full test booking and cancellation with CarTrawler, including how prepaid rentals
    are paid on your account; then switch the endpoint and Environment to production.
 
+### Connecting Traveltek
+
+1. Sign up with Traveltek for the Fusion API; they set up a site id (sid) for the agency and send the API URL,
+   username and password for their test site.
+2. In the master CRM, API connections → Add: choose "Traveltek cruises", enter the URL, site id, username and
+   password, and the pricing currency.
+3. Test the connection (it gets a token and searches sailings 90 days out), enable it and turn it on for b2c and
+   white-label.
+4. Allow cruises for an agency (Agency access) and tick cruises in its storefront settings.
+5. Before going live, check the field mapping against Traveltek's test site (search results, cabin grades with
+   deposit and balance date, basket, booking and cancellation answers differ by API version and cruise line), and
+   how deposits and balances are settled with Traveltek on your account.
+
+### Cruise deposits and balances
+
+- When the line offers a deposit (sailings far enough ahead), the customer pays only the deposit by card when
+  booking. The deposit is the line's deposit share of the fare, applied to the selling price, so the markup and
+  fees are split the same way. Closer to sailing, the full price is paid at once.
+- The cabin is confirmed with the line straight away and the deposit is captured. Vouchers are issued only when the
+  balance is paid.
+- The balance is due on the line's date. The customer pays it from the trip page ("Pay balance"); a declined card
+  is recorded and can be retried. A reminder email goes out a week before the due date (daily job).
+- Staff see unpaid and overdue balances in Bookings (filter "Cruise balance unpaid / overdue"), on the booking page
+  and on the agent desk.
+- Cancelling before the balance is paid forfeits the deposit: the line's penalty is owed to it, and any rest of
+  the deposit stays with the platform as cancellation revenue. After the balance is paid, the line's refund is
+  passed on as for any booking.
+- Partner bookings paid from a wallet or credit pay the whole net amount at once.
+
 ## 4. Open questions
 
 1. **Hotel, car and cruise suppliers:** hotels use Hotelbeds; test keys come from the Hotelbeds developer portal,
    and going live needs a Hotelbeds contract and their certification of the booking flow. Cars use CarTrawler,
-   which gives access after a partner agreement. The cruise supplier is still to be chosen.
+   which gives access after a partner agreement. Cruises use Traveltek, which gives access after sign-up.
 2. **Payouts:** how often (weekly or monthly), by what method (bank transfer), and is there a minimum amount?
 3. **Agency invoices to customers:** should receipts show the agency's company and tax details, and which taxes
    apply to the agency's markup?

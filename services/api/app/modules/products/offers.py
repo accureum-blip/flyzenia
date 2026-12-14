@@ -2,6 +2,8 @@
 
 import json
 from dataclasses import dataclass
+from datetime import UTC, datetime, time
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -9,8 +11,9 @@ from pydantic import TypeAdapter
 from redis.asyncio import Redis
 
 from app.core.errors import NotFound
+from app.core.money import round_money
 from app.modules.pricing.engine import PriceBreakdown
-from app.modules.products.schemas import ProductOfferOut
+from app.modules.products.schemas import DepositOut, ProductOfferOut
 from app.modules.sales.context import SalesContext
 from app.modules.search.schemas import OfferSourceOut, PartnerPriceOut, PriceOut
 from app.suppliers.products import ProductOffer
@@ -49,8 +52,20 @@ class CachedProductOffer:
             partner_id=UUID(d["partner_id"]) if d.get("partner_id") else None, provider_name=d.get("provider_name"),
         )
 
+    def deposit(self) -> tuple[Decimal, datetime] | None:
+        """Cruises: what the customer pays now and when the rest is due. The supplier's deposit share of its
+        price is applied to our selling price, so markup and fees are split the same way."""
+        s, p = self.supplier, self.price
+        if s.deposit_amount is None or s.balance_due is None or not 0 < s.deposit_amount < s.total_amount:
+            return None
+        amount = round_money(p.total_amount * s.deposit_amount / s.total_amount, p.currency)
+        if not 0 < amount < p.total_amount:
+            return None
+        return amount, datetime.combine(s.balance_due, time(12), UTC)
+
     def to_public(self, show_source: bool = False) -> ProductOfferOut:
         s, p = self.supplier, self.price
+        dep = self.deposit()
         return ProductOfferOut(
             id=self.id, product=s.product, name=s.name, category=s.category, location=s.location,
             location_name=s.location_name, end_location=s.end_location, start_at=s.start_at, end_at=s.end_at,
@@ -63,6 +78,8 @@ class CachedProductOffer:
                                                    commission_amount=p.commission_amount)
                            if self.partner_id else None),
             expires_at=s.expires_at,
+            deposit=DepositOut(amount=dep[0], balance_amount=p.total_amount - dep[0], balance_due_at=dep[1])
+            if dep else None,
             source=OfferSourceOut(code=s.provider_code, name=self.provider_name or s.provider_code)
             if show_source else None,
         )

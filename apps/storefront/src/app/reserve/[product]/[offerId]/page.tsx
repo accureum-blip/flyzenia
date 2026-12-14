@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { continueAsGuest } from "@/app/book/[offerId]/actions";
 import { StaySummary } from "@/components/stay-summary";
-import { money } from "@/lib/format";
+import { day, money } from "@/lib/format";
 import { productMeta } from "@/lib/products";
 import { ReserveForm } from "./reserve-form";
 
@@ -68,6 +68,17 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
         <div className="flex justify-end border-t pt-3 text-sm">
           <span>Total <strong>{money(offer.price.total_amount, offer.price.currency)}</strong> incl. taxes and fees</span>
         </div>
+        {offer.deposit && (
+          <div className="grid gap-1 rounded-lg bg-brand-soft p-3 text-sm text-slate-700 sm:grid-cols-2">
+            <span>Pay now: deposit <strong>{money(offer.deposit.amount, offer.price.currency)}</strong></span>
+            <span className="sm:text-right">
+              Balance <strong>{money(offer.deposit.balance_amount, offer.price.currency)}</strong> due by {day(offer.deposit.balance_due_at)}
+            </span>
+            <span className="text-xs text-slate-500 sm:col-span-2">
+              We remind you a week before. Your cabin is confirmed now; vouchers follow once the balance is paid.
+            </span>
+          </div>
+        )}
         {offer.price_changed && offer.previous_total && (
           <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
             The price changed from {money(offer.previous_total, offer.price.currency)} since your search.
@@ -75,7 +86,8 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
         )}
       </section>
       <ReserveForm product={m.key} offerId={offer.id} total={offer.price.total_amount} currency={offer.price.currency}
-                   guests={offer.guests} email={me.email ?? ""} actionKey={newActionKey()} />
+                   guests={offer.guests} email={me.email ?? ""} actionKey={newActionKey()}
+                   deposit={offer.deposit?.amount} />
     </>
   );
 }

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { JourneyRow } from "@/components/journey";
 import { day, IN_PROGRESS, money, STATUS_LABEL } from "@/lib/format";
-import { AcceptChange, CancelTrip, RefreshButton, RetryPayment } from "./trip-actions";
+import { AcceptChange, CancelTrip, PayBalance, RefreshButton, RetryPayment } from "./trip-actions";
 
 export default function TripPage({ params }: PageProps<"/trips/[id]">) {
   return (
@@ -48,13 +48,20 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
             {STATUS_LABEL[b.status] ?? b.status}
           </div>
           <div>{money(b.total_amount, b.currency)}</div>
-          {IN_PROGRESS.has(b.status) && <RefreshButton />}
+          {b.deposit && !b.deposit.balance_paid_at && b.status === "confirmed" && (
+            <div className={`text-sm ${b.deposit.overdue ? "text-red-700" : "text-slate-500"}`}>
+              {b.deposit.overdue ? "Balance overdue" : `Balance due ${day(b.deposit.balance_due_at)}`}
+            </div>
+          )}
+          {IN_PROGRESS.has(b.status) && !b.can_pay_balance && <RefreshButton />}
         </div>
       </section>
 
       {["confirmed", "ticketed", "cancel_requested", "cancelled"].includes(b.status) && (
         <p className="flex flex-wrap gap-4 text-sm">
-          <a href={`/trips/${b.id}/documents/itinerary`} download className="font-medium text-brand underline">{flight ? "E-ticket & itinerary (PDF)" : "Voucher (PDF)"}</a>
+          {!(b.deposit && !b.deposit.balance_paid_at) && (
+            <a href={`/trips/${b.id}/documents/itinerary`} download className="font-medium text-brand underline">{flight ? "E-ticket & itinerary (PDF)" : "Voucher (PDF)"}</a>
+          )}
           {b.payments.some((p) => Number(p.captured_amount) > 0) && (
             <a href={`/trips/${b.id}/documents/receipt`} download className="font-medium text-brand underline">Receipt (PDF)</a>
           )}
@@ -70,6 +77,29 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
       {b.can_pay && <RetryPayment bookingId={b.id} actionKey={newActionKey()} />}
+      {b.deposit && b.status !== "cancelled" && (
+        <section className={`flex flex-col gap-3 rounded-2xl border p-6 ${b.deposit.overdue ? "border-red-300 bg-red-50" : "border-brand/30 bg-brand-soft"}`}>
+          <div className="flex flex-wrap justify-between gap-2 text-sm">
+            <span>Deposit {money(b.deposit.amount, b.currency)}{b.can_pay ? " due now" : " paid"}</span>
+            <span>
+              Balance <strong>{money(b.deposit.balance_amount, b.currency)}</strong>{" "}
+              {b.deposit.balance_paid_at ? `paid on ${day(b.deposit.balance_paid_at)}` : `due by ${day(b.deposit.balance_due_at)}`}
+            </span>
+          </div>
+          {b.deposit.overdue && (
+            <p role="alert" className="text-sm text-red-700">
+              The balance is overdue. Please pay it now: the cruise line may cancel the booking and keep the deposit.
+            </p>
+          )}
+          {b.can_pay_balance && (
+            <PayBalance bookingId={b.id} actionKey={newActionKey()}
+                        label={`Pay balance ${money(b.deposit.balance_amount, b.currency)}`} />
+          )}
+          {!b.deposit.balance_paid_at && b.status === "confirmed" && (
+            <p className="text-xs text-slate-500">Your cabin is confirmed. Vouchers are issued once the balance is paid.</p>
+          )}
+        </section>
+      )}
 
       {(b.schedule_changes ?? []).filter((c) => c.status === "pending" && b.status !== "cancelled").map((c) => (
         <section key={c.id} role="alert" className="flex flex-col gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-6">
@@ -165,7 +195,9 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       {b.can_cancel && (
-        <CancelTrip bookingId={b.id} actionKey={newActionKey()} refundable={Boolean(b.items[0]?.refundable)} />
+        <CancelTrip bookingId={b.id} actionKey={newActionKey()} refundable={Boolean(b.items[0]?.refundable)}
+                    warning={b.deposit && !b.deposit.balance_paid_at
+                      ? `Cancel this cruise? The deposit of ${money(b.deposit.amount, b.currency)} is not refunded.` : undefined} />
       )}
     </div>
   );

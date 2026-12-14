@@ -61,6 +61,9 @@ class ProductOffer:
     features: list[str] = field(default_factory=list)
     details: dict[str, Any] = field(default_factory=dict)   # supplier facts shown on the voucher
     end_location: str | None = None   # cars: a different drop-off place (one-way)
+    # Cruises: paid as a deposit at booking, the balance by balance_due (supplier currency). None: pay in full.
+    deposit_amount: Decimal | None = None
+    balance_due: date | None = None
 
     @property
     def drop_off(self) -> str:

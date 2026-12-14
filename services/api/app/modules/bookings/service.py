@@ -17,10 +17,12 @@ from app.core.crypto import encrypt_pii, last4
 from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound, Unauthenticated, Unprocessable
 from app.core.jobs import enqueue
+from app.core.money import ZERO
 from app.core.runtime import runtime
 from app.modules.agency.access import load_agent, require_in_scope
 from app.modules.bookings import queries
 from app.modules.bookings.schemas import (
+    BalancePayment,
     BookingCreate,
     BookingOut,
     CancelRequest,
@@ -31,6 +33,7 @@ from app.modules.bookings.schemas import (
 from app.modules.customers.service import ensure_self_customer, self_customer_id
 from app.modules.customers.travellers import resolve_passengers, save_new_travellers
 from app.modules.funds import accounts as funds
+from app.modules.ledger.service import credit, debit, post
 from app.modules.payments.gateway import get_gateway
 from app.modules.pricing.engine import PriceBreakdown
 from app.modules.sales.context import SalesContext
@@ -165,7 +168,8 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
 
 async def insert_header(uow: UnitOfWork, ctx: SalesContext, who: Attribution, contact: ContactIn, customer_id: UUID,
                         *, status: str, provider_id: UUID, provider_code: str, offer_ref: str, currency: str,
-                        total: Decimal, expires_at: datetime, product: str = "flight") -> UUID:
+                        total: Decimal, expires_at: datetime, product: str = "flight",
+                        deposit: Decimal | None = None, balance_due_at: datetime | None = None) -> UUID:
     """The bookings row, for any product. Call inside uow.system()."""
     assert uow.principal is not None or ctx.api_client_id is not None
     booking_id: UUID = (await uow.execute(
@@ -174,11 +178,12 @@ async def insert_header(uow: UnitOfWork, ctx: SalesContext, who: Attribution, co
           (tenant_id, sales_channel, customer_id, booked_by_user_id, partner_id, parent_partner_id,
            organisation_id, branch_id, team_id, quote_id, corporate_employee_id, provider_id, provider_code,
            supplier_offer_ref, currency, total_amount, contact_email, contact_phone, offer_expires_at, status,
-           reseller_path, downstream_reference, api_client_id, product)
+           reseller_path, downstream_reference, api_client_id, product, deposit_amount, balance_due_at)
         values (:tenant, cast(:channel as public.sales_channel), :customer, :user, :partner, :parent,
                 :org, :branch, :team, :quote, :employee, :provider,
                 :provider_code, :offer_ref, :currency, :total, :email, :phone, :expires,
-                cast(:status as public.booking_status), cast(:path as uuid[]), :dref, :api_client, :product)
+                cast(:status as public.booking_status), cast(:path as uuid[]), :dref, :api_client, :product,
+                :deposit, :balance_due)
         returning id
         """,
         {"tenant": ctx.tenant_id, "channel": ctx.channel, "customer": customer_id,
@@ -188,7 +193,8 @@ async def insert_header(uow: UnitOfWork, ctx: SalesContext, who: Attribution, co
          "employee": who.corporate_employee_id, "status": status, "provider": provider_id,
          "provider_code": provider_code, "offer_ref": offer_ref, "currency": currency, "total": total,
          "email": contact.email, "phone": contact.phone, "expires": expires_at,
-         "path": [str(x) for x in ctx.reseller_path], "dref": who.downstream_reference, "product": product},
+         "path": [str(x) for x in ctx.reseller_path], "dref": who.downstream_reference, "product": product,
+         "deposit": deposit, "balance_due": balance_due_at},
     )).scalar_one()
     return booking_id
 
@@ -239,7 +245,7 @@ async def lock_booking(uow: UnitOfWork, booking_id: UUID):
         b = (await uow.execute(
             """select id, reference, tenant_id, status::text as status, booked_by_user_id, currency, total_amount,
                       offer_expires_at, contact_email::text as contact_email, partner_id, branch_id, team_id,
-                      api_client_id
+                      api_client_id, deposit_amount, balance_due_at, balance_paid_at, product
                from public.bookings where id = :id for update""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
@@ -312,25 +318,29 @@ async def settle_payment(uow: UnitOfWork, b, body: PaymentCreate) -> None:
     async with uow.system():
         attempt = (await uow.execute("select count(*) + 1 from public.payments where booking_id = :id",
                                      {"id": booking_id})).scalar_one()
+    # Cruises booked on a deposit: the card pays the deposit now, the balance is paid later (pay_balance).
+    amount, purpose = (b.deposit_amount, "deposit") if b.deposit_amount is not None else (b.total_amount, "full")
     result = await gateway.authorise(
-        amount=b.total_amount, currency=b.currency, token=body.payment_token,
-        idempotency_key=f"auth:{booking_id}:{attempt}", description=f"Booking {b.reference}")
+        amount=amount, currency=b.currency, token=body.payment_token,
+        idempotency_key=f"auth:{booking_id}:{attempt}",
+        description=f"Booking {b.reference}" + (" deposit" if purpose == "deposit" else ""))
 
     async with uow.system():
         payment_id = (await uow.execute(
             """insert into public.payments (booking_id, tenant_id, method, gateway, gateway_reference, status,
-                                            currency, amount, failure_code, failure_message)
-               values (:b, :t, 'card', :gw, :ref, cast(:status as public.payment_status), :cur, :amt, :fc, :fm)
+                                            currency, amount, failure_code, failure_message, purpose)
+               values (:b, :t, 'card', :gw, :ref, cast(:status as public.payment_status), :cur, :amt, :fc, :fm,
+                       :purpose)
                returning id""",
             {"b": booking_id, "t": b.tenant_id, "gw": gateway.name, "ref": result.reference,
-             "status": "authorised" if result.success else "failed", "cur": b.currency, "amt": b.total_amount,
-             "fc": result.error_code, "fm": result.error_message},
+             "status": "authorised" if result.success else "failed", "cur": b.currency, "amt": amount,
+             "fc": result.error_code, "fm": result.error_message, "purpose": purpose},
         )).scalar_one()
         await uow.execute(
             """insert into public.payment_events (payment_id, kind, amount, success, gateway_reference,
                                                   gateway_status, error_code)
                values (:p, 'authorise', :amt, :ok, :ref, :st, :err)""",
-            {"p": payment_id, "amt": b.total_amount, "ok": result.success, "ref": result.reference,
+            {"p": payment_id, "amt": amount, "ok": result.success, "ref": result.reference,
              "st": result.status, "err": result.error_code},
         )
         if result.success:
@@ -349,6 +359,78 @@ async def settle_payment(uow: UnitOfWork, b, body: PaymentCreate) -> None:
         enqueue(uow, "bookings.fulfil", booking_id=str(booking_id))
 
 
+async def pay_balance(uow: UnitOfWork, booking_id: UUID, body: BalancePayment) -> BookingOut:
+    """Cruises booked on a deposit: charge the balance to a card at once; vouchers follow (bookings.fulfil).
+    A declined card shows as a failed balance payment and can be retried."""
+    b = await lock_booking(uow, booking_id)
+    await _require_actor(uow, b, "bookings.amend")
+    if b.deposit_amount is None:
+        raise Conflict("This booking was paid in full", extra={"code": "no_balance"})
+    if b.balance_paid_at is not None:
+        raise Conflict("The balance is already paid", extra={"code": "balance_paid"})
+    if b.status != "confirmed":
+        raise Conflict(f"The balance cannot be paid while the booking is {b.status.replace('_', ' ')}",
+                       extra={"code": "not_payable"})
+    async with uow.system():
+        deposit_in = (await uow.execute(
+            "select 1 from public.payments where booking_id = :id and purpose = 'deposit' and status = 'captured'",
+            {"id": b.id})).first()
+    if deposit_in is None:
+        raise Conflict("The deposit is still being processed; try again in a minute",
+                       extra={"code": "deposit_pending"})
+    amount = b.total_amount - b.deposit_amount
+    rt = runtime()
+    gateway = get_gateway(rt.redis, rt.settings.payment_gateway)
+    async with uow.system():
+        attempt = (await uow.execute("select count(*) + 1 from public.payments where booking_id = :id",
+                                     {"id": b.id})).scalar_one()
+    auth = await gateway.authorise(amount=amount, currency=b.currency, token=body.payment_token,
+                                   idempotency_key=f"balance:{b.id}:{attempt}",
+                                   description=f"Booking {b.reference} balance")
+    cap = (await gateway.capture(reference=auth.reference, amount=amount, currency=b.currency,
+                                 idempotency_key=f"capture:balance:{b.id}:{attempt}")
+           if auth.success and auth.reference else None)
+    ok = auth.success and cap is not None and cap.success
+    error = auth.error_code if not auth.success else (cap.error_code if cap is not None else None)
+    async with uow.system():
+        payment_id = (await uow.execute(
+            """insert into public.payments (booking_id, tenant_id, method, gateway, gateway_reference, status,
+                                            currency, amount, captured_amount, failure_code, failure_message,
+                                            purpose)
+               values (:b, :t, 'card', :gw, :ref, cast(:status as public.payment_status), :cur, :amt, :cap, :fc,
+                       :fm, 'balance')
+               returning id""",
+            {"b": b.id, "t": b.tenant_id, "gw": gateway.name, "ref": auth.reference,
+             "status": "captured" if ok else ("authorised" if auth.success else "failed"), "cur": b.currency,
+             "amt": amount, "cap": amount if ok else ZERO, "fc": error, "fm": auth.error_message},
+        )).scalar_one()
+        await uow.execute(
+            """insert into public.payment_events (payment_id, kind, amount, success, gateway_reference,
+                                                  gateway_status, error_code)
+               values (:p, 'authorise', :amt, :ok, :ref, :st, :err)""",
+            {"p": payment_id, "amt": amount, "ok": auth.success, "ref": auth.reference, "st": auth.status,
+             "err": auth.error_code})
+        if cap is not None:
+            await uow.execute(
+                """insert into public.payment_events (payment_id, kind, amount, success, gateway_reference,
+                                                      gateway_status, error_code)
+                   values (:p, 'capture', :amt, :ok, :ref, :st, :err)""",
+                {"p": payment_id, "amt": amount, "ok": cap.success, "ref": cap.reference, "st": cap.status,
+                 "err": cap.error_code})
+        if ok:
+            await post(uow, tenant_id=b.tenant_id, kind="payment_capture", external_ref=f"capture:{payment_id}",
+                       description=f"Balance paid for {b.reference}", currency=b.currency, booking_id=b.id,
+                       payment_id=payment_id,
+                       lines=[debit("psp_clearing", amount), credit("customer_deposits", amount)])
+            await uow.execute("update public.bookings set balance_paid_at = now() where id = :id", {"id": b.id})
+    await audit.record(uow, action="booking.balance_paid" if ok else "booking.balance_failed",
+                       resource_type="booking", resource_id=b.id, tenant_id=b.tenant_id,
+                       metadata={"payment_id": str(payment_id), "amount": str(amount), "error_code": error})
+    if ok:   # a declined card is recorded on the booking (payments) and the balance stays due
+        enqueue(uow, "bookings.fulfil", booking_id=str(b.id))
+    return await queries.get_booking(uow, booking_id)
+
+
 async def pay_from_funds(uow: UnitOfWork, b, method: str) -> None:
     """Hold the partner's net amount on its wallet or credit; fulfilment captures it on confirmation."""
     async with uow.system():
@@ -356,8 +438,10 @@ async def pay_from_funds(uow: UnitOfWork, b, method: str) -> None:
                                  "where booking_id = :id", {"id": b.id})).scalar_one()
         payment_id = await funds.hold(uow, booking=b, method=method, amount=net)
         await uow.set_status_reason(f"{method} funds held")
+        # Wallet and credit pay the whole net amount at once, so a cruise deposit booking is paid in full.
         await uow.execute("update public.bookings set status = 'payment_authorised', "
-                          "payment_source = cast(:m as public.payment_source) where id = :id",
+                          "payment_source = cast(:m as public.payment_source), "
+                          "balance_paid_at = case when deposit_amount is not null then now() end where id = :id",
                           {"id": b.id, "m": method})
     await audit.record(uow, action="booking.payment_authorised", resource_type="booking", resource_id=b.id,
                        tenant_id=b.tenant_id, metadata={"payment_id": str(payment_id), "method": method,

@@ -171,6 +171,34 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part G, cruises with Traveltek and deposits, added 14 Dec 2026
+>   (migration `20261231000001_cruise_deposits.sql`):
+>   - `bookings.deposit_amount`, `balance_due_at`, `balance_paid_at`, `balance_reminded_at` (check: deposit below
+>     the total, with a due date); `payments.purpose` (full, deposit, balance); the one-live-payment index is now
+>     per booking and purpose.
+>   - `ProductOffer.deposit_amount` / `balance_due` (supplier currency); `CachedProductOffer.deposit()` applies the
+>     supplier's deposit share to the selling total; `ProductOfferOut.deposit`, `BookingOut.deposit`
+>     (`BookingDepositOut` with `overdue`), `can_pay_balance`, `PaymentOut.purpose`,
+>     `BookingSummary.balance_due_at`; `GET /v1/admin/bookings?balance=due|overdue`.
+>   - The first card payment authorises the deposit; fulfilment books with the line, captures the deposit, emails
+>     `deposit_confirmed` and stops (`awaiting_balance`; the recover sweeper skips it).
+>     `POST /v1/bookings/{id}/balance-payment` authorises and captures the balance, posts the capture, sets
+>     `balance_paid_at` and queues fulfilment, which issues vouchers. Wallet/credit pay the full net at once.
+>   - Cancelling a deposit booking (`_cancel_paid_in_parts`): voids held payments, refunds captured ones newest
+>     first; before vouchers the customer forfeits at least the deposit (Cr supplier_payable the line's penalty,
+>     Cr cancellation_revenue the rest).
+>   - Job `bookings.balance_reminders` (daily 08:10 UTC) emails `balance_due` a week before the due date, once.
+>   - `app/suppliers/traveltek.py` (adapter `traveltek`, product cruise; settings base_url, sid, currency,
+>     max_offers; secrets username, password). Fusion API: token.pl (client credentials, cached in Redis),
+>     cruiseresults.pl (port and length filtered, one offer per cabin type), cruisecabingrades.pl (cheapest grade
+>     of the type, deposit and balance date), basketadd.pl + book.pl (remembered in Redis), cancelbooking.pl
+>     (penalty from the answer, else the deposit before the balance date and the fare after). Field mapping to be
+>     confirmed on Traveltek's test site. Unit tests: `tests/unit/test_traveltek.py`; integration:
+>     `tests/integration/test_cruise_deposits.py`. Test cruises sailing more than 67 days out take a 20% deposit,
+>     balance 60 days before sailing.
+>   - Storefront: deposit and balance on the review page ("Pay deposit"), trip page balance panel with
+>     "Pay balance", overdue warning, voucher link only once paid in full. Console: balance rows on the booking
+>     and desk pages, balance filter and flag on the bookings list. Receipt PDF lists deposit and balance.
 > - Agency CRM part F, cars with CarTrawler, added 13 Dec 2026 (no migration):
 >   - `app/suppliers/cartrawler.py` (adapter `cartrawler`, product car; settings base_url, target, currency,
 >     country, language, free_cancellation_hours, max_offers; secret client_id). OTA messages in CarTrawler's

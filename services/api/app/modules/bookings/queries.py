@@ -6,7 +6,9 @@ from uuid import UUID
 
 from app.core.db import UnitOfWork
 from app.core.errors import NotFound
+from app.core.money import round_money
 from app.modules.bookings.schemas import (
+    BookingDepositOut,
     BookingOut,
     BookingSummary,
     CommercialOut,
@@ -31,6 +33,8 @@ _SUMMARY_SQL = """
            b.total_amount, b.product, i.details ->> 'name' as title, i.origin, i.destination, i.departure_at,
            b.contact_email::text as contact_email,
            b.created_at,
+           case when b.deposit_amount is not null and b.balance_paid_at is null and b.status = 'confirmed'
+                then b.balance_due_at end as balance_due_at,
            -- visible only to users with providers.read (RLS on flight_api_providers); null for everyone else
            (select f.name from public.flight_api_providers f where f.code = b.provider_code) as provider_name,
            (select p.given_name || ' ' || p.family_name from public.booking_passengers p
@@ -53,15 +57,19 @@ async def list_my_bookings(uow: UnitOfWork, limit: int = 50) -> list[BookingSumm
 
 
 async def list_bookings(uow: UnitOfWork, *, status: str | None, reference: str | None, channel: str | None,
-                        before: datetime | None, limit: int) -> list[BookingSummary]:
+                        before: datetime | None, limit: int, balance: str | None = None) -> list[BookingSummary]:
     rows = await uow.execute(
         _SUMMARY_SQL + """
         where (cast(:status as text) is null or b.status::text = :status)
+          and (cast(:balance as text) is null
+               or (b.deposit_amount is not null and b.balance_paid_at is null and b.status = 'confirmed'
+                   and (:balance = 'due' or b.balance_due_at < now())))
           and (cast(:ref as text) is null or b.reference = upper(:ref))
           and (cast(:channel as text) is null or b.sales_channel::text = :channel)
           and (cast(:before as timestamptz) is null or b.created_at < :before)
         order by b.created_at desc limit :limit""",
-        {"status": status, "ref": reference, "channel": channel, "before": before, "limit": limit},
+        {"status": status, "ref": reference, "channel": channel, "before": before, "limit": limit,
+         "balance": balance},
     )
     return [BookingSummary(**r._mapping) for r in rows]
 
@@ -75,7 +83,8 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                   supplier_reference, offer_expires_at, created_at, confirmed_at, ticketed_at, cancelled_at,
                   cancellation_reason, failure_reason, supplier_refund_status::text as supplier_refund_status,
                   customer_refund_status::text as customer_refund_status, customer_refund_amount,
-                  customer_id, partner_id, quote_id, corporate_employee_id, downstream_reference
+                  customer_id, partner_id, quote_id, corporate_employee_id, downstream_reference,
+                  deposit_amount, balance_due_at, balance_paid_at
            from public.bookings where id = :id""", {"id": booking_id})).first()
     if b is None:
         raise NotFound("Booking not found")
@@ -131,7 +140,7 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
         PaymentOut(**r._mapping)
         for r in await uow.execute(
             """select id, method::text as method, status::text as status, currency, amount, captured_amount,
-                      refunded_amount, failure_code, failure_message, created_at
+                      refunded_amount, failure_code, failure_message, created_at, purpose
                from public.payments where booking_id = :id order by created_at""", {"id": booking_id})
     ]
     history = [
@@ -161,14 +170,24 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     can_pay = b.status in PAYABLE and not_expired
     partner_pricing, options = await _partner_view(uow, b, can_pay)
     corporate = await _corporate_view(uow, b) if b.corporate_employee_id else None
-    fields = {k: v for k, v in b._mapping.items() if k != "corporate_employee_id"}
+    deposit = None
+    if b.deposit_amount is not None:
+        deposit = BookingDepositOut(amount=round_money(b.deposit_amount, b.currency),
+                                    balance_amount=round_money(b.total_amount - b.deposit_amount, b.currency),
+                                    balance_due_at=b.balance_due_at, balance_paid_at=b.balance_paid_at,
+                                    overdue=b.balance_paid_at is None and b.balance_due_at < datetime.now(UTC)
+                                    and b.status == "confirmed")
+    can_pay_balance = (deposit is not None and deposit.balance_paid_at is None and b.status == "confirmed"
+                       and any(p.purpose == "deposit" and p.status == "captured" for p in payments))
+    hidden = {"corporate_employee_id", "deposit_amount", "balance_due_at", "balance_paid_at"}
+    fields = {k: v for k, v in b._mapping.items() if k not in hidden}
     return BookingOut(
         **fields, **names._mapping, corporate=corporate, items=items, passengers=passengers, extras=extras,
         schedule_changes=schedule_changes,
         payments=payments,
         history=history,
         commercial=CommercialOut(**snap._mapping) if snap else None,
-        can_pay=can_pay, can_cancel=b.status in CANCELLABLE,
+        can_pay=can_pay, can_cancel=b.status in CANCELLABLE, deposit=deposit, can_pay_balance=can_pay_balance,
         partner_pricing=partner_pricing, payment_options=options,
     )
 
@@ -181,7 +200,7 @@ async def _partner_view(uow: UnitOfWork, b: Any, can_pay: bool) -> tuple[Partner
     p = uow.principal
     if b.partner_id is None or p is None or p.partner_id != b.partner_id:
         if can_pay and b.partner_id is None:
-            return None, [PaymentOption(method="card", amount=b.total_amount)]
+            return None, [PaymentOption(method="card", amount=b.deposit_amount or b.total_amount)]
         return None, []
     async with uow.system():
         row = (await uow.execute(
@@ -197,7 +216,7 @@ async def _partner_view(uow: UnitOfWork, b: Any, can_pay: bool) -> tuple[Partner
     pricing = PartnerPricingOut(currency=b.currency, net_amount=row.net_amount,
                                 agency_markup_amount=row.agency_markup_amount,
                                 commission_amount=row.commission_amount, commission_status=row.commission_status)
-    options = [PaymentOption(method=m, amount=b.total_amount if m == "card" else row.net_amount)
+    options = [PaymentOption(method=m, amount=(b.deposit_amount or b.total_amount) if m == "card" else row.net_amount)
                for m in ("wallet", "credit", "card") if METHOD_SETTING[m] in row.payment_methods] if can_pay else []
     return pricing, options
 

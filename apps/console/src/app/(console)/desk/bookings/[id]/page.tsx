@@ -40,6 +40,17 @@ async function Booking({ params }: { params: Promise<{ id: string }> }) {
         {b.downstream_reference && <Row label="Your reference">{b.downstream_reference}</Row>}
         <Row label="Created">{when(b.created_at)}</Row>
         {b.status === "pending_payment" && <Row label="Pay by">{when(b.offer_expires_at)} UTC</Row>}
+        {b.deposit && <Row label="Deposit">{money(b.deposit.amount, b.currency)}{b.can_pay ? " due now" : " paid"}</Row>}
+        {b.deposit && (
+          <Row label="Balance">
+            {money(b.deposit.balance_amount, b.currency)}{" "}
+            {b.deposit.balance_paid_at ? `paid ${when(b.deposit.balance_paid_at)}` : (
+              <span className={b.deposit.overdue ? "font-semibold text-red-700" : "text-amber-700"}>
+                {b.deposit.overdue ? "OVERDUE since" : "due by"} {when(b.deposit.balance_due_at)}; the customer pays it from their trip page
+              </span>
+            )}
+          </Row>
+        )}
         {b.quote_id && <Row label="From quote"><Link href={`/desk/quotes/${b.quote_id}`} className="font-medium text-indigo-600 hover:underline">View quote</Link></Row>}
         {b.failure_reason && <Row label="Problem">{b.failure_reason}</Row>}
         {b.cancelled_at && <Row label="Cancelled">{when(b.cancelled_at)} {b.cancellation_reason}</Row>}

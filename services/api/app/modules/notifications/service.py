@@ -39,6 +39,19 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                        "Hi {name},\n\nYour booking {reference} ({route}) is confirmed. "
                        "Supplier reference: {supplier_reference}.\n"
                        "Total paid: {total} {currency}.\n\nYour vouchers follow shortly.\n\n{brand}"),
+    "deposit_confirmed": ("Booking {reference} confirmed: deposit received",
+                          "Hi {name},\n\nYour booking {reference} ({route}) is confirmed. "
+                          "Supplier reference: {supplier_reference}.\n"
+                          "Deposit paid: {deposit} {currency}.\n"
+                          "Balance to pay: {balance} {currency} by {balance_due}.\n\n"
+                          "Pay the balance from your trip page (or Find my booking with your reference). Your "
+                          "vouchers follow once it is paid. If the balance is not paid by then, the cruise line may "
+                          "cancel the booking and keep the deposit.\n\n{brand}"),
+    "balance_due": ("Balance due for {reference} by {balance_due}",
+                    "Hi {name},\n\nA reminder that the balance of {balance} {currency} for booking {reference} "
+                    "({route}) is due by {balance_due}.\n\nPay it from your trip page (or Find my booking with "
+                    "your reference). If it is not paid in time, the cruise line may cancel the booking and keep "
+                    "the deposit of {deposit} {currency}.\n\n{brand}"),
     "stay_vouchers": ("Your vouchers for {reference}",
                       "Hi {name},\n\nYour vouchers for {reference} ({route}) are issued:\n"
                       "{tickets}\n\nShow them on arrival. Have a great trip!\n\n{brand}"),

@@ -33,6 +33,8 @@ KEY_PREFIX = "mockprod"
 CHILD_FACTOR = Decimal("0.5")
 ONE_WAY_FEE = Decimal("45")
 YOUNG_DRIVER_AGE, YOUNG_DRIVER_DAILY = 25, Decimal("12")
+DEPOSIT_SHARE = Decimal("0.20")          # cruises sailing far enough ahead: 20% now, the rest 60 days before
+BALANCE_DAYS = timedelta(days=60)
 
 HOTELS = [("Harbour View Hotel", 4, Decimal("145")), ("The Linden", 3, Decimal("98")),
           ("Grand Meridian", 5, Decimal("260")), ("City Lights Inn", 2, Decimal("64"))]
@@ -104,6 +106,8 @@ class MockProductProvider:
         adults, children, rooms = int(spec["a"]), int(spec["c"]), max(int(spec.get("r", 1)), 1)
         a, b, loc = int(spec["x"]), int(spec["y"]), str(spec["l"])
         wiggle = Decimal(100 + _h(loc, a, b) % 15) / 100           # the same place always costs the same
+        deposit: Decimal | None = None
+        balance_due: date | None = None
         guests = {"adult": adults, **({"child": children} if children else {})}
         if self.product == "hotel":
             name, stars, nightly = HOTELS[a]
@@ -147,9 +151,15 @@ class MockProductProvider:
             features = ["Full board", "Port taxes included"]
             details = {"ship": ship, "cabin": cabin, "nights": days, "embark": f"Port of {loc}, 15:00",
                        "disembark": f"Port of {loc}, 08:00"}
+            if start - BALANCE_DAYS > date.today() + timedelta(days=7):   # far enough ahead to pay in two parts
+                balance_due = start - BALANCE_DAYS
         total = round_money(total, CURRENCY)
         policy = ("Free cancellation until 48 hours before; after that the first night or day is charged"
                   if refundable else "Non-refundable: nothing is returned if you cancel")
+        if balance_due is not None:
+            deposit = round_money(total * DEPOSIT_SHARE, CURRENCY)
+            policy = (f"The deposit is non-refundable; the balance is due by {balance_due:%d %b %Y}. "
+                      "Cancelling before then forfeits the deposit")
         return ProductOffer(
             provider_code=self.code, offer_ref=_encode(spec), product=self.product, name=name, category=category,
             location=loc, location_name=f"{loc} (mock)",
@@ -157,7 +167,7 @@ class MockProductProvider:
             start_at=start_at, end_at=end_at, currency=CURRENCY,
             total_amount=total, taxes_amount=round_money(total * TAX_RATE, CURRENCY), guests=guests,
             refundable=refundable, cancellation_policy=policy, features=features, details=details,
-            expires_at=datetime.now(UTC) + timedelta(minutes=30))
+            expires_at=datetime.now(UTC) + timedelta(minutes=30), deposit_amount=deposit, balance_due=balance_due)
 
     # ----------------------------------------------------------------- booking
     def _key(self, client_reference: str) -> str:
@@ -174,7 +184,8 @@ class MockProductProvider:
         ref = self.product[0].upper() + secrets.token_hex(3).upper()
         record = {"supplier_reference": ref, "status": "confirmed", "ticket_numbers": [],
                   "guest_count": len(passengers), "currency": offer.currency, "total": str(offer.total_amount),
-                  "refundable": offer.refundable}
+                  "refundable": offer.refundable,
+                  "deposit": str(offer.deposit_amount) if offer.deposit_amount is not None else None}
         await self.redis.set(self._key(client_reference), json.dumps(record))
         await self.redis.set(f"{KEY_PREFIX}:{self.code}:ref:{ref}", client_reference)
         return SupplierBooking(supplier_reference=ref, status="confirmed")
@@ -206,7 +217,11 @@ class MockProductProvider:
     async def cancel(self, supplier_reference: str, meta: Mapping[str, Any] | None = None) -> CancellationResult:
         client_reference, r = await self._load(supplier_reference)
         total = Decimal(r["total"])
-        refund = total if (not r["ticket_numbers"] or r["refundable"]) else Decimal(0)
+        if r.get("deposit") and not r["ticket_numbers"]:
+            # Cruise lines keep the deposit once the booking is made: it is the cancellation penalty.
+            refund = total - Decimal(r["deposit"])
+        else:
+            refund = total if (not r["ticket_numbers"] or r["refundable"]) else Decimal(0)
         if r["status"] != "cancelled":
             r["status"] = "cancelled"
             await self.redis.set(self._key(client_reference), json.dumps(r))

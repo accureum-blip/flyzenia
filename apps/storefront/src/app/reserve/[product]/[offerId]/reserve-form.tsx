@@ -11,11 +11,13 @@ interface Props {
   guests: Record<string, number>;
   email: string;
   actionKey: string;
+  /** Cruises paid in two parts: what the card pays now. */
+  deposit?: string | null;
 }
 
 const input = "rounded-lg border px-3 py-2 w-full";
 
-export function ReserveForm({ product, offerId, total, currency, guests, email, actionKey }: Props) {
+export function ReserveForm({ product, offerId, total, currency, guests, email, actionKey, deposit }: Props) {
   const [state, action, pending] = useActionState<ReserveState, FormData>(reserveAndPay, {});
   const list = (["adult", "child"] as const).flatMap((t) => Array(guests[t] ?? 0).fill(t) as string[]);
   const expected = state.newTotal ?? total;
@@ -56,7 +58,9 @@ export function ReserveForm({ product, offerId, total, currency, guests, email, 
       </fieldset>
       {state.error && <p role="alert" className="text-red-600">{state.error}</p>}
       <button disabled={pending} className="self-end rounded-lg bg-brand px-6 py-3 font-medium text-white disabled:opacity-50">
-        {pending ? "Booking…" : state.newTotal ? `Accept ${fmt(expected)} and pay` : `Pay ${fmt(expected)}`}
+        {pending ? "Booking…"
+          : deposit ? (state.newTotal ? `Accept ${fmt(expected)} and pay the deposit` : `Pay deposit ${fmt(deposit)}`)
+          : state.newTotal ? `Accept ${fmt(expected)} and pay` : `Pay ${fmt(expected)}`}
       </button>
     </form>
   );

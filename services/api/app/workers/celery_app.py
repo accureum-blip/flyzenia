@@ -47,6 +47,8 @@ celery_app.conf.update(
         # 1st of the month, 02:00 UTC: invoice last month's credit activity.
         # Daily 08:00 UTC: overdue invoice reminders (1, 7, 14, 30, 60 days).
         "overdue-reminders": {"task": "finance.overdue_reminders", "schedule": crontab(minute=0, hour=8)},
+        # Daily 08:10 UTC: cruise balances due within a week.
+        "balance-reminders": {"task": "bookings.balance_reminders", "schedule": crontab(minute=10, hour=8)},
         "scheduled-reports": {"task": "reports.scheduled", "schedule": crontab(minute=0, hour=7)},
         "monthly-invoices": {"task": "finance.monthly_invoices", "schedule": crontab(minute=0, hour=2, day_of_month=1)},
         # Daily 06:30 UTC: reminders and suspension for overdue brand and API bills.

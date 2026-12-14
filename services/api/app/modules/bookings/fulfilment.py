@@ -15,6 +15,12 @@ Ledger model (selling currency):
   cancel before ticketing   Dr customer_deposits / Cr psp_clearing    refund (full)
   cancel after ticketing    Dr supplier_payable  / Cr psp_clearing    supplier refund
 
+Cruises booked on a deposit (part G): the card pays the deposit, the booking is confirmed with the line and the
+deposit captured; vouchers wait until the balance is paid (bookings.service.pay_balance captures it at once and
+queues this job again). Cancelling before then forfeits the deposit:
+  Dr customer_deposits captured / Cr psp_clearing refund, Cr supplier_payable penalty,
+                                  Cr cancellation_revenue the rest of the forfeit
+
 Partner bookings (Phase 4) add: negotiated discount (Dr negotiated_discounts), the
 agency's markup owed to the partner on card bookings (Cr partner_earnings_payable),
 and commission (see funds.earnings). Wallet and credit payments are held, captured,
@@ -83,7 +89,12 @@ async def _load(uow: UnitOfWork, booking_id: str) -> Any:
 async def _live_payment(uow: UnitOfWork, booking_id: UUID) -> Any:
     return (await uow.execute(
         """select * from public.payments where booking_id = :id
-           and status in ('authorised', 'captured', 'partially_refunded')""", {"id": booking_id})).first()
+           and status in ('authorised', 'captured', 'partially_refunded')
+           order by status = 'authorised' desc, created_at desc""", {"id": booking_id})).first()
+
+
+def awaiting_balance(b: Any) -> bool:
+    return b.deposit_amount is not None and b.balance_paid_at is None
 
 
 async def _transition(uow: UnitOfWork, booking_id: UUID, status: str, reason: str, **fields: Any) -> None:
@@ -126,6 +137,11 @@ async def _notify(uow: UnitOfWork, b: Any, template: str, **extra: Any) -> None:
     )
 
 
+def deposit_terms(b: Any) -> dict[str, str]:
+    return {"deposit": f"{b.deposit_amount:.2f}", "balance": f"{b.total_amount - b.deposit_amount:.2f}",
+            "balance_due": f"{b.balance_due_at:%d %b %Y}"}
+
+
 # --------------------------------------------------------------------------- fulfil
 @job("bookings.fulfil")
 async def fulfil_booking(booking_id: str) -> str:
@@ -135,7 +151,7 @@ async def fulfil_booking(booking_id: str) -> str:
         status = "pending"
         for _ in range(5):
             status = await _fulfil_step(booking_id)
-            if status in ("ticketed", "supplier_failed", "done"):
+            if status in ("ticketed", "supplier_failed", "done", "awaiting_balance"):
                 return status
         return status
 
@@ -195,7 +211,10 @@ async def _fulfil_step(booking_id: str) -> str:
                                   supplier_reference=result.supplier_reference, confirmed_at=_now(),
                                   supplier_meta=json.dumps(result.meta))
                 b = await _load(uow, booking_id)
-                await _notify(uow, b, "booking_confirmed")
+                if awaiting_balance(b):
+                    await _notify(uow, b, "deposit_confirmed", **deposit_terms(b))
+                else:
+                    await _notify(uow, b, "booking_confirmed")
         return "confirmed"
 
     # confirmed -> capture payment, then ticket
@@ -219,6 +238,8 @@ async def _fulfil_step(booking_id: str) -> str:
                        description=f"Card payment captured for {b.reference}", currency=b.currency,
                        booking_id=b.id, payment_id=payment.id,
                        lines=[debit("psp_clearing", payment.amount), credit("customer_deposits", payment.amount)])
+    if awaiting_balance(b):
+        return "awaiting_balance"    # vouchers once the balance is paid
 
     try:
         ticketed = await call_provider(rt.db, rt.redis, config, "ticket",
@@ -318,6 +339,9 @@ async def _cancel(booking_id: str) -> str:
                               f"cancellation rejected by supplier: {exc}")
         return "rejected"
 
+    if b.deposit_amount is not None and (payment is None or payment.method not in funds.FUNDS_METHODS):
+        return await _cancel_paid_in_parts(booking_id, result, was_ticketed)
+
     captured = payment.captured_amount - payment.refunded_amount if payment else ZERO
     if was_ticketed:
         refund = min(captured, round_money(result.refund_amount * b.fx_rate, b.currency))
@@ -390,6 +414,99 @@ async def _cancel(booking_id: str) -> str:
     return "cancelled"
 
 
+async def _cancel_paid_in_parts(booking_id: str, result: Any, was_ticketed: bool) -> str:
+    """Card bookings paid as a deposit and a balance (cruises): void what is only authorised, refund across the
+    captured payments newest first. Before vouchers the customer forfeits at least the deposit when the line
+    charges a penalty; after vouchers the supplier's refund is passed on, as for any booking."""
+    rt = runtime()
+    async with rt.db.unit_of_work(None) as uow:
+        b = await _load(uow, booking_id)
+        payments = (await uow.execute(
+            """select * from public.payments where booking_id = :id
+               and status in ('authorised', 'captured', 'partially_refunded') order by created_at desc""",
+            {"id": b.id})).all()
+    gateway = get_gateway(rt.redis, rt.settings.payment_gateway)
+    held = [p for p in payments if p.status == "authorised"]
+    paid = [p for p in payments if p.status != "authorised"]
+    captured = sum((p.captured_amount - p.refunded_amount for p in paid), ZERO)
+    penalty = min(captured, round_money(result.penalty_amount * b.fx_rate, b.currency))
+    if was_ticketed:
+        refund = min(captured, round_money(result.refund_amount * b.fx_rate, b.currency))
+    else:
+        forfeit = min(captured, max(penalty, b.deposit_amount if result.penalty_amount > 0 else ZERO))
+        refund = captured - forfeit
+    parts, left = [], refund
+    for p in paid:
+        amount = min(left, p.captured_amount - p.refunded_amount)
+        if amount > ZERO:
+            parts.append((p, amount))
+            left -= amount
+    for p in held:
+        await gateway.void(reference=p.gateway_reference, idempotency_key=f"void:{p.id}")
+    refs: dict[UUID, str | None] = {}
+    for p, amount in parts:
+        r = await gateway.refund(reference=p.gateway_reference, amount=amount, currency=b.currency,
+                                 idempotency_key=f"refund:{b.id}:{p.id}")
+        if not r.success:
+            raise TransientJobError(f"refund failed: {r.error_code}")
+        refs[p.id] = r.reference
+
+    async with rt.db.unit_of_work(None) as uow:
+        b = await _load(uow, booking_id)
+        if b.status_text != "cancel_requested":
+            return "done"
+        for p in held:
+            await uow.execute("update public.payments set status = 'voided' where id = :id", {"id": p.id})
+            await uow.execute("insert into public.payment_events (payment_id, kind, success, gateway_status) "
+                              "values (:p, 'void', true, 'voided')", {"p": p.id})
+        for p, amount in parts:
+            await uow.execute(
+                """update public.payments set refunded_amount = refunded_amount + :a,
+                     status = cast(case when refunded_amount + :a >= captured_amount then 'refunded'
+                                        else 'partially_refunded' end as public.payment_status)
+                   where id = :id""", {"id": p.id, "a": amount})
+            await uow.execute(
+                "insert into public.payment_events (payment_id, kind, amount, success, gateway_reference, "
+                "gateway_status) values (:p, 'refund', :a, true, :ref, 'refunded')",
+                {"p": p.id, "a": amount, "ref": refs[p.id]})
+            await uow.execute(
+                "insert into public.refunds (payment_id, booking_id, amount, currency, status, gateway_reference, "
+                "reason) values (:p, :b, :a, :c, 'succeeded', :ref, :reason)",
+                {"p": p.id, "b": b.id, "a": amount, "c": b.currency, "ref": refs[p.id],
+                 "reason": b.cancellation_reason})
+        meta = {"supplier_refund": str(result.refund_amount), "supplier_currency": result.currency,
+                "penalty": str(result.penalty_amount)}
+        if was_ticketed and refund > ZERO:
+            lines = [debit("supplier_payable", refund), credit("psp_clearing", refund)]
+        elif not was_ticketed and captured > ZERO:
+            # The line keeps its penalty (owed to it); anything else the customer forfeits is ours.
+            to_supplier = min(penalty, captured - refund)
+            lines = [debit("customer_deposits", captured), credit("psp_clearing", refund),
+                     credit("supplier_payable", to_supplier),
+                     credit("cancellation_revenue", captured - refund - to_supplier)]
+        else:
+            lines = []
+        if lines:
+            await post(uow, tenant_id=b.tenant_id, kind="refund", external_ref=f"cancel_refund:{b.id}",
+                       description=f"Cancellation of booking {b.reference}", currency=b.currency,
+                       booking_id=b.id, payment_id=parts[0][0].id if parts else None, lines=lines, metadata=meta)
+        if was_ticketed:
+            share = refund / captured if captured > ZERO else Decimal(1)
+            await earnings.on_cancelled(uow, b, share)
+            await brand_earnings.on_cancelled(uow, b, share if refund > ZERO else ZERO)
+        await uow.execute("update public.booking_tickets set status = :s where booking_id = :b",
+                          {"b": b.id, "s": "refunded" if refund > ZERO else "voided"})
+        await _transition(
+            uow, b.id, "cancelled", "cancelled with supplier", cancelled_at=_now(),
+            supplier_refund_status="received" if result.refund_amount > 0 else "not_applicable",
+            supplier_refund_amount=result.refund_amount,
+            customer_refund_status="refunded" if refund > ZERO else "not_applicable",
+            customer_refund_amount=refund if refund > ZERO else None,
+        )
+        await _notify(uow, b, "booking_cancelled", refund=str(refund))
+    return "cancelled"
+
+
 # --------------------------------------------------------------------------- sweepers
 @job("bookings.expire_unpaid")
 async def expire_unpaid() -> int:
@@ -403,6 +520,21 @@ async def expire_unpaid() -> int:
     return len(rows)
 
 
+@job("bookings.balance_reminders")
+async def balance_reminders() -> int:
+    """Daily: remind customers whose cruise balance falls due within a week (once per booking)."""
+    async with runtime().db.unit_of_work(None) as uow:
+        rows = (await uow.execute(
+            """select * from public.bookings
+               where deposit_amount is not null and balance_paid_at is null and balance_reminded_at is null
+                 and status = 'confirmed' and balance_due_at < now() + interval '7 days'
+               order by balance_due_at limit 500 for update skip locked""")).all()
+        for b in rows:
+            await _notify(uow, b, "balance_due", **deposit_terms(b))
+            await uow.execute("update public.bookings set balance_reminded_at = now() where id = :id", {"id": b.id})
+    return len(rows)
+
+
 @job("bookings.recover")
 async def recover_stuck() -> int:
     """Re-enqueue bookings whose job was lost (worker crash, broker outage)."""
@@ -411,7 +543,10 @@ async def recover_stuck() -> int:
             """select id, status::text as status from public.bookings
                where updated_at < now() - interval '2 minutes'
                  and (status in ('payment_authorised', 'supplier_booking', 'cancel_requested')
-                      or (status = 'confirmed' and ticketed_at is null))
+                      or (status = 'confirmed' and ticketed_at is null
+                          and not (deposit_amount is not null and balance_paid_at is null
+                                   and exists (select 1 from public.payments p where p.booking_id = bookings.id
+                                               and p.status = 'captured'))))
                limit 200""")).all()
         for r in rows:
             enqueue(uow, "bookings.cancel" if r.status == "cancel_requested" else "bookings.fulfil",

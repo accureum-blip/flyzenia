@@ -16,6 +16,7 @@ from app.suppliers.hotelbeds import HotelbedsProvider
 from app.suppliers.mock import MockFlightProvider
 from app.suppliers.mock_products import MockProductProvider
 from app.suppliers.products import Product, ProductProvider
+from app.suppliers.traveltek import TraveltekProvider
 from app.suppliers.xml_agency import TEST_URL, XmlAgencyProvider
 
 
@@ -143,6 +144,20 @@ ADAPTERS: dict[str, AdapterInfo] = {
             SettingField("max_offers", "Max cars per search", "number", False, "40"),
         ),
     ),
+    "traveltek": AdapterInfo(
+        key="traveltek", name="Traveltek cruises", product="cruise",
+        description="Traveltek Fusion API (JSON): sailings from a port, cabin grades with the line's deposit and "
+                    "balance date, booking on a deposit (the line assigns the cabin) and cancellation.",
+        fields=(
+            SettingField("base_url", "API URL", "url", True, None,
+                         "From your Traveltek onboarding, for example https://fusionapi.traveltek.net/0.9"),
+            SettingField("sid", "Site id (sid)", "text", True, None, "The site id Traveltek sets up for your agency"),
+            SettingField("username", "API username", "secret", True, None, None),
+            SettingField("password", "API password", "secret", True, None, None),
+            SettingField("currency", "Pricing currency", "select", True, "GBP", None, ("GBP", "EUR", "USD")),
+            SettingField("max_offers", "Max cabins per search", "number", False, "40"),
+        ),
+    ),
     "mock_hotel": AdapterInfo(
         key="mock_hotel", name="Test hotels (development)", product="hotel",
         description="Built-in fictional hotels for trying the hotel pipeline end to end. Needs no credentials.",
@@ -160,7 +175,7 @@ ADAPTERS: dict[str, AdapterInfo] = {
 MOCK_PRODUCT_ADAPTERS: dict[str, Product] = {"mock_hotel": "hotel", "mock_car": "car", "mock_cruise": "cruise"}
 
 
-PRODUCT_ADAPTERS = {"hotelbeds", "cartrawler", *MOCK_PRODUCT_ADAPTERS}
+PRODUCT_ADAPTERS = {"hotelbeds", "cartrawler", "traveltek", *MOCK_PRODUCT_ADAPTERS}
 
 
 def build_product_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
@@ -169,6 +184,8 @@ def build_product_provider(adapter: str, code: str, redis: Redis, settings: Mapp
         return HotelbedsProvider(code, settings or {}, secrets or {})
     if adapter == "cartrawler":
         return CarTrawlerProvider(code, settings or {}, secrets or {}, redis)
+    if adapter == "traveltek":
+        return TraveltekProvider(code, settings or {}, secrets or {}, redis)
     if adapter in MOCK_PRODUCT_ADAPTERS:
         return MockProductProvider(code, MOCK_PRODUCT_ADAPTERS[adapter], redis)
     raise ValueError(f"no hotel, car or cruise adapter registered for '{adapter}'")

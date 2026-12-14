@@ -160,6 +160,7 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
                                  guests: list[PassengerIn], body: ProductBookingCreate, customer_id: UUID,
                                  who: Attribution | None = None) -> UUID:
     s, price = offer.supplier, offer.price
+    dep = offer.deposit()
     expires_at = min(s.expires_at, datetime.now(UTC) + PAYMENT_WINDOW)
     details = {"name": s.name, "category": s.category, "location": s.location, "location_name": s.location_name,
                "end_location": s.end_location,
@@ -169,7 +170,8 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
         booking_id = await insert_header(
             uow, ctx, who or Attribution(), body.contact, customer_id, status="pending_payment",
             provider_id=offer.provider_id, provider_code=s.provider_code, offer_ref=s.offer_ref,
-            currency=price.currency, total=price.total_amount, expires_at=expires_at, product=s.product)
+            currency=price.currency, total=price.total_amount, expires_at=expires_at, product=s.product,
+            deposit=dep[0] if dep else None, balance_due_at=dep[1] if dep else None)
         await uow.execute(
             """insert into public.booking_items
                  (booking_id, sequence, product_type, origin, destination, departure_at, arrival_at, details)
@@ -182,5 +184,5 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
                        tenant_id=ctx.tenant_id,
                        after={"product": s.product, "total": str(price.total_amount), "currency": price.currency,
                               "channel": ctx.channel, "provider": s.provider_code, "name": s.name,
-                              "status": "pending_payment"})
+                              "status": "pending_payment", "deposit": str(dep[0]) if dep else None})
     return booking_id

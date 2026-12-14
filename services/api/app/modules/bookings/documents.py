@@ -211,13 +211,18 @@ def receipt_pdf(b: BookingOut, brand: Brand, fees: Decimal, extras: Decimal) -> 
     refunded = Decimal(0)
     for p in b.payments:
         if p.captured_amount > 0:
-            doc.row([(MARGIN, 370, f"{p.method.capitalize()} payment, {p.created_at:%d %b %Y}", "left"),
+            label = {"deposit": "Deposit", "balance": "Balance"}.get(p.purpose, f"{p.method.capitalize()} payment")
+            doc.row([(MARGIN, 370, f"{label}, {p.created_at:%d %b %Y}", "left"),
                      (435, 110, _amt(p.captured_amount, cur), "right")])
         if p.refunded_amount > 0:
             refunded += p.refunded_amount
             doc.row([(MARGIN, 370, "Refunded", "left"), (435, 110, _amt(-p.refunded_amount, cur), "right")])
     doc.rule()
     doc.row([(300, 130, "Paid", "left"), (435, 110, _amt(captured - refunded, cur), "right")], bold=True)
+    d = b.deposit
+    if d is not None and d.balance_paid_at is None and b.status == "confirmed":
+        doc.row([(300, 130, f"Balance due by {d.balance_due_at:%d %b %Y}", "left"),
+                 (435, 110, _amt(d.balance_amount, cur), "right")], bold=True)
     taxes = "airline taxes" if b.product == "flight" else "taxes"
     _footer(doc, brand, f"Prices include {taxes}. Payment received by card on behalf of {brand.name}.")
     return doc.render()

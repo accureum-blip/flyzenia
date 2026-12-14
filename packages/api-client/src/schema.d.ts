@@ -296,6 +296,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/{booking_id}/balance-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cruises booked on a deposit: pay the balance by card; vouchers follow (idempotent) */
+        post: operations["pay_balance_v1_bookings__booking_id__balance_payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings/{booking_id}/cancel": {
         parameters: {
             query?: never;
@@ -5901,6 +5918,14 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** BalancePayment */
+        BalancePayment: {
+            /**
+             * Payment Token
+             * @description PSP token from the browser SDK (mock: tok_visa, tok_decline)
+             */
+            payment_token: string;
+        };
         /** BankTransferConfirm */
         BankTransferConfirm: {
             /**
@@ -6146,6 +6171,28 @@ export interface components {
              */
             save_travellers: boolean;
         };
+        /** BookingDepositOut */
+        BookingDepositOut: {
+            /**
+             * Amount
+             * @description Deposit, paid when booking
+             */
+            amount: string;
+            /** Balance Amount */
+            balance_amount: string;
+            /**
+             * Balance Due At
+             * Format: date-time
+             */
+            balance_due_at: string;
+            /** Balance Paid At */
+            balance_paid_at: string | null;
+            /**
+             * Overdue
+             * @description The due date has passed and the balance is unpaid
+             */
+            overdue: boolean;
+        };
         /** BookingFind */
         BookingFind: {
             /** Reference */
@@ -6246,6 +6293,13 @@ export interface components {
             can_pay: boolean;
             /** Can Cancel */
             can_cancel: boolean;
+            /** @description Cruises: paid as a deposit now and a balance later */
+            deposit?: components["schemas"]["BookingDepositOut"] | null;
+            /**
+             * Can Pay Balance
+             * @default false
+             */
+            can_pay_balance: boolean;
             /**
              * Customer Id
              * Format: uuid
@@ -6320,6 +6374,11 @@ export interface components {
              * @description API connection that holds the booking (staff only)
              */
             provider_name?: string | null;
+            /**
+             * Balance Due At
+             * @description Cruises: an unpaid balance is due by then
+             */
+            balance_due_at?: string | null;
         };
         /** BookingsPanel */
         BookingsPanel: {
@@ -7785,6 +7844,25 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "closed";
+        };
+        /** DepositOut */
+        DepositOut: {
+            /**
+             * Amount
+             * @description Paid by card when booking
+             */
+            amount: string;
+            /**
+             * Balance Amount
+             * @description The rest of the total
+             */
+            balance_amount: string;
+            /**
+             * Balance Due At
+             * Format: date-time
+             * @description The balance must be paid by then
+             */
+            balance_due_at: string;
         };
         /** DeskBookingIn */
         DeskBookingIn: {
@@ -9754,6 +9832,11 @@ export interface components {
              * @description API connection that holds the booking (staff only)
              */
             provider_name?: string | null;
+            /**
+             * Balance Due At
+             * @description Cruises: an unpaid balance is due by then
+             */
+            balance_due_at?: string | null;
             /** Customer Name */
             customer_name: string | null;
             /** Agent Name */
@@ -10275,6 +10358,12 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Purpose
+             * @description full, deposit or balance (cruises booked on a deposit)
+             * @default full
+             */
+            purpose: string;
         };
         /** PayoutOut */
         PayoutOut: {
@@ -10759,6 +10848,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** @description Cruises: pay a deposit now and the balance later */
+            deposit?: components["schemas"]["DepositOut"] | null;
             source?: components["schemas"]["OfferSourceOut"] | null;
         };
         /** ProductPricedOfferOut */
@@ -10824,6 +10915,8 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** @description Cruises: pay a deposit now and the balance later */
+            deposit?: components["schemas"]["DepositOut"] | null;
             source?: components["schemas"]["OfferSourceOut"] | null;
             /** Price Changed */
             price_changed: boolean;
@@ -14196,6 +14289,43 @@ export interface operations {
             };
         };
     };
+    pay_balance_v1_bookings__booking_id__balance_payment_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalancePayment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     cancel_v1_bookings__booking_id__cancel_post: {
         parameters: {
             query?: never;
@@ -14369,6 +14499,8 @@ export interface operations {
                 status?: ("pending_approval" | "approval_rejected" | "pending_payment" | "payment_failed" | "payment_authorised" | "supplier_booking" | "supplier_failed" | "confirmed" | "ticketed" | "cancel_requested" | "cancelled" | "expired") | null;
                 reference?: string | null;
                 channel?: ("b2c" | "b2b" | "white_label" | "api") | null;
+                /** @description Cruises booked on a deposit whose balance is unpaid (due) or past its due date (overdue) */
+                balance?: ("due" | "overdue") | null;
                 /** @description Keyset pagination on created_at */
                 before?: string | null;
                 limit?: number;

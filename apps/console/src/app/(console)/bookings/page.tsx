@@ -23,6 +23,11 @@ export default function BookingsPage({ searchParams }: PageProps<"/bookings">) {
           <option value="b2c">B2C</option><option value="white_label">White-label</option>
           <option value="b2b">B2B</option><option value="api">API</option>
         </select>
+        <select name="balance" defaultValue="" className="rounded-lg border px-3 py-1.5" aria-label="Balance">
+          <option value="">Any balance</option>
+          <option value="due">Cruise balance unpaid</option>
+          <option value="overdue">Cruise balance overdue</option>
+        </select>
         <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Filter</button>
       </form>
       <Suspense fallback={<p className="text-slate-400">Loading…</p>}>
@@ -36,7 +41,8 @@ async function BookingTable({ searchParams }: { searchParams: Promise<Query> }) 
   const q = await searchParams;
   const api = await serverApi();
   const query = {
-    status: one(q, "status"), reference: one(q, "reference"), channel: one(q, "channel"), limit: 100,
+    status: one(q, "status"), reference: one(q, "reference"), channel: one(q, "channel"),
+    balance: one(q, "balance"), limit: 100,
   } as ListQuery;
   const { data, error } = await api.GET("/v1/admin/bookings", { params: { query } });
   if (error || !data) return <p className="text-sm text-red-600">You do not have access to bookings.</p>;
@@ -54,7 +60,13 @@ async function BookingTable({ searchParams }: { searchParams: Promise<Query> }) 
         {data.map((b) => (
           <tr key={b.id} className="border-t">
             <td className="py-1.5 pr-4 font-mono"><Link href={`/bookings/${b.id}`} className="font-medium text-indigo-600 hover:underline">{b.reference}</Link></td>
-            <td className="pr-4"><StatusBadge status={b.status} /></td>
+            <td className="pr-4"><StatusBadge status={b.status} />
+              {b.balance_due_at && (
+                <span className={`ml-2 text-xs ${new Date(b.balance_due_at) < new Date() ? "font-semibold text-red-700" : "text-amber-700"}`}>
+                  balance due {when(b.balance_due_at)}
+                </span>
+              )}
+            </td>
             <td className="pr-4">{b.sales_channel}</td>
             <td className="pr-4">{b.title ? `${b.product}: ${b.title} (${b.origin})` : `${b.origin}→${b.destination}`}</td>
             <td className="pr-4">{when(b.departure_at)}</td>

@@ -901,6 +901,70 @@
         }
       }
     },
+    "/v1/bookings/{booking_id}/balance-payment": {
+      "post": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Cruises booked on a deposit: pay the balance by card; vouchers follow (idempotent)",
+        "operationId": "pay_balance_v1_bookings__booking_id__balance_payment_post",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalancePayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/bookings/{booking_id}/cancel": {
       "post": {
         "tags": [
@@ -1366,6 +1430,28 @@
               ],
               "title": "Channel"
             }
+          },
+          {
+            "name": "balance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "due",
+                    "overdue"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cruises booked on a deposit whose balance is unpaid (due) or past its due date (overdue)",
+              "title": "Balance"
+            },
+            "description": "Cruises booked on a deposit whose balance is unpaid (due) or past its due date (overdue)"
           },
           {
             "name": "before",
@@ -20161,6 +20247,22 @@
         ],
         "title": "AuditTenant"
       },
+      "BalancePayment": {
+        "properties": {
+          "payment_token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Payment Token",
+            "description": "PSP token from the browser SDK (mock: tok_visa, tok_decline)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_token"
+        ],
+        "title": "BalancePayment"
+      },
       "BankTransferConfirm": {
         "properties": {
           "amount_received": {
@@ -20779,6 +20881,50 @@
         ],
         "title": "BookingCreate"
       },
+      "BookingDepositOut": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "Deposit, paid when booking"
+          },
+          "balance_amount": {
+            "type": "string",
+            "title": "Balance Amount"
+          },
+          "balance_due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Balance Due At"
+          },
+          "balance_paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Paid At"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "description": "The due date has passed and the balance is unpaid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "balance_amount",
+          "balance_due_at",
+          "balance_paid_at",
+          "overdue"
+        ],
+        "title": "BookingDepositOut"
+      },
       "BookingFind": {
         "properties": {
           "reference": {
@@ -21031,6 +21177,22 @@
           "can_cancel": {
             "type": "boolean",
             "title": "Can Cancel"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookingDepositOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cruises: paid as a deposit now and a balance later"
+          },
+          "can_pay_balance": {
+            "type": "boolean",
+            "title": "Can Pay Balance",
+            "default": false
           },
           "customer_id": {
             "type": "string",
@@ -21288,6 +21450,19 @@
             ],
             "title": "Provider Name",
             "description": "API connection that holds the booking (staff only)"
+          },
+          "balance_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Due At",
+            "description": "Cruises: an unpaid balance is due by then"
           }
         },
         "type": "object",
@@ -25416,6 +25591,33 @@
           "name"
         ],
         "title": "DepartmentUpdate"
+      },
+      "DepositOut": {
+        "properties": {
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "Paid by card when booking"
+          },
+          "balance_amount": {
+            "type": "string",
+            "title": "Balance Amount",
+            "description": "The rest of the total"
+          },
+          "balance_due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Balance Due At",
+            "description": "The balance must be paid by then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "balance_amount",
+          "balance_due_at"
+        ],
+        "title": "DepositOut"
       },
       "DeskBookingIn": {
         "properties": {
@@ -30649,6 +30851,19 @@
             "title": "Provider Name",
             "description": "API connection that holds the booking (staff only)"
           },
+          "balance_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Due At",
+            "description": "Cruises: an unpaid balance is due by then"
+          },
           "customer_name": {
             "anyOf": [
               {
@@ -32296,6 +32511,12 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose",
+            "description": "full, deposit or balance (cruises booked on a deposit)",
+            "default": "full"
           }
         },
         "type": "object",
@@ -33579,6 +33800,17 @@
             "format": "date-time",
             "title": "Expires At"
           },
+          "deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cruises: pay a deposit now and the balance later"
+          },
           "source": {
             "anyOf": [
               {
@@ -33702,6 +33934,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Expires At"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cruises: pay a deposit now and the balance later"
           },
           "source": {
             "anyOf": [

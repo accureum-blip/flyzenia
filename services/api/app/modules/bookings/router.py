@@ -13,6 +13,7 @@ from app.core.idempotency import run_idempotent
 from app.core.permissions import require_permission_anywhere
 from app.modules.bookings import documents, queries, service
 from app.modules.bookings.schemas import (
+    BalancePayment,
     BookingCreate,
     BookingFind,
     BookingOut,
@@ -85,6 +86,17 @@ async def pay(booking_id: UUID, body: PaymentCreate, request: Request, principal
                                 payload=body, handler=handler)
 
 
+@router.post("/{booking_id}/balance-payment", response_model=BookingOut,
+             summary="Cruises booked on a deposit: pay the balance by card; vouchers follow (idempotent)")
+async def pay_balance(booking_id: UUID, body: BalancePayment, request: Request, principal: CurrentPrincipal,
+                      uow: Uow, idempotency_key: IdempotencyKey) -> JSONResponse:
+    async def handler() -> tuple[int, BookingOut]:
+        return 200, await service.pay_balance(uow, booking_id, body)
+
+    return await run_idempotent(uow, request, scope=f"POST /v1/bookings/{booking_id}/balance-payment",
+                                payload=body, handler=handler)
+
+
 @router.post("/{booking_id}/cancel", response_model=BookingOut, summary="Request cancellation (idempotent)")
 async def cancel(booking_id: UUID, body: CancelRequest, request: Request, principal: CurrentPrincipal, uow: Uow,
                  idempotency_key: IdempotencyKey) -> JSONResponse:
@@ -101,9 +113,11 @@ async def list_bookings(
     status: BookingStatus | None = None,
     reference: str | None = Query(None, max_length=12),
     channel: Literal["b2c", "b2b", "white_label", "api"] | None = None,
+    balance: Literal["due", "overdue"] | None = Query(
+        None, description="Cruises booked on a deposit whose balance is unpaid (due) or past its due date (overdue)"),
     before: datetime | None = Query(None, description="Keyset pagination on created_at"),
     limit: int = Query(50, ge=1, le=200),
 ) -> list[BookingSummary]:
     await require_permission_anywhere(uow, "bookings.read")
     return await queries.list_bookings(uow, status=status, reference=reference, channel=channel,
-                                       before=before, limit=limit)
+                                       before=before, limit=limit, balance=balance)

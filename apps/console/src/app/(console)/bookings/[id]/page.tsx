@@ -1,3 +1,4 @@
+import type { paths } from "@flyzenia/api-client";
 import { newActionKey, serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -45,6 +46,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid gap-6 md:grid-cols-2">
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
           <Row label="Total">{money(b.total_amount, b.currency)}</Row>
+          {b.deposit && <BalanceRows b={b} />}
           <Row label="API provider">{b.provider_name ?? b.provider_code} <span className="font-mono text-xs text-slate-400">{b.provider_code}</span></Row>
           <Row label="Airline ref">{b.supplier_reference ?? "—"}</Row>
           <Row label="Contact">{b.contact_email} {b.contact_phone}</Row>
@@ -130,7 +132,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <section>
         <h2 className="mb-2 font-semibold">Payments</h2>
         {b.payments.map((p) => (
-          <div key={p.id}>{p.method} · {p.status} · {money(p.amount, p.currency)} captured {money(p.captured_amount, p.currency)}
+          <div key={p.id}>{p.method}{p.purpose && p.purpose !== "full" ? ` (${p.purpose})` : ""} · {p.status} · {money(p.amount, p.currency)} captured {money(p.captured_amount, p.currency)}
             {" "}refunded {money(p.refunded_amount, p.currency)} {p.failure_code ?? ""}</div>
         ))}
       </section>
@@ -140,5 +142,24 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       </section>
       {b.can_cancel && <CancelForm bookingId={b.id} actionKey={newActionKey()} />}
     </div>
+  );
+}
+
+type Booking = NonNullable<paths["/v1/bookings/{booking_id}"]["get"]["responses"]["200"]["content"]["application/json"]>;
+
+function BalanceRows({ b }: { b: Booking }) {
+  const d = b.deposit!;
+  return (
+    <>
+      <Row label="Deposit">{money(d.amount, b.currency)}</Row>
+      <Row label="Balance">
+        {money(d.balance_amount, b.currency)}{" "}
+        {d.balance_paid_at ? `paid ${when(d.balance_paid_at)}` : (
+          <span className={d.overdue ? "font-semibold text-red-700" : "text-amber-700"}>
+            {d.overdue ? "OVERDUE since" : "due by"} {when(d.balance_due_at)}
+          </span>
+        )}
+      </Row>
+    </>
   );
 }
