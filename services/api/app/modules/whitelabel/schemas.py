@@ -456,6 +456,18 @@ class DeskBookingIn(BaseModel):
     save_travellers: bool = Field(False, description="Save newly entered passengers to the customer's profile")
 
 
+class DeskProductBookingIn(BaseModel):
+    """A hotel, car or cruise booked by agency staff for one of the agency's customers."""
+
+    offer_id: UUID
+    customer_id: UUID
+    expected_total: Decimal = Field(description="Total agreed with the customer; a different current price is refused")
+    guests: list[PassengerIn | SavedTravellerRef] = Field(min_length=1, max_length=17,
+                                                         description="Everyone staying, driving or sailing")
+    contact: ContactIn | None = Field(None, description="Defaults to the customer's email and phone")
+    save_travellers: bool = Field(False, description="Save newly entered guests to the customer's profile")
+
+
 class PaymentLinkIn(BaseModel):
     email: bool = Field(True, description="Email the link to the booking's contact address")
 

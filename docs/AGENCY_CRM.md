@@ -77,7 +77,7 @@ How a price is built on an agency site, for example: the supplier fare is 400.00
 | Feature | Status |
 |---|---|
 | Customers search, book and pay on the agency's website | Available (flights) |
-| Agency staff search and book for a customer inside the console (agent desk) | Available: My brand → Agent desk, at the website's prices; the customer pays by a card link emailed to them and opened on the agency's site. Quotes are not built for agency staff |
+| Agency staff search and book for a customer inside the console (agent desk) | Available for flights, hotels, cars and cruises (the products the agency sells): My brand → Agent desk, at the website's prices; the customer pays by a card link emailed to them and opened on the agency's site (cruises: the deposit, then the balance later). Quotes are not built for agency staff |
 | Agency customer list: profiles, travellers, booking history | Available: My brand → Customers (the agency's own customers only; staff can add and edit them) |
 
 ### 2.6 Payments and the agency's money

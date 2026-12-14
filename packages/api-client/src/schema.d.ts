@@ -2803,6 +2803,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/{tenant_id}/desk/{product}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agent desk: book a hotel, car or cruise for one of the agency's customers (then send a payment link; cruises take the deposit) */
+        post: operations["desk_product_booking_v1_tenants__tenant_id__desk__product__bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenants/{tenant_id}/desk/bookings/{booking_id}/payment-link": {
         parameters: {
             query?: never;
@@ -8062,6 +8079,40 @@ export interface components {
             phone: string | null;
             /** Customer Type */
             customer_type: string;
+        };
+        /**
+         * DeskProductBookingIn
+         * @description A hotel, car or cruise booked by agency staff for one of the agency's customers.
+         */
+        DeskProductBookingIn: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Expected Total
+             * @description Total agreed with the customer; a different current price is refused
+             */
+            expected_total: number | string;
+            /**
+             * Guests
+             * @description Everyone staying, driving or sailing
+             */
+            guests: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
+            /** @description Defaults to the customer's email and phone */
+            contact?: components["schemas"]["ContactIn"] | null;
+            /**
+             * Save Travellers
+             * @description Save newly entered guests to the customer's profile
+             * @default false
+             */
+            save_travellers: boolean;
         };
         /** DisputeIn */
         DisputeIn: {
@@ -20037,6 +20088,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DeskBookingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_product_booking_v1_tenants__tenant_id__desk__product__bookings_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                tenant_id: string;
+                product: "hotel" | "car" | "cruise";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskProductBookingIn"];
             };
         };
         responses: {

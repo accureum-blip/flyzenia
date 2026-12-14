@@ -33,7 +33,7 @@ TEMPLATES: dict[str, tuple[str, str]] = {
                         "cancellation if they no longer work for you. Times are local to each airport.\n\n{brand}"),
     "payment_link": ("Complete your booking {reference}",
                      "Hi {name},\n\nYour booking {reference} ({route}) is reserved for {total} {currency}.\n\n"
-                     "Pay securely by card here:\n{link}\n\nThe airline holds this price until {expires}; "
+                     "Pay securely by card here:\n{link}\n\nThis price is held until {expires}; "
                      "after that the link stops working and we will need to book again.\n\n{brand}"),
     "stay_confirmed": ("Booking {reference} confirmed",
                        "Hi {name},\n\nYour booking {reference} ({route}) is confirmed. "

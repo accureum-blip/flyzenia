@@ -1,13 +1,12 @@
 import { newActionKey, serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { BookForm } from "@/components/book-form";
 import { JourneyRow } from "@/components/journey";
 import { money, when } from "@/lib/format";
 import { requireMe } from "@/lib/session";
-import { createAgencyCustomer } from "../../../../desk/actions";
 import { DeskRefused, Loading, one, type Query } from "../../../../desk/ui";
+import { CustomerPicker, NewCustomer } from "../../customer";
 
 export default function AgencyOfferPage({ params, searchParams }: PageProps<"/brand/desk/offer/[offerId]">) {
   return <Suspense fallback={<Loading />}><Offer params={params} searchParams={searchParams} /></Suspense>;
@@ -47,39 +46,10 @@ async function Offer({ params, searchParams }: { params: Promise<{ offerId: stri
         <section className="flex max-w-4xl flex-col gap-4">
           <h2 className="font-semibold">Who is this for?</h2>
           <Suspense fallback={<Loading />}><CustomerPicker /></Suspense>
-          <details className="rounded-lg border p-3">
-            <summary className="cursor-pointer text-sm">New customer</summary>
-            <ActionForm action={createAgencyCustomer} className="mt-3 grid grid-cols-2 gap-3">
-              <input type="hidden" name="tenant_id" value={me.tenant_id} />
-              <input type="hidden" name="action_key" value={newActionKey()} />
-              <input type="hidden" name="return_to" value={here} />
-              <Field label="Name"><input name="full_name" required minLength={2} className={inputClass} /></Field>
-              <Field label="Type">
-                <select name="customer_type" className={inputClass}><option value="individual">Individual</option><option value="company">Company</option></select>
-              </Field>
-              <Field label="Email (for the payment link)"><input name="email" type="email" required className={inputClass} /></Field>
-              <Field label="Phone"><input name="phone" type="tel" className={inputClass} /></Field>
-              <div><Submit>Create and continue</Submit></div>
-            </ActionForm>
-          </details>
+          <NewCustomer tenantId={me.tenant_id} returnTo={here} />
         </section>
       )}
     </div>
-  );
-}
-
-async function CustomerPicker() {
-  const api = await serverApi();
-  const { data } = await api.GET("/v1/admin/customers", { params: { query: { status: "active", limit: 200 } } });
-  const rows = data?.items ?? [];
-  if (!rows.length) return <p className="text-sm text-slate-500">No customers yet: create one below.</p>;
-  return (
-    <form className="flex gap-2 text-sm">
-      <select name="customer" required className={inputClass} aria-label="Customer">
-        {rows.map((c) => <option key={c.id} value={c.id}>{c.full_name}{c.email ? ` · ${c.email}` : ""}</option>)}
-      </select>
-      <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Continue</button>
-    </form>
   );
 }
 

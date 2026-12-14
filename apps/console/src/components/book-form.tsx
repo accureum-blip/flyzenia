@@ -2,7 +2,7 @@
 
 import type { Schemas } from "@flyzenia/api-client";
 import { useActionState, useState } from "react";
-import { book, bookForAgency } from "@/app/(console)/desk/actions";
+import { book, bookForAgency, bookStayForAgency } from "@/app/(console)/desk/actions";
 import type { FormState } from "@/lib/forms";
 import { inputClass } from "./action-form";
 
@@ -19,15 +19,17 @@ interface Props {
   actionKey: string;
   /** White-label agency desk: book in this brand, then send the customer a payment link. */
   agencyTenantId?: string;
+  /** Agency desk for a hotel, car or cruise (guests instead of passengers). */
+  product?: "hotel" | "car" | "cruise";
 }
 
 type Traveller = Pick<Schemas["TravellerOut"], "id" | "given_name" | "family_name" | "date_of_birth" | "document_number_masked">;
 
-function Passenger({ i, type, travellers }: { i: number; type: string; travellers: Traveller[] }) {
+function Passenger({ i, type, travellers, noun = "Passenger" }: { i: number; type: string; travellers: Traveller[]; noun?: string }) {
   const [saved, setSaved] = useState("");
   return (
     <fieldset className="grid grid-cols-4 gap-2 rounded-lg border p-3 text-sm">
-      <legend className="px-1 font-medium capitalize">Passenger {i + 1} · {type}</legend>
+      <legend className="px-1 font-medium capitalize">{noun} {i + 1} · {type}</legend>
       <input type="hidden" name={`p${i}_passenger_type`} value={type} />
       {travellers.length > 0 && (
         <select name={`p${i}_traveller_id`} value={saved} onChange={(e) => setSaved(e.target.value)} className={`${inputClass} col-span-4`} aria-label="Saved traveller">
@@ -59,8 +61,9 @@ function Passenger({ i, type, travellers }: { i: number; type: string; traveller
 }
 
 /** Passengers and contact for an offer or a quote. Price changes come back for the agent to accept. */
-export function BookForm({ offerId, quoteId, customerId, customerEmail, total, currency, passengers, travellers, actionKey, agencyTenantId }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(agencyTenantId ? bookForAgency : book, {});
+export function BookForm({ offerId, quoteId, customerId, customerEmail, total, currency, passengers, travellers, actionKey, agencyTenantId, product }: Props) {
+  const [state, action, pending] = useActionState<FormState, FormData>(product ? bookStayForAgency : agencyTenantId ? bookForAgency : book, {});
+  const noun = product ? "Guest" : "Passenger";
   const slots = (["adult", "child", "infant"] as const).flatMap((t) => Array(passengers[t] ?? 0).fill(t) as string[]);
   const expected = state.newTotal ?? total;
   const fmt = (v: string) => new Intl.NumberFormat("en", { style: "currency", currency }).format(Number(v));
@@ -70,11 +73,12 @@ export function BookForm({ offerId, quoteId, customerId, customerEmail, total, c
       {quoteId && <input type="hidden" name="quote_id" value={quoteId} />}
       <input type="hidden" name="customer_id" value={customerId} />
       {agencyTenantId && <input type="hidden" name="tenant_id" value={agencyTenantId} />}
+      {product && <input type="hidden" name="product" value={product} />}
       <input type="hidden" name="action_key" value={actionKey} />
       <input type="hidden" name="expected_total" value={expected} />
       <input type="hidden" name="passenger_count" value={slots.length} />
-      {slots.map((type, i) => <Passenger key={i} i={i} type={type} travellers={travellers} />)}
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="save_travellers" defaultChecked /> Save new passengers to the customer&apos;s profile</label>
+      {slots.map((type, i) => <Passenger key={i} i={i} type={type} travellers={travellers} noun={noun} />)}
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="save_travellers" defaultChecked /> Save new {noun.toLowerCase()}s to the customer&apos;s profile</label>
       {!agencyTenantId && <label className="flex items-center gap-2 text-sm">
         <span className="text-slate-600">Your reference (optional)</span>
         <input name="downstream_reference" maxLength={60} aria-label="Your reference" className={`${inputClass} w-48`} />
@@ -84,7 +88,7 @@ export function BookForm({ offerId, quoteId, customerId, customerEmail, total, c
         <legend className="px-1 font-medium">Booking contact</legend>
         <input name="contact_email" type="email" placeholder={customerEmail ?? "Email (required: customer has none)"} required={!customerEmail} aria-label="Contact email" className={inputClass} />
         <input name="contact_phone" type="tel" placeholder="Phone (optional)" aria-label="Contact phone" className={inputClass} />
-        <p className="col-span-2 text-xs text-slate-500">Leave empty to use the customer&apos;s email and phone. Airline messages go here.</p>
+        <p className="col-span-2 text-xs text-slate-500">Leave empty to use the customer&apos;s email and phone. {product ? "Supplier" : "Airline"} messages go here.</p>
       </fieldset>
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
       <button disabled={pending} className="self-start rounded-lg bg-slate-900 px-5 py-2 text-white disabled:opacity-50">

@@ -10198,6 +10198,84 @@
         }
       }
     },
+    "/v1/tenants/{tenant_id}/desk/{product}/bookings": {
+      "post": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "Agent desk: book a hotel, car or cruise for one of the agency's customers (then send a payment link; cruises take the deposit)",
+        "operationId": "desk_product_booking_v1_tenants__tenant_id__desk__product__bookings_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "product",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "hotel",
+                "car",
+                "cruise"
+              ],
+              "type": "string",
+              "title": "Product"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 255,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeskProductBookingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tenants/{tenant_id}/desk/bookings/{booking_id}/payment-link": {
       "post": {
         "tags": [
@@ -26244,6 +26322,75 @@
           "customer_type"
         ],
         "title": "DeskCustomerOut"
+      },
+      "DeskProductBookingIn": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "expected_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Expected Total",
+            "description": "Total agreed with the customer; a different current price is refused"
+          },
+          "guests": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PassengerIn"
+                },
+                {
+                  "$ref": "#/components/schemas/SavedTravellerRef"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 17,
+            "minItems": 1,
+            "title": "Guests",
+            "description": "Everyone staying, driving or sailing"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Defaults to the customer's email and phone"
+          },
+          "save_travellers": {
+            "type": "boolean",
+            "title": "Save Travellers",
+            "description": "Save newly entered guests to the customer's profile",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "customer_id",
+          "expected_total",
+          "guests"
+        ],
+        "title": "DeskProductBookingIn",
+        "description": "A hotel, car or cruise booked by agency staff for one of the agency's customers."
       },
       "DisputeIn": {
         "properties": {

@@ -92,6 +92,33 @@ export async function bookForAgency(_: FormState, form: FormData): Promise<FormS
   redirect(`/bookings/${data.id}`);
 }
 
+/** White-label agency desk: a hotel, car or cruise for one of the agency's customers, then the payment link. */
+export async function bookStayForAgency(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const email = text(form, "contact_email");
+  const product = String(form.get("product")) as "hotel" | "car" | "cruise";
+  const { data, error } = await api.POST("/v1/tenants/{tenant_id}/desk/{product}/bookings", {
+    params: { path: { tenant_id: String(form.get("tenant_id")), product },
+              header: { "Idempotency-Key": `${form.get("action_key")}:${form.get("expected_total")}` } },
+    body: {
+      offer_id: String(form.get("offer_id")),
+      customer_id: String(form.get("customer_id")),
+      expected_total: String(form.get("expected_total")),
+      guests: passengersFrom(form),
+      contact: email ? { email, phone: text(form, "contact_phone") ?? null } : null,
+      save_travellers: form.get("save_travellers") === "on",
+    },
+  });
+  if (error || !data) {
+    const p = error as { code?: string; new_total?: string };
+    if (p?.code === "price_changed" && p.new_total) {
+      return { error: "The supplier's price has changed. Check the new total with your customer.", newTotal: p.new_total };
+    }
+    return problem(error);
+  }
+  redirect(`/bookings/${data.id}`);
+}
+
 /** White-label agency desk: add a customer, then carry on to `return_to?customer=<id>`. */
 export async function createAgencyCustomer(_: FormState, form: FormData): Promise<FormState> {
   const api = await serverApi();

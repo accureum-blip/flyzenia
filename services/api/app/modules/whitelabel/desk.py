@@ -31,10 +31,19 @@ from app.modules.bookings.service import (
 from app.modules.customers.travellers import resolve_passengers, save_new_travellers
 from app.modules.marketing import links
 from app.modules.notifications.service import queue_email
-from app.modules.sales.context import resolve_sales_context, storefront_host
+from app.modules.products import service as products
+from app.modules.products.schemas import ProductBookingCreate
+from app.modules.sales.context import SalesContext, resolve_sales_context, storefront_host
 from app.modules.search.service import revalidate_offer
 from app.modules.whitelabel.brands import storefront_url
-from app.modules.whitelabel.schemas import DeskBookingIn, DeskCustomerIn, DeskCustomerOut, PaymentLinkOut
+from app.modules.whitelabel.schemas import (
+    DeskBookingIn,
+    DeskCustomerIn,
+    DeskCustomerOut,
+    DeskProductBookingIn,
+    PaymentLinkOut,
+)
+from app.suppliers.products import Product
 
 
 async def _own_desk(uow: UnitOfWork, tenant_id: UUID, permission: str) -> Any:
@@ -68,26 +77,31 @@ async def create_customer(uow: UnitOfWork, tenant_id: UUID, body: DeskCustomerIn
     return DeskCustomerOut(**row._mapping)
 
 
-async def create_booking(uow: UnitOfWork, request: Request, tenant_id: UUID, body: DeskBookingIn) -> BookingOut:
+async def _desk_sale(uow: UnitOfWork, request: Request, tenant_id: UUID, customer_id: UUID,
+                     contact: ContactIn | None, product: str = "flight") -> tuple[SalesContext, Any, ContactIn]:
+    """The desk sells at the agency's storefront prices to one of its active customers."""
     await _own_desk(uow, tenant_id, "bookings.create")
-    ctx = await resolve_sales_context(uow, request)
+    ctx = await resolve_sales_context(uow, request, product)
     if ctx.tenant_id != tenant_id or ctx.channel != "white_label":
         raise Forbidden("The agent desk is for the agency's own staff")
     async with uow.system():
         customer = (await uow.execute(
             """select id, full_name, email::text as email, phone, status::text as status from public.customers
-               where id = :c and tenant_id = :t""", {"c": body.customer_id, "t": tenant_id})).first()
+               where id = :c and tenant_id = :t""", {"c": customer_id, "t": tenant_id})).first()
     if customer is None:
         raise NotFound("Customer not found")
     if customer.status != "active":
         raise Unprocessable(f"This customer is {customer.status}")
-    contact = body.contact
     if contact is None:
         if not customer.email:
             raise Unprocessable("Add the customer's email, or give a contact email for the booking",
                                 extra={"code": "contact_required"})
         contact = ContactIn(email=customer.email, phone=customer.phone)
+    return ctx, customer, contact
 
+
+async def create_booking(uow: UnitOfWork, request: Request, tenant_id: UUID, body: DeskBookingIn) -> BookingOut:
+    ctx, customer, contact = await _desk_sale(uow, request, tenant_id, body.customer_id, body.contact)
     offer, _ = await revalidate_offer(uow, ctx, body.offer_id)
     passengers = await resolve_passengers(uow, customer.id, body.passengers)
     check_passengers(offer, passengers)
@@ -95,6 +109,24 @@ async def create_booking(uow: UnitOfWork, request: Request, tenant_id: UUID, bod
     if body.save_travellers:
         await save_new_travellers(uow, customer.id, [e for e in body.passengers if isinstance(e, PassengerIn)])
     booking_id = await insert_booking(uow, ctx, offer, passengers, contact, customer.id, Attribution())
+    return await queries.get_booking(uow, booking_id)
+
+
+async def create_product_booking(uow: UnitOfWork, request: Request, tenant_id: UUID, product: Product,
+                                 body: DeskProductBookingIn) -> BookingOut:
+    """A hotel, car or cruise for one of the agency's customers, held for payment by link (cruises: the deposit)."""
+    ctx, customer, contact = await _desk_sale(uow, request, tenant_id, body.customer_id, body.contact, product)
+    offer, _ = await products.revalidate(uow, ctx, product, body.offer_id)
+    guests = await resolve_passengers(uow, customer.id, body.guests)
+    products.check_guests(offer, guests)
+    if offer.price.total_amount != body.expected_total:
+        raise Conflict("The price has changed", extra={
+            "code": "price_changed", "new_total": str(offer.price.total_amount), "currency": offer.price.currency})
+    if body.save_travellers:
+        await save_new_travellers(uow, customer.id, [g for g in body.guests if isinstance(g, PassengerIn)])
+    booking = ProductBookingCreate(offer_id=body.offer_id, expected_total=body.expected_total, guests=body.guests,
+                                   contact=contact)
+    booking_id = await products.insert_product_booking(uow, ctx, offer, guests, booking, customer.id)
     return await queries.get_booking(uow, booking_id)
 
 
@@ -116,7 +148,8 @@ async def payment_link(uow: UnitOfWork, tenant_id: UUID, booking_id: UUID, *, em
         b = (await uow.execute(
             """select b.id, b.reference, b.status::text as status, b.offer_expires_at, b.currency, b.total_amount,
                       b.contact_email::text as contact_email, c.full_name,
-                      (select i.origin || ' - ' || i.destination from public.booking_items i
+                      (select coalesce(i.details->>'name', i.origin || ' - ' || i.destination)
+                         from public.booking_items i
                         where i.booking_id = b.id order by i.sequence limit 1) as route
                from public.bookings b join public.customers c on c.id = b.customer_id
                where b.id = :b and b.tenant_id = :t and b.sales_channel = 'white_label'""",

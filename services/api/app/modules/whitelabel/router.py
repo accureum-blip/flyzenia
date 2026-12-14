@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, File, Header, Query, Request, UploadFile
+from fastapi import APIRouter, File, Header, Path, Query, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 from app.core import ratelimit
@@ -24,6 +24,7 @@ from app.modules.finance import reports
 from app.modules.finance.schemas import SalesRow
 from app.modules.pricing import profiles
 from app.modules.pricing.schemas import RuleIn, RuleOut
+from app.modules.products.schemas import ProductName
 from app.modules.whitelabel import access, billing, brands, desk, domains, earnings, suppliers, tenants, users
 from app.modules.whitelabel.schemas import (
     AgencyBalance,
@@ -47,6 +48,7 @@ from app.modules.whitelabel.schemas import (
     DeskBookingIn,
     DeskCustomerIn,
     DeskCustomerOut,
+    DeskProductBookingIn,
     DomainIn,
     DomainOut,
     DomainRequest,
@@ -297,6 +299,19 @@ async def desk_booking(tenant_id: UUID, body: DeskBookingIn, request: Request, p
 
     return await run_idempotent(uow, request, scope=f"POST /v1/tenants/{tenant_id}/desk/bookings", payload=body,
                                 handler=handler)
+
+
+@brand_router.post("/desk/{product}/bookings", status_code=201, response_model=BookingOut,
+                   summary="Agent desk: book a hotel, car or cruise for one of the agency's customers "
+                           "(then send a payment link; cruises take the deposit)")
+async def desk_product_booking(tenant_id: UUID, product: Annotated[ProductName, Path()], body: DeskProductBookingIn,
+                               request: Request, principal: CurrentPrincipal, uow: Uow,
+                               idempotency_key: IdempotencyKey) -> JSONResponse:
+    async def handler() -> tuple[int, BookingOut]:
+        return 201, await desk.create_product_booking(uow, request, tenant_id, product, body)
+
+    return await run_idempotent(uow, request, scope=f"POST /v1/tenants/{tenant_id}/desk/{product}/bookings",
+                                payload=body, handler=handler)
 
 
 @brand_router.post("/desk/bookings/{booking_id}/payment-link", response_model=PaymentLinkOut,
