@@ -1,7 +1,10 @@
 import { serverApi, type Schemas } from "@flyzenia/web-core/server";
+import Image from "next/image";
 import { money } from "@/lib/format";
 
 const PRODUCT: Record<string, string> = { flight: "flights", hotel: "hotels", car: "car rentals", cruise: "cruises" };
+/** A photo for one of the promotion's products, varied across cards (public/images/offers; Unsplash, free licence). */
+const PHOTO: Record<string, string> = { flight: "flight", hotel: "hotel", car: "car", cruise: "cruise" };
 
 function headline(d: Schemas["PublicOffer"]): string {
   return d.kind === "percent" ? `${Number(d.value)}% off` : `${money(d.value, d.currency ?? "USD")} off`;
@@ -33,17 +36,24 @@ export async function Deals() {
         <p className="text-sm text-slate-500">Enter the code at checkout. Offers without a code are taken off automatically.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data.slice(0, 6).map((d) => (
-          <div key={`${d.code}-${d.name}`} className="relative flex flex-col gap-2 overflow-hidden rounded-2xl border border-dashed border-brand/40 bg-brand-soft p-5">
-            <span className="text-3xl font-bold text-brand">{headline(d)}</span>
-            <span className="font-semibold text-slate-900">{d.name}</span>
-            {d.description && <span className="text-sm text-slate-600">{d.description}</span>}
-            <span className="text-xs text-slate-500">{terms(d)}</span>
-            <span className="mt-1">
-              {d.code
-                ? <span className="rounded-lg bg-white px-3 py-1.5 font-mono text-sm font-semibold tracking-wider text-slate-900 shadow-xs ring-1 ring-slate-200">{d.code}</span>
-                : <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-brand ring-1 ring-brand/30">Applied automatically</span>}
-            </span>
+        {data.slice(0, 6).map((d, i) => (
+          <div key={`${d.code}-${d.name}`} className="flex flex-col overflow-hidden rounded-2xl border border-dashed border-brand/40 bg-white shadow-sm">
+            <div className="relative h-36 overflow-hidden bg-brand-soft">
+              <Image src={`/images/offers/${PHOTO[d.products[i % d.products.length]] ?? "flight"}.jpg`} alt="" fill
+                     sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+              <span className="absolute bottom-3 left-4 text-3xl font-bold text-white drop-shadow">{headline(d)}</span>
+            </div>
+            <div className="flex flex-1 flex-col gap-2 bg-brand-soft/40 p-5">
+              <span className="font-semibold text-slate-900">{d.name}</span>
+              {d.description && <span className="text-sm text-slate-600">{d.description}</span>}
+              <span className="text-xs text-slate-500">{terms(d)}</span>
+              <span className="mt-auto pt-1">
+                {d.code
+                  ? <span className="rounded-lg bg-white px-3 py-1.5 font-mono text-sm font-semibold tracking-wider text-slate-900 shadow-xs ring-1 ring-slate-200">{d.code}</span>
+                  : <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-brand ring-1 ring-brand/30">Applied automatically</span>}
+              </span>
+            </div>
           </div>
         ))}
       </div>
