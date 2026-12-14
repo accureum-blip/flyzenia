@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { PromoCode } from "@/components/promo-code";
+import { cents, type Promo } from "@/lib/promo";
 import { bookAndPay, type BookState } from "./actions";
 import { type Extras, ExtrasPicker, type Selection, type Slot, selectionTotal } from "./extras-picker";
 
@@ -16,12 +18,15 @@ interface Props {
   guest: boolean;
   extras: Extras | null;
   journeys: number;
+  /** The automatic offer the trip gets, if any. */
+  promo: Promo;
 }
 
 const input = "rounded-lg border px-3 py-2 w-full";
 
-export function BookingForm({ offerId, total, currency, passengers, email, actionKey, saved, guest, extras, journeys }: Props) {
+export function BookingForm({ offerId, total, currency, passengers, email, actionKey, saved, guest, extras, journeys, promo: initialPromo }: Props) {
   const [state, action, pending] = useActionState<BookState, FormData>(bookAndPay, {});
+  const [promo, setPromo] = useState<Promo>(initialPromo);
   // Which saved traveller fills each passenger slot ("" = typed in by hand).
   const [chosen, setChosen] = useState<Record<number, string>>({});
   const list = (["adult", "child", "infant"] as const).flatMap((t) => Array(passengers[t] ?? 0).fill(t) as string[]);
@@ -35,7 +40,9 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
   // The fare total, possibly re-quoted by the airline (state.newTotal), plus the extras chosen now.
   const fare = Number(state.newTotal ?? total);
   const extrasTotal = extras ? selectionTotal(extras, selection) : 0;
-  const expected = ((Math.round(fare * 100) + Math.round(extrasTotal * 100)) / 100).toFixed(2);
+  // A new price comes with the discount at that price, for the code then in use.
+  const discount = state.newTotal && state.promoFor === (promo.code ?? "") ? (state.discount ?? "0") : promo.discount;
+  const expected = ((cents(fare, extrasTotal) - cents(discount)) / 100).toFixed(2);
   const chosenExtras = Object.entries(selection).map(([service_id, quantity]) => ({ service_id, quantity }));
   const fmt = (v: string) => new Intl.NumberFormat("en", { style: "currency", currency }).format(Number(v));
 
@@ -47,6 +54,7 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
       <input type="hidden" name="passenger_count" value={list.length} />
       <input type="hidden" name="extras" value={JSON.stringify(chosenExtras)} />
       <input type="hidden" name="extras_total" value={extrasTotal.toFixed(2)} />
+      <input type="hidden" name="promo_code" value={promo.code ?? ""} />
 
       {list.map((type, i) => {
         const pick = chosen[i] ?? "";
@@ -113,6 +121,8 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
         <input name="phone" type="tel" placeholder="Phone (optional)" className={input} />
       </fieldset>
 
+      <PromoCode offerId={offerId} product="flight" currency={currency} promo={promo} onChange={setPromo} />
+
       <fieldset className="grid gap-3 card p-5">
         <legend className="px-1 text-sm font-semibold">Payment</legend>
         <select name="payment_token" className={input} defaultValue="tok_visa" aria-label="Test card">
@@ -123,9 +133,11 @@ export function BookingForm({ offerId, total, currency, passengers, email, actio
         <p className="text-xs text-slate-500">Development payment gateway. No real card is charged.</p>
       </fieldset>
 
-      {extrasTotal > 0 && (
+      {(extrasTotal > 0 || Number(discount) > 0) && (
         <p className="-mb-3 self-end text-sm text-slate-600">
-          Fare {fmt(String(fare))} + seats and bags {fmt(String(extrasTotal))}
+          Fare {fmt(String(fare))}
+          {extrasTotal > 0 && <> + seats and bags {fmt(String(extrasTotal))}</>}
+          {Number(discount) > 0 && <span className="text-emerald-700"> − {promo.code ?? promo.name ?? "discount"} {fmt(discount)}</span>}
         </p>
       )}
       {state.error && <p role="alert" className="text-red-600">{state.error}</p>}

@@ -100,3 +100,5 @@ class ProductBookingCreate(BaseModel):
                                                                      "the first adult is the lead guest")
     contact: ContactIn
     save_travellers: bool = Field(False, description="Save newly entered guests to my account for next time")
+    promo_code: str | None = Field(None, max_length=30, description="A promo code from the website's offers. "
+                                   "Without one, the best automatic offer applies; agents get none")

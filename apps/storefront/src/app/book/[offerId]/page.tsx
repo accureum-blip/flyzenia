@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { JourneyRow } from "@/components/journey";
 import { money } from "@/lib/format";
+import { NO_PROMO } from "@/lib/promo";
+import { quotePromo } from "@/lib/promo-actions";
 import { continueAsGuest } from "./actions";
 import { BookingForm } from "./booking-form";
 
@@ -33,6 +35,8 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
       </div>
     );
   }
+  // The website's automatic offer for this trip, if any (none on agency websites).
+  const promo = await quotePromo(offer.id, "flight", null);
   return (
     <>
       <section className="flex flex-col gap-4 card p-6">
@@ -55,7 +59,7 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
       </section>
       <BookingForm offerId={offer.id} total={offer.price.total_amount} currency={offer.price.currency}
                    passengers={offer.passengers} email={me.email ?? ""} actionKey={newActionKey()} guest={me.is_guest}
-                   extras={extras ?? null} journeys={offer.journeys.length}
+                   extras={extras ?? null} journeys={offer.journeys.length} promo={promo.error ? NO_PROMO : promo}
                    saved={(saved ?? []).map((t) => ({
                      id: t.id,
                      label: `${t.given_name} ${t.family_name}${t.date_of_birth ? ` · born ${t.date_of_birth}` : ""}${t.document_number_masked ? ` · passport ${t.document_number_masked}` : ""}`,

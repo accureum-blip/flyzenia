@@ -3,10 +3,15 @@
 import { serverApi, type ApiProblem, type Schemas } from "@flyzenia/web-core/server";
 import { redirect } from "next/navigation";
 import type { ProductKey } from "@/lib/products";
+import type { PromoProduct } from "@/lib/promo";
+import { quotePromo } from "@/lib/promo-actions";
 
 export interface ReserveState {
   error?: string;
+  /** The new price (before any promotion) after a price change, and the discount at it for `promoFor`. */
   newTotal?: string;
+  discount?: string;
+  promoFor?: string;
 }
 
 function describe(problem: ApiProblem | undefined): string {
@@ -34,12 +39,17 @@ export async function reserveAndPay(_: ReserveState, form: FormData): Promise<Re
       offer_id: String(form.get("offer_id")), expected_total: String(form.get("expected_total")), guests,
       contact: { email: String(form.get("email")), phone: String(form.get("phone") || "") || null },
       save_travellers: false,
+      promo_code: String(form.get("promo_code") || "") || null,
     },
   });
   if (created.error || !created.data) {
     const problem = created.error as ApiProblem | undefined;
     if (problem?.code === "price_changed") {
-      return { newTotal: String(problem.new_total), error: "The price changed. Please review and confirm." };
+      const promoFor = String(form.get("promo_code") || "");
+      const promo = await quotePromo(String(form.get("offer_id")), product as PromoProduct, promoFor || null);
+      if (promo.error || !promo.totalBefore) return { error: promo.error ?? "The price changed. Please reload the page." };
+      return { newTotal: promo.totalBefore, discount: promo.discount, promoFor,
+               error: "The price changed. Please review and confirm." };
     }
     return { error: describe(problem) };
   }

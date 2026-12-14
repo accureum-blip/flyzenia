@@ -69,6 +69,8 @@ class BookingCreate(BaseModel):
     extras: list[ExtraSelection] = Field(default_factory=list, max_length=60,
                                          description="Seats and bags to buy with the flight")
     save_travellers: bool = Field(False, description="Save newly entered passengers to my account for next time")
+    promo_code: str | None = Field(None, max_length=30, description="A promo code from the website's offers. "
+                                   "Without one, the best automatic offer applies; agents get none")
 
 
 class PaymentCreate(BaseModel):
@@ -296,7 +298,7 @@ class BookingDepositOut(BaseModel):
 
 
 class BookingOut(CurrencyAmounts, BaseModel):
-    money_fields: ClassVar[tuple[str, ...]] = ("total_amount", "customer_refund_amount")
+    money_fields: ClassVar[tuple[str, ...]] = ("total_amount", "customer_refund_amount", "promo_discount_amount")
     id: UUID
     reference: str
     status: str
@@ -331,6 +333,9 @@ class BookingOut(CurrencyAmounts, BaseModel):
     can_pay: bool
     can_cancel: bool
     deposit: BookingDepositOut | None = Field(None, description="Cruises: paid as a deposit now and a balance later")
+    promotion: str | None = Field(None, description="The promo code (or offer name) the website applied")
+    promo_discount_amount: Decimal = Field(Decimal(0), description="Taken off the price by `promotion`; "
+                                          "total_amount is after it")
     can_pay_balance: bool = False
     # Who sold it (B2B); empty for B2C.
     customer_id: UUID

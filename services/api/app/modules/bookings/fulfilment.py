@@ -81,7 +81,7 @@ async def _load(uow: UnitOfWork, booking_id: str) -> Any:
         """select b.*, b.status::text as status_text, s.base_amount, s.markup_amount, s.fees_amount, s.fx_rate,
                   s.extras_amount,
                   s.discount_amount, s.agency_markup_amount, s.commission_amount, s.reseller_markups,
-                  s.applied_rules
+                  s.applied_rules, s.promo_discount_amount
            from public.bookings b
            join public.booking_commercial_snapshots s on s.booking_id = b.id
            where b.id = :id for update of b""", {"id": booking_id})).first()
@@ -270,6 +270,8 @@ async def _fulfil_step(booking_id: str) -> str:
         brand_markup, brand_fees = await brand_earnings.agency_share(uow, b)
         lines = [debit("customer_deposits", deposited), credit("supplier_payable", b.base_amount + b.extras_amount),
                  debit("negotiated_discounts", b.discount_amount),
+                 # A promo code or offer: the customer paid that much less than our price.
+                 debit("promotion_discounts", b.promo_discount_amount),
                  credit("markup_revenue", b.markup_amount - brand_markup),
                  credit("fee_revenue", b.fees_amount - brand_fees),
                  credit("agency_earnings_payable", brand_markup + brand_fees, b.tenant_id)]

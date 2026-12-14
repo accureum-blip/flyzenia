@@ -2,12 +2,16 @@
 
 import { createSupabaseServerClient, serverApi, type ApiProblem, type Schemas } from "@flyzenia/web-core/server";
 import { redirect } from "next/navigation";
+import { quotePromo } from "@/lib/promo-actions";
 import { currentTenant } from "@/lib/tenant";
 
 export interface BookState {
   error?: string;
-  /** The airline's new fare total (extras excluded) after a price change. */
+  /** The airline's new fare total (extras and promotion excluded) after a price change. */
   newTotal?: string;
+  /** The promotion's discount at that new price, and the code it is for ("" = automatic offer). */
+  discount?: string;
+  promoFor?: string;
 }
 
 type Passenger = Schemas["PassengerIn"];
@@ -60,15 +64,19 @@ export async function bookAndPay(_: BookState, form: FormData): Promise<BookStat
       contact: { email: String(form.get("email")), phone: String(form.get("phone") || "") || null },
       save_travellers: form.get("save_travellers") === "on",
       extras: JSON.parse(String(form.get("extras") || "[]")) as Schemas["ExtraSelection"][],
+      promo_code: String(form.get("promo_code") || "") || null,
     },
   });
   if (created.error || !created.data) {
     const problem = created.error as ApiProblem | undefined;
     if (problem?.code === "price_changed") {
-      // new_total includes the extras sent; keep the fare part so extras can still be changed.
-      const extrasCents = Math.round(Number(form.get("extras_total") || 0) * 100);
-      const fare = ((Math.round(Number(problem.new_total) * 100) - extrasCents) / 100).toFixed(2);
-      return { newTotal: fare, error: "The airline changed the price. Please review and confirm." };
+      // The fare (without extras or discount) and the discount at the new price, so extras and the promo code
+      // can still be changed.
+      const promoFor = String(form.get("promo_code") || "");
+      const promo = await quotePromo(String(form.get("offer_id")), "flight", promoFor || null);
+      if (promo.error || !promo.totalBefore) return { error: promo.error ?? "The price changed. Please reload the page." };
+      return { newTotal: promo.totalBefore, discount: promo.discount, promoFor,
+               error: "The airline changed the price. Please review and confirm." };
     }
     if (problem?.code === "extras_expired") {
       return { error: "Seat and bag prices have expired. Please reload the page to choose them again." };

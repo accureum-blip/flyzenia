@@ -17519,6 +17519,236 @@
           }
         }
       }
+    },
+    "/v1/promotions/quote": {
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "The discount a promo code (or, without one, the best automatic offer) gives on an offer. Only on the platform's own website; agents and agency websites get no promotions",
+        "operationId": "quote_v1_promotions_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoQuote"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/promotions/offers": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Featured offers for the website's home page",
+        "operationId": "offers_v1_promotions_offers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicOffer"
+                  },
+                  "type": "array",
+                  "title": "Response Offers V1 Promotions Offers Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/promotions": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Promo codes and offers of the platform's website",
+        "operationId": "list_promotions_v1_admin_promotions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PromotionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Promotions V1 Admin Promotions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Create a promo code or offer",
+        "operationId": "create_promotion_v1_admin_promotions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/promotions/{promotion_id}": {
+      "patch": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Rename, pause or resume, feature, end or cap a promotion",
+        "operationId": "update_promotion_v1_admin_promotions__promotion_id__patch",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/promotions/{promotion_id}/redemptions": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Bookings that used a promotion",
+        "operationId": "list_redemptions_v1_admin_promotions__promotion_id__redemptions_get",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RedemptionOut"
+                  },
+                  "title": "Response List Redemptions V1 Admin Promotions  Promotion Id  Redemptions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -21707,6 +21937,19 @@
             "title": "Save Travellers",
             "description": "Save newly entered passengers to my account for next time",
             "default": false
+          },
+          "promo_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Code",
+            "description": "A promo code from the website's offers. Without one, the best automatic offer applies; agents get none"
           }
         },
         "type": "object",
@@ -22025,6 +22268,24 @@
               }
             ],
             "description": "Cruises: paid as a deposit now and a balance later"
+          },
+          "promotion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion",
+            "description": "The promo code (or offer name) the website applied"
+          },
+          "promo_discount_amount": {
+            "type": "string",
+            "title": "Promo Discount Amount",
+            "description": "Taken off the price by `promotion`; total_amount is after it",
+            "default": "0"
           },
           "can_pay_balance": {
             "type": "boolean",
@@ -35226,6 +35487,19 @@
             "title": "Save Travellers",
             "description": "Save newly entered guests to my account for next time",
             "default": false
+          },
+          "promo_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Code",
+            "description": "A promo code from the website's offers. Without one, the best automatic offer applies; agents get none"
           }
         },
         "type": "object",
@@ -35993,6 +36267,654 @@
         "type": "object",
         "title": "ProfileUpdate"
       },
+      "PromoQuote": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "default": false
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "discount_amount": {
+            "type": "string",
+            "title": "Discount Amount",
+            "default": "0"
+          },
+          "total_before": {
+            "type": "string",
+            "title": "Total Before"
+          },
+          "total_after": {
+            "type": "string",
+            "title": "Total After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "currency",
+          "total_before",
+          "total_after"
+        ],
+        "title": "PromoQuote"
+      },
+      "PromoQuoteIn": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Offer Id"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "flight",
+              "hotel",
+              "car",
+              "cruise"
+            ],
+            "title": "Product",
+            "default": "flight"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Leave out to find an automatic offer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id"
+        ],
+        "title": "PromoQuoteIn"
+      },
+      "PromotionIn": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{2,29}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "Leave out for an offer applied automatically"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name",
+            "description": "Shown to customers"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value",
+            "description": "Percent off, or an amount in `currency`"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "For fixed amounts, minimum spend and the cap; converted at today's rate"
+          },
+          "max_discount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount",
+            "description": "Cap for percentage discounts"
+          },
+          "min_spend": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Spend",
+            "description": "Minimum trip price"
+          },
+          "products": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "flight",
+                "hotel",
+                "car",
+                "cruise"
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Products"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Origins",
+            "description": "From these airports, cities or ports (empty: any)"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Destinations",
+            "description": "To these places (flights; empty: any)"
+          },
+          "travel_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel From",
+            "description": "Trips starting on or after"
+          },
+          "travel_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel To",
+            "description": "Trips starting on or before"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "max_redemptions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Redemptions",
+            "description": "Uses in total"
+          },
+          "per_customer_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Customer Limit",
+            "description": "Uses per customer (empty: unlimited)",
+            "default": 1
+          },
+          "first_booking_only": {
+            "type": "boolean",
+            "title": "First Booking Only",
+            "default": false
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured",
+            "description": "Show it in the website's offers",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "value"
+        ],
+        "title": "PromotionIn",
+        "description": "A promo code (with `code`) or an automatic offer (without). Discounts come off the trip price."
+      },
+      "PromotionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "max_discount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount"
+          },
+          "min_spend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Spend"
+          },
+          "products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Origins"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Destinations"
+          },
+          "travel_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel From"
+          },
+          "travel_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel To"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "max_redemptions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Redemptions"
+          },
+          "per_customer_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Customer Limit"
+          },
+          "first_booking_only": {
+            "type": "boolean",
+            "title": "First Booking Only"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "scheduled",
+              "ended",
+              "paused",
+              "used_up"
+            ],
+            "title": "State"
+          },
+          "uses": {
+            "type": "integer",
+            "title": "Uses",
+            "description": "Bookings that used it (expired or unconfirmed bookings do not count)"
+          },
+          "discount_given": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Discount Given",
+            "description": "Discount given per currency"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "kind",
+          "value",
+          "currency",
+          "max_discount",
+          "min_spend",
+          "products",
+          "origins",
+          "destinations",
+          "travel_from",
+          "travel_to",
+          "starts_at",
+          "ends_at",
+          "max_redemptions",
+          "per_customer_limit",
+          "first_booking_only",
+          "featured",
+          "status",
+          "state",
+          "uses",
+          "discount_given",
+          "created_at"
+        ],
+        "title": "PromotionOut"
+      },
+      "PromotionUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "max_redemptions": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Redemptions"
+          },
+          "featured": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Featured"
+          }
+        },
+        "type": "object",
+        "title": "PromotionUpdate"
+      },
       "ProviderHealth": {
         "properties": {
           "id": {
@@ -36605,6 +37527,134 @@
         ],
         "title": "PublicBranding"
       },
+      "PublicOffer": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "products": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Origins"
+          },
+          "destinations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Destinations"
+          },
+          "travel_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel From"
+          },
+          "travel_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel To"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "first_booking_only": {
+            "type": "boolean",
+            "title": "First Booking Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "description",
+          "kind",
+          "value",
+          "currency",
+          "products",
+          "origins",
+          "destinations",
+          "travel_from",
+          "travel_to",
+          "ends_at",
+          "first_booking_only"
+        ],
+        "title": "PublicOffer",
+        "description": "A featured promotion for the website's offers section."
+      },
       "PublicTenant": {
         "properties": {
           "id": {
@@ -37209,6 +38259,56 @@
           "triggered_by_name"
         ],
         "title": "ReconciliationRunOut"
+      },
+      "RedemptionOut": {
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booking Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booking_id",
+          "reference",
+          "status",
+          "email",
+          "currency",
+          "amount",
+          "total_amount",
+          "created_at"
+        ],
+        "title": "RedemptionOut"
       },
       "RefundOut": {
         "properties": {
@@ -38434,10 +39534,16 @@
             "type": "string",
             "title": "Refunded"
           },
+          "promo_discount": {
+            "type": "string",
+            "title": "Promo Discount",
+            "description": "Promo codes and offers on the platform's website",
+            "default": "0"
+          },
           "platform_margin": {
             "type": "string",
             "title": "Platform Margin",
-            "description": "markup + fees - discount - commission"
+            "description": "markup + fees - discount - promo discount - commission"
           }
         },
         "type": "object",

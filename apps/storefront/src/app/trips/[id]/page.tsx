@@ -73,6 +73,9 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
           <div className="text-right">
             <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusTone(b.status)}`}>{STATUS_LABEL[b.status] ?? b.status}</span>
             <div className="mt-2 text-2xl font-semibold">{money(b.total_amount, b.currency)}</div>
+            {Number(b.promo_discount_amount) > 0 && (
+              <div className="text-sm opacity-90">You saved {money(b.promo_discount_amount, b.currency)}{b.promotion ? ` with ${b.promotion}` : ""}</div>
+            )}
             {b.deposit && !b.deposit.balance_paid_at && b.status === "confirmed" && (
               <div className={`text-sm ${b.deposit.overdue ? "font-semibold text-red-200" : "opacity-80"}`}>
                 {b.deposit.overdue ? "Balance overdue" : `Balance due ${day(b.deposit.balance_due_at)}`}

@@ -47,6 +47,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid gap-6 md:grid-cols-2">
         <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
           <Row label="Total">{money(b.total_amount, b.currency)}</Row>
+          {Number(b.promo_discount_amount) > 0 && (
+            <Row label="Promotion">-{money(b.promo_discount_amount, b.currency)} <span className="text-slate-500">{b.promotion}</span></Row>
+          )}
           {b.deposit && <BalanceRows b={b} />}
           <Row label="API provider">{b.provider_name ?? b.provider_code} <span className="font-mono text-xs text-slate-400">{b.provider_code}</span></Row>
           <Row label="Airline ref">{b.supplier_reference ?? "—"}</Row>

@@ -96,6 +96,7 @@ export const consoleNavigation: NavGroup[] = [
     label: "Commercials & Finance",
     items: [
       { label: "Pricing profiles", href: "/pricing", anyOf: ["pricing.read"], audience: "internal" },
+      { label: "Promo codes & offers", href: "/promotions", anyOf: ["pricing.read"], audience: "internal" },
       { label: "Ledger reconciliation", href: "/finance/reconciliation", anyOf: ["finance.reconcile"], audience: "internal" },
       { label: "Invoices & ageing", href: "/finance/invoices", anyOf: ["invoices.read"], audience: "internal" },
       { label: "Refunds & chargebacks", href: "/finance/payments", anyOf: ["payments.read"], audience: "internal" },

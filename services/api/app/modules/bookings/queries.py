@@ -163,8 +163,10 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
     async with uow.system():
         names = (await uow.execute(
             """select c.full_name as customer_name, br.name as branch_name, t.name as team_name,
-                      coalesce(u.full_name, u.email::text) as booked_by_name
+                      coalesce(u.full_name, u.email::text) as booked_by_name,
+                      s.promotion_code as promotion, coalesce(s.promo_discount_amount, 0) as promo_discount_amount
                from public.bookings b join public.customers c on c.id = b.customer_id
+               left join public.booking_commercial_snapshots s on s.booking_id = b.id
                left join public.b2b_branches br on br.id = b.branch_id
                left join public.b2b_teams t on t.id = b.team_id
                left join public.user_profiles u on u.id = b.booked_by_user_id

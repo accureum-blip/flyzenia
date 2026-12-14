@@ -38,10 +38,12 @@ async def sales(uow: UnitOfWork, group_by: str, date_from: date, date_to: date,
             select {key} as key, min({label}) as label, f.currency, count(*) as bookings,
                    sum(f.passengers) as passengers, sum(f.total_amount) as sales,
                    sum(f.base_amount + f.extras_amount) as supplier_cost,
-                   sum(f.discount_amount) as discount, sum(f.markup_amount) as markup, sum(f.fees_amount) as fees,
+                   sum(f.discount_amount) as discount, sum(f.promo_discount_amount) as promo_discount,
+                   sum(f.markup_amount) as markup, sum(f.fees_amount) as fees,
                    sum(f.reseller_markup_amount) as reseller_markup, sum(f.agency_markup_amount) as agency_markup,
                    sum(f.commission_amount) as commission, sum(f.refunded_amount) as refunded,
-                   sum(f.markup_amount + f.fees_amount - f.discount_amount - f.commission_amount) as platform_margin
+                   sum(f.markup_amount + f.fees_amount - f.discount_amount - f.promo_discount_amount
+                       - f.commission_amount) as platform_margin
             from reporting.booking_facts f
             where {PERIOD} and (cast(:ch as text) is null or f.channel = :ch)
               and (cast(:tenant as uuid) is null or f.tenant_id = :tenant)

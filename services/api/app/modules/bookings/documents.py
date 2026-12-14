@@ -205,11 +205,14 @@ def receipt_pdf(b: BookingOut, brand: Brand, fees: Decimal, extras: Decimal) -> 
     else:
         route = " / ".join(f"{i.origin}-{i.destination}" for i in b.items if i.origin and i.destination)
         what = f"Flights {route} ({pax} passenger{'s' if pax > 1 else ''})"
-    lines = [(what, b.total_amount - fees - extras)]
+    promo = b.promo_discount_amount
+    lines = [(what, b.total_amount + promo - fees - extras)]
     if fees:
         lines.append(("Service fee", fees))
     if extras:
         lines.append(("Seats and bags", extras))
+    if promo:
+        lines.append((f"Discount ({b.promotion})" if b.promotion else "Discount", -promo))
     doc.row([(MARGIN, 370, "Description", "left"), (435, 110, "Amount", "right")], bold=True)
     doc.rule()
     for text, amount in lines:

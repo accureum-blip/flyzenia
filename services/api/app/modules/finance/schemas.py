@@ -196,7 +196,7 @@ PartnerSalesGroup = Literal["agent", "branch", "customer", "day", "month"]
 class SalesRow(CurrencyAmounts, BaseModel):
     money_fields: ClassVar[tuple[str, ...]] = ("sales", "supplier_cost", "discount", "markup", "fees",
                                                "reseller_markup", "agency_markup", "commission", "refunded",
-                                               "platform_margin")
+                                               "platform_margin", "promo_discount")
     key: str
     label: str
     currency: str
@@ -211,7 +211,8 @@ class SalesRow(CurrencyAmounts, BaseModel):
     agency_markup: Decimal
     commission: Decimal
     refunded: Decimal
-    platform_margin: Decimal = Field(description="markup + fees - discount - commission")
+    promo_discount: Decimal = Field(Decimal(0), description="Promo codes and offers on the platform's website")
+    platform_margin: Decimal = Field(description="markup + fees - discount - promo discount - commission")
 
 
 class SupplierRow(CurrencyAmounts, BaseModel):

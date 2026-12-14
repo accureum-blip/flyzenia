@@ -6,6 +6,8 @@ import { continueAsGuest } from "@/app/book/[offerId]/actions";
 import { StaySummary } from "@/components/stay-summary";
 import { day, money } from "@/lib/format";
 import { productMeta } from "@/lib/products";
+import { NO_PROMO } from "@/lib/promo";
+import { quotePromo } from "@/lib/promo-actions";
 import { ReserveForm } from "./reserve-form";
 
 export default function ReservePage({ params }: PageProps<"/reserve/[product]/[offerId]">) {
@@ -50,6 +52,8 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
       </div>
     );
   }
+  // The website's automatic offer for this trip, if any (none on agency websites).
+  const promo = await quotePromo(offer.id, m.key, null);
   return (
     <>
       <section className="flex flex-col gap-4 card p-6">
@@ -85,7 +89,7 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
           </p>
         )}
       </section>
-      <ReserveForm product={m.key} offerId={offer.id} total={offer.price.total_amount} currency={offer.price.currency}
+      <ReserveForm promo={promo.error ? NO_PROMO : promo} product={m.key} offerId={offer.id} total={offer.price.total_amount} currency={offer.price.currency}
                    guests={offer.guests} email={me.email ?? ""} actionKey={newActionKey()}
                    deposit={offer.deposit?.amount} />
     </>

@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { HelpStrip, HowItWorks, ProductTiles } from "@/components/home-sections";
+import { Deals } from "@/components/deals";
 import { Offers } from "@/components/offers";
 import { PopularRoutes } from "@/components/popular-routes";
 import { ProductSearch } from "@/components/product-search";
@@ -187,8 +188,8 @@ async function Storefront() {
         </p>
       </HeroFor>
       {layout === "magazine"
-        ? <>{popular}<Offers products={tenant.products} /><Ideas />{perks}</>
-        : <><ProductTiles products={tenant.products} /><Offers products={tenant.products} />{perks}{popular}</>}
+        ? <>{popular}<Deals /><Offers products={tenant.products} /><Ideas />{perks}</>
+        : <><ProductTiles products={tenant.products} /><Deals /><Offers products={tenant.products} />{perks}{popular}</>}
       <HowItWorks />
       <HelpStrip tenant={tenant} />
     </>

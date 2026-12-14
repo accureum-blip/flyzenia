@@ -25,6 +25,8 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "cancellation_revenue": ("credit", "Retained amounts on cancelled bookings"),
     # Phase 4: B2B commercials and partner funds
     "negotiated_discounts": ("debit", "Negotiated fare discounts given to partners"),
+    # Promotions: promo codes and offers on the platform's own website
+    "promotion_discounts": ("debit", "Promo code and offer discounts given to website customers"),
     "commission_expense": ("debit", "Commission earned by partners"),
     "funds_adjustments": ("debit", "Manual partner wallet adjustments"),
     "bank_clearing": ("debit", "Partner settlements received"),

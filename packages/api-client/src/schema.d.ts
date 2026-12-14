@@ -4815,6 +4815,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/promotions/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The discount a promo code (or, without one, the best automatic offer) gives on an offer. Only on the platform's own website; agents and agency websites get no promotions */
+        post: operations["quote_v1_promotions_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/promotions/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Featured offers for the website's home page */
+        get: operations["offers_v1_promotions_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Promo codes and offers of the platform's website */
+        get: operations["list_promotions_v1_admin_promotions_get"];
+        put?: never;
+        /** Create a promo code or offer */
+        post: operations["create_promotion_v1_admin_promotions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/promotions/{promotion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename, pause or resume, feature, end or cap a promotion */
+        patch: operations["update_promotion_v1_admin_promotions__promotion_id__patch"];
+        trace?: never;
+    };
+    "/v1/admin/promotions/{promotion_id}/redemptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings that used a promotion */
+        get: operations["list_redemptions_v1_admin_promotions__promotion_id__redemptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6403,6 +6489,11 @@ export interface components {
              * @default false
              */
             save_travellers: boolean;
+            /**
+             * Promo Code
+             * @description A promo code from the website's offers. Without one, the best automatic offer applies; agents get none
+             */
+            promo_code?: string | null;
         };
         /** BookingDepositOut */
         BookingDepositOut: {
@@ -6528,6 +6619,17 @@ export interface components {
             can_cancel: boolean;
             /** @description Cruises: paid as a deposit now and a balance later */
             deposit?: components["schemas"]["BookingDepositOut"] | null;
+            /**
+             * Promotion
+             * @description The promo code (or offer name) the website applied
+             */
+            promotion?: string | null;
+            /**
+             * Promo Discount Amount
+             * @description Taken off the price by `promotion`; total_amount is after it
+             * @default 0
+             */
+            promo_discount_amount: string;
             /**
              * Can Pay Balance
              * @default false
@@ -11298,6 +11400,11 @@ export interface components {
              * @default false
              */
             save_travellers: boolean;
+            /**
+             * Promo Code
+             * @description A promo code from the website's offers. Without one, the best automatic offer applies; agents get none
+             */
+            promo_code?: string | null;
         };
         /** ProductOfferOut */
         ProductOfferOut: {
@@ -11649,6 +11756,231 @@ export interface components {
             /** Status */
             status?: ("active" | "archived") | null;
         };
+        /** PromoQuote */
+        PromoQuote: {
+            /** Applied */
+            applied: boolean;
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Discount Amount
+             * @default 0
+             */
+            discount_amount: string;
+            /** Total Before */
+            total_before: string;
+            /** Total After */
+            total_after: string;
+        };
+        /** PromoQuoteIn */
+        PromoQuoteIn: {
+            /**
+             * Offer Id
+             * Format: uuid
+             */
+            offer_id: string;
+            /**
+             * Product
+             * @default flight
+             * @enum {string}
+             */
+            product: "flight" | "hotel" | "car" | "cruise";
+            /**
+             * Code
+             * @description Leave out to find an automatic offer
+             */
+            code?: string | null;
+        };
+        /**
+         * PromotionIn
+         * @description A promo code (with `code`) or an automatic offer (without). Discounts come off the trip price.
+         */
+        PromotionIn: {
+            /**
+             * Code
+             * @description Leave out for an offer applied automatically
+             */
+            code?: string | null;
+            /**
+             * Name
+             * @description Shown to customers
+             */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * Value
+             * @description Percent off, or an amount in `currency`
+             */
+            value: number | string;
+            /**
+             * Currency
+             * @description For fixed amounts, minimum spend and the cap; converted at today's rate
+             */
+            currency?: string | null;
+            /**
+             * Max Discount
+             * @description Cap for percentage discounts
+             */
+            max_discount?: number | string | null;
+            /**
+             * Min Spend
+             * @description Minimum trip price
+             */
+            min_spend?: number | string | null;
+            /** Products */
+            products?: ("flight" | "hotel" | "car" | "cruise")[];
+            /**
+             * Origins
+             * @description From these airports, cities or ports (empty: any)
+             */
+            origins?: string[];
+            /**
+             * Destinations
+             * @description To these places (flights; empty: any)
+             */
+            destinations?: string[];
+            /**
+             * Travel From
+             * @description Trips starting on or after
+             */
+            travel_from?: string | null;
+            /**
+             * Travel To
+             * @description Trips starting on or before
+             */
+            travel_to?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Max Redemptions
+             * @description Uses in total
+             */
+            max_redemptions?: number | null;
+            /**
+             * Per Customer Limit
+             * @description Uses per customer (empty: unlimited)
+             * @default 1
+             */
+            per_customer_limit: number | null;
+            /**
+             * First Booking Only
+             * @default false
+             */
+            first_booking_only: boolean;
+            /**
+             * Featured
+             * @description Show it in the website's offers
+             * @default false
+             */
+            featured: boolean;
+        };
+        /** PromotionOut */
+        PromotionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
+            /** Currency */
+            currency: string | null;
+            /** Max Discount */
+            max_discount: string | null;
+            /** Min Spend */
+            min_spend: string | null;
+            /** Products */
+            products: string[];
+            /** Origins */
+            origins: string[];
+            /** Destinations */
+            destinations: string[];
+            /** Travel From */
+            travel_from: string | null;
+            /** Travel To */
+            travel_to: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Max Redemptions */
+            max_redemptions: number | null;
+            /** Per Customer Limit */
+            per_customer_limit: number | null;
+            /** First Booking Only */
+            first_booking_only: boolean;
+            /** Featured */
+            featured: boolean;
+            /** Status */
+            status: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "live" | "scheduled" | "ended" | "paused" | "used_up";
+            /**
+             * Uses
+             * @description Bookings that used it (expired or unconfirmed bookings do not count)
+             */
+            uses: number;
+            /**
+             * Discount Given
+             * @description Discount given per currency
+             */
+            discount_given: {
+                [key: string]: string;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PromotionUpdate */
+        PromotionUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Status */
+            status?: ("active" | "paused") | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Max Redemptions */
+            max_redemptions?: number | null;
+            /** Featured */
+            featured?: boolean | null;
+        };
         /** ProviderHealth */
         ProviderHealth: {
             /**
@@ -11857,6 +12189,38 @@ export interface components {
             terms_url: string | null;
             /** Privacy Url */
             privacy_url: string | null;
+        };
+        /**
+         * PublicOffer
+         * @description A featured promotion for the website's offers section.
+         */
+        PublicOffer: {
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: string;
+            /** Currency */
+            currency: string | null;
+            /** Products */
+            products: string[];
+            /** Origins */
+            origins: string[];
+            /** Destinations */
+            destinations: string[];
+            /** Travel From */
+            travel_from: string | null;
+            /** Travel To */
+            travel_to: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** First Booking Only */
+            first_booking_only: boolean;
         };
         /**
          * PublicTenant
@@ -12106,6 +12470,31 @@ export interface components {
             }[];
             /** Triggered By Name */
             triggered_by_name: string | null;
+        };
+        /** RedemptionOut */
+        RedemptionOut: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Email */
+            email: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+            /** Total Amount */
+            total_amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** RefundOut */
         RefundOut: {
@@ -12617,8 +13006,14 @@ export interface components {
             /** Refunded */
             refunded: string;
             /**
+             * Promo Discount
+             * @description Promo codes and offers on the platform's website
+             * @default 0
+             */
+            promo_discount: string;
+            /**
              * Platform Margin
-             * @description markup + fees - discount - commission
+             * @description markup + fees - discount - promo discount - commission
              */
             platform_margin: string;
         };
@@ -24872,6 +25267,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleChangeRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_v1_promotions_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoQuote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offers_v1_promotions_offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicOffer"][];
+                };
+            };
+        };
+    };
+    list_promotions_v1_admin_promotions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"][];
+                };
+            };
+        };
+    };
+    create_promotion_v1_admin_promotions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_promotion_v1_admin_promotions__promotion_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_redemptions_v1_admin_promotions__promotion_id__redemptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedemptionOut"][];
                 };
             };
             /** @description Validation Error */

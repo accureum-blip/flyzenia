@@ -36,6 +36,7 @@ from app.modules.funds import accounts as funds
 from app.modules.ledger.service import credit, debit, post
 from app.modules.payments.gateway import get_gateway
 from app.modules.pricing.engine import PriceBreakdown
+from app.modules.promotions import service as promotions
 from app.modules.sales.context import SalesContext
 from app.modules.search.extras import ResolvedExtra, cached_extras, extras_total, resolve_extras
 from app.modules.search.offers import CachedOffer
@@ -57,9 +58,10 @@ class Attribution:
     downstream_reference: str | None = None   # the selling partner's own file reference (Phase 6)
 
 
-def check_price(offer: CachedOffer, expected_total: Decimal, extras: list[ResolvedExtra] | None = None) -> None:
+def check_price(offer: CachedOffer, expected_total: Decimal, extras: list[ResolvedExtra] | None = None,
+                discount: Decimal = Decimal(0)) -> None:
     price = offer.price
-    total = price.total_amount + extras_total(extras or [])
+    total = price.total_amount + extras_total(extras or []) - discount
     if total != expected_total:
         raise Conflict("The price has changed", extra={
             "code": "price_changed", "new_total": str(total), "currency": price.currency})
@@ -87,7 +89,9 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
     extras = resolve_extras(offer, await cached_extras(offer.id) if body.extras else None,
                             [(e.service_id, e.quantity) for e in body.extras],
                             [px.passenger_type for px in passengers])
-    check_price(offer, body.expected_total, extras)
+    promo = await promotions.apply(uow, ctx, promotions.flight_trip(offer), body.promo_code, user_id=p.user_id,
+                                   email=body.contact.email)
+    check_price(offer, body.expected_total, extras, promo.amount if promo else Decimal(0))
     lead = next(px for px in passengers if px.passenger_type == "adult")
     customer_id = await ensure_self_customer(
         uow, ctx, full_name=f"{lead.given_name} {lead.family_name}", email=body.contact.email,
@@ -95,13 +99,14 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, body: BookingCreate
     if body.save_travellers:
         await save_new_travellers(uow, customer_id, [e for e in body.passengers if isinstance(e, PassengerIn)])
     booking_id = await insert_booking(uow, ctx, offer, passengers, body.contact, customer_id, Attribution(),
-                                      extras=extras)
+                                      extras=extras, promo=promo)
     return await queries.get_booking(uow, booking_id)
 
 
 async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer, passengers: list[PassengerIn],
                          contact: ContactIn, customer_id: UUID, who: Attribution, *,
-                         status: str = "pending_payment", extras: list[ResolvedExtra] | None = None) -> UUID:
+                         status: str = "pending_payment", extras: list[ResolvedExtra] | None = None,
+                         promo: promotions.Applied | None = None) -> UUID:
     """Write booking, items, passengers and the commercial snapshot; audit it. Caller has authorised.
 
     status 'pending_approval' (corporate) holds the booking until the airline's offer expires, so approvers have
@@ -111,7 +116,7 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
     price = offer.price
     extras = extras or []
     extras_amount = extras_total(extras)
-    total = price.total_amount + extras_amount
+    total = price.total_amount + extras_amount - (promo.amount if promo else Decimal(0))
     expires_at = (offer.supplier.expires_at if status == "pending_approval"
                   else min(offer.supplier.expires_at, datetime.now(UTC) + PAYMENT_WINDOW))
 
@@ -137,7 +142,10 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
             )
 
         await insert_passengers(uow, booking_id, passengers)
-        await insert_snapshot(uow, ctx, booking_id, price, total, extras_amount)
+        await insert_snapshot(uow, ctx, booking_id, price, total, extras_amount, promo)
+        if promo:
+            await promotions.record(uow, promo, booking_id, ctx.tenant_id,
+                                    uow.principal.user_id if uow.principal else None, contact.email)
 
         for x in extras:
             await uow.execute(
@@ -155,6 +163,8 @@ async def insert_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedOffer,
     await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,
                        tenant_id=ctx.tenant_id,
                        after={"total": str(total), "currency": price.currency, "channel": ctx.channel,
+                              "promotion": {"code": promo.code, "name": promo.name, "amount": str(promo.amount)}
+                              if promo else None,
                               "extras": [{"kind": x.kind, "description": x.description,
                                           "passenger": x.passenger_sequence, "quantity": x.quantity,
                                           "amount": str(x.amount)} for x in extras] or None,
@@ -219,24 +229,27 @@ async def insert_passengers(uow: UnitOfWork, booking_id: UUID, passengers: list[
 
 
 async def insert_snapshot(uow: UnitOfWork, ctx: SalesContext, booking_id: UUID, price: PriceBreakdown,
-                          total: Decimal, extras_amount: Decimal = Decimal(0)) -> None:
+                          total: Decimal, extras_amount: Decimal = Decimal(0),
+                          promo: promotions.Applied | None = None) -> None:
     """What was sold and how it was priced (immutable). Call inside uow.system()."""
     await uow.execute(
         """insert into public.booking_commercial_snapshots
              (booking_id, supplier_currency, supplier_amount, supplier_taxes, fx_rate, fx_source,
               selling_currency, base_amount, markup_amount, commission_amount, fees_amount, total_amount,
               discount_amount, agency_markup_amount, pricing_profile_id, applied_rules, pricing_inputs,
-              reseller_markup_amount, reseller_markups, extras_amount)
+              reseller_markup_amount, reseller_markups, extras_amount, promo_discount_amount, promotion_code)
            values (:b, :sc, :sa, :st, :fx, :fxs, :cur, :base, :markup, :comm, :fees, :total,
                    :disc, :agency, :profile, cast(:rules as jsonb), cast(:inputs as jsonb),
-                   :reseller, cast(:reseller_lines as jsonb), :extras)""",
+                   :reseller, cast(:reseller_lines as jsonb), :extras, :promo, :promo_code)""",
         {"b": booking_id, "sc": price.supplier_currency, "sa": price.supplier_amount,
          "st": price.supplier_taxes, "fx": price.fx_rate, "fxs": price.fx_source, "cur": price.currency,
          "base": price.base_amount, "markup": price.markup_amount, "comm": price.commission_amount,
          "fees": price.fees_amount, "total": total, "extras": extras_amount,
          "disc": price.discount_amount, "agency": price.agency_markup_amount, "profile": ctx.pricing_profile_id,
          "rules": json.dumps(price.applied_rules), "inputs": json.dumps(price.inputs),
-         "reseller": price.reseller_markup_amount, "reseller_lines": json.dumps(price.reseller_markups)},
+         "reseller": price.reseller_markup_amount, "reseller_lines": json.dumps(price.reseller_markups),
+         "promo": promo.amount if promo else Decimal(0),
+         "promo_code": (promo.code or promo.name) if promo else None},
     )
 
 

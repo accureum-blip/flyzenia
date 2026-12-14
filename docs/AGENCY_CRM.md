@@ -275,6 +275,29 @@ background (white, warm or cool), header (light, brand colour or dark) and two s
   stop), and switches with "Use this theme". Its logo, colours and text stay; "Use its colours" takes the theme's
   colours too.
 
+### Promotions (Flyzenia website only)
+
+Promo codes and offers are for customers booking on the Flyzenia website. **Agents never get them**: not on the
+agent desk, not on an agency's own website or CRM desk, and not through the API. Platform staff manage them in the
+console under Commercials & Finance → Promo codes & offers (`pricing.read` to see, `pricing.manage` to change).
+
+- **Promo code or automatic offer.** A promotion with a code applies when the customer enters it at checkout. One
+  without a code applies by itself when the trip matches (the biggest discount if several do). A code replaces the
+  automatic offer; they never stack.
+- **Discount.** A percentage (optionally capped) or a fixed amount. Amounts, the cap and the minimum trip price are
+  in one currency and converted at today's rate when the customer pays in another. The discount comes off the trip
+  price (fare, taxes and fees), not seats or bags. On a cruise paid by deposit it comes off the balance.
+- **Rules.** Products (flights, hotels, cars, cruises), from and to places, travel dates, bookable from and until,
+  total uses, uses per customer (by account or email), first booking only. Bookings that expired unpaid or the
+  supplier refused give their use back.
+- **On the website.** "Show on home page" lists the promotion under Promo codes & offers on the home page.
+  Checkout shows the automatic offer the trip gets and a box to enter a code; the trip page, receipt PDF and the
+  console booking page show the discount.
+- **Money.** The customer pays the discounted total. At ticketing the discount is booked to the platform's
+  "Promotional discounts" account, and sales reports show it and take it off the platform margin. Promotions
+  can be paused, resumed, shown or hidden on the home page and ended; they are never deleted, so every booking
+  keeps the code it used.
+
 ## 4. Open questions
 
 1. **Hotel, car and cruise suppliers:** hotels use Hotelbeds; test keys come from the Hotelbeds developer portal,

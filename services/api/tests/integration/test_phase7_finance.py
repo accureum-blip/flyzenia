@@ -215,7 +215,8 @@ async def test_reports_and_csv_export(client, as_user):
     b2b = [r for r in res.json() if r["key"] == "b2b"]
     assert b2b and b2b[0]["bookings"] > 0
     for r in res.json():
-        assert D(r["platform_margin"]) == D(r["markup"]) + D(r["fees"]) - D(r["discount"]) - D(r["commission"])
+        assert D(r["platform_margin"]) == (D(r["markup"]) + D(r["fees"]) - D(r["discount"]) - D(r["promo_discount"])
+                                           - D(r["commission"]))
     for group in ("partner", "provider", "day", "month"):
         res = await client.get("/v1/admin/finance/reports/sales", headers=staff, params={"group_by": group})
         assert res.status_code == 200, (group, res.json())

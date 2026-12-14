@@ -41,6 +41,9 @@ the API and RLS policies both call it.
   - Staff: `wallet.manage` makes adjustments and pays out earnings; `credit.manage` sets limits, freezes credit and
     records settlements; `finance.reconcile` runs and reads ledger reconciliation. Every change is audited.
   - Pricing profiles are platform data: `pricing.read` / `pricing.manage` at platform scope.
+  - Promo codes and offers for the Flyzenia website are platform data too: `pricing.read` lists them and their
+    uses, `pricing.manage` creates, pauses, features and ends them (platform scope; partner owners and brand
+    admins, who hold `pricing.*` in their own scope, cannot).
 - **Corporate travel** (migration 011, Phase 5; corporate partners only, otherwise 403 `not_corporate`):
   - `corporate.book_self`: search and book trips for yourself. You need an active employee record linked to your
     user. A traveller sees their own employee record and trips, and nothing else in the company's set-up.

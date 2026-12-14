@@ -37,6 +37,7 @@ from app.modules.products.schemas import (
     ProductSearchRequest,
     ProductSearchResponse,
 )
+from app.modules.promotions import service as promotions
 from app.modules.provider_routing.service import call_product_provider, provider_by_code, resolve_providers
 from app.modules.sales.context import SalesContext
 from app.modules.search.service import shows_source
@@ -144,23 +145,28 @@ async def create_booking(uow: UnitOfWork, ctx: SalesContext, product: Product,
     offer, _ = await revalidate(uow, ctx, product, body.offer_id)
     guests = await resolve_passengers(uow, await self_customer_id(uow, ctx), body.guests)
     check_guests(offer, guests)
-    if offer.price.total_amount != body.expected_total:
+    promo = await promotions.apply(uow, ctx, promotions.product_trip(offer), body.promo_code,
+                                   user_id=uow.principal.user_id, email=body.contact.email)
+    total = offer.price.total_amount - (promo.amount if promo else 0)
+    if total != body.expected_total:
         raise Conflict("The price has changed", extra={
-            "code": "price_changed", "new_total": str(offer.price.total_amount), "currency": offer.price.currency})
+            "code": "price_changed", "new_total": str(total), "currency": offer.price.currency})
     lead = next(g for g in guests if g.passenger_type == "adult")
     customer_id = await ensure_self_customer(uow, ctx, full_name=f"{lead.given_name} {lead.family_name}",
                                              email=body.contact.email, phone=body.contact.phone)
     if body.save_travellers:
         await save_new_travellers(uow, customer_id, [g for g in body.guests if isinstance(g, PassengerIn)])
-    booking_id = await insert_product_booking(uow, ctx, offer, guests, body, customer_id)
+    booking_id = await insert_product_booking(uow, ctx, offer, guests, body, customer_id, promo=promo)
     return await queries.get_booking(uow, booking_id)
 
 
 async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: CachedProductOffer,
                                  guests: list[PassengerIn], body: ProductBookingCreate, customer_id: UUID,
-                                 who: Attribution | None = None) -> UUID:
+                                 who: Attribution | None = None, promo: promotions.Applied | None = None) -> UUID:
+    """`promo` (the platform website only) comes off the price; on a cruise deposit, off the balance."""
     s, price = offer.supplier, offer.price
     dep = offer.deposit()
+    total = price.total_amount - (promo.amount if promo else 0)
     expires_at = min(s.expires_at, datetime.now(UTC) + PAYMENT_WINDOW)
     details = {"name": s.name, "category": s.category, "location": s.location, "location_name": s.location_name,
                "end_location": s.end_location,
@@ -170,7 +176,7 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
         booking_id = await insert_header(
             uow, ctx, who or Attribution(), body.contact, customer_id, status="pending_payment",
             provider_id=offer.provider_id, provider_code=s.provider_code, offer_ref=s.offer_ref,
-            currency=price.currency, total=price.total_amount, expires_at=expires_at, product=s.product,
+            currency=price.currency, total=total, expires_at=expires_at, product=s.product,
             deposit=dep[0] if dep else None, balance_due_at=dep[1] if dep else None)
         await uow.execute(
             """insert into public.booking_items
@@ -179,10 +185,15 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
             {"b": booking_id, "product": s.product, "loc": s.location, "dest": s.drop_off, "start": s.start_at,
              "end": s.end_at, "details": json.dumps(details)})
         await insert_passengers(uow, booking_id, guests)
-        await insert_snapshot(uow, ctx, booking_id, price, price.total_amount)
+        await insert_snapshot(uow, ctx, booking_id, price, total, promo=promo)
+        if promo:
+            await promotions.record(uow, promo, booking_id, ctx.tenant_id,
+                                    uow.principal.user_id if uow.principal else None, body.contact.email)
     await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,
                        tenant_id=ctx.tenant_id,
-                       after={"product": s.product, "total": str(price.total_amount), "currency": price.currency,
+                       after={"product": s.product, "total": str(total), "currency": price.currency,
+                              "promotion": {"code": promo.code, "name": promo.name, "amount": str(promo.amount)}
+                              if promo else None,
                               "channel": ctx.channel, "provider": s.provider_code, "name": s.name,
                               "status": "pending_payment", "deposit": str(dep[0]) if dep else None})
     return booking_id
