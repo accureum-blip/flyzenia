@@ -15696,6 +15696,47 @@
         }
       }
     },
+    "/v1/support/contact": {
+      "post": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Website Contact page: opens a support request with the brand (public; rate limited)",
+        "operationId": "contact_v1_support_contact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__support__router__ContactIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/support/tickets/{ticket_id}": {
       "get": {
         "tags": [
@@ -21650,7 +21691,7 @@
             "title": "Passengers"
           },
           "contact": {
-            "$ref": "#/components/schemas/ContactIn"
+            "$ref": "#/components/schemas/app__modules__bookings__schemas__ContactIn"
           },
           "extras": {
             "items": {
@@ -22259,6 +22300,42 @@
             ],
             "title": "Balance Due At",
             "description": "Cruises: an unpaid balance is due by then"
+          },
+          "supplier_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Reference",
+            "description": "Airline PNR or supplier confirmation number"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "When the trip ends (last arrival, check-out or drop-off)"
+          },
+          "travellers": {
+            "type": "integer",
+            "title": "Travellers",
+            "default": 0
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid",
+            "description": "Something has been paid, so a receipt is available",
+            "default": false
           }
         },
         "type": "object",
@@ -24151,33 +24228,18 @@
         "type": "object",
         "title": "ConnectionUpdate"
       },
-      "ContactIn": {
+      "ContactOut": {
         "properties": {
-          "email": {
+          "reference": {
             "type": "string",
-            "maxLength": 254,
-            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
-            "title": "Email"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 30,
-                "pattern": "^\\+?[0-9 ()-]{6,30}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+            "title": "Reference"
           }
         },
         "type": "object",
         "required": [
-          "email"
+          "reference"
         ],
-        "title": "ContactIn"
+        "title": "ContactOut"
       },
       "CorporateBookingCreate": {
         "properties": {
@@ -24242,7 +24304,7 @@
           "contact": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ContactIn"
+                "$ref": "#/components/schemas/app__modules__bookings__schemas__ContactIn"
               },
               {
                 "type": "null"
@@ -26543,7 +26605,7 @@
           "contact": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ContactIn"
+                "$ref": "#/components/schemas/app__modules__bookings__schemas__ContactIn"
               },
               {
                 "type": "null"
@@ -26721,7 +26783,7 @@
           "contact": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ContactIn"
+                "$ref": "#/components/schemas/app__modules__bookings__schemas__ContactIn"
               },
               {
                 "type": "null"
@@ -31976,7 +32038,7 @@
           "contact": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ContactIn"
+                "$ref": "#/components/schemas/app__modules__bookings__schemas__ContactIn"
               },
               {
                 "type": "null"
@@ -32134,6 +32196,42 @@
             ],
             "title": "Balance Due At",
             "description": "Cruises: an unpaid balance is due by then"
+          },
+          "supplier_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Reference",
+            "description": "Airline PNR or supplier confirmation number"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At",
+            "description": "When the trip ends (last arrival, check-out or drop-off)"
+          },
+          "travellers": {
+            "type": "integer",
+            "title": "Travellers",
+            "default": 0
+          },
+          "paid": {
+            "type": "boolean",
+            "title": "Paid",
+            "description": "Something has been paid, so a receipt is available",
+            "default": false
           },
           "customer_name": {
             "anyOf": [
@@ -35121,7 +35219,7 @@
             "description": "Everyone staying, driving or sailing; the first adult is the lead guest"
           },
           "contact": {
-            "$ref": "#/components/schemas/ContactIn"
+            "$ref": "#/components/schemas/app__modules__bookings__schemas__ContactIn"
           },
           "save_travellers": {
             "type": "boolean",
@@ -43062,6 +43160,34 @@
         "type": "object",
         "title": "WebhookUpdate"
       },
+      "app__modules__bookings__schemas__ContactIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "pattern": "^\\+?[0-9 ()-]{6,30}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "ContactIn"
+      },
       "app__modules__bookings__schemas__SegmentOut": {
         "properties": {
           "carrier": {
@@ -43228,6 +43354,69 @@
           "aircraft"
         ],
         "title": "SegmentOut"
+      },
+      "app__modules__support__router__ContactIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Subject"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "booking_change",
+              "cancellation_refund",
+              "payment",
+              "schedule_change",
+              "ticketing",
+              "account",
+              "technical",
+              "other"
+            ],
+            "title": "Category",
+            "default": "other"
+          },
+          "booking_reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Reference"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 10,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "subject",
+          "message"
+        ],
+        "title": "ContactIn",
+        "description": "A website visitor's message from the brand's Contact page."
       }
     }
   }

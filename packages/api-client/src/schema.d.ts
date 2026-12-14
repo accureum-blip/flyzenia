@@ -4229,6 +4229,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/support/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Website Contact page: opens a support request with the brand (public; rate limited) */
+        post: operations["contact_v1_support_contact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/support/tickets/{ticket_id}": {
         parameters: {
             query?: never;
@@ -6374,7 +6391,7 @@ export interface components {
             expected_total: number | string;
             /** Passengers */
             passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
-            contact: components["schemas"]["ContactIn"];
+            contact: components["schemas"]["app__modules__bookings__schemas__ContactIn"];
             /**
              * Extras
              * @description Seats and bags to buy with the flight
@@ -6595,6 +6612,27 @@ export interface components {
              * @description Cruises: an unpaid balance is due by then
              */
             balance_due_at?: string | null;
+            /**
+             * Supplier Reference
+             * @description Airline PNR or supplier confirmation number
+             */
+            supplier_reference?: string | null;
+            /**
+             * Ends At
+             * @description When the trip ends (last arrival, check-out or drop-off)
+             */
+            ends_at?: string | null;
+            /**
+             * Travellers
+             * @default 0
+             */
+            travellers: number;
+            /**
+             * Paid
+             * @description Something has been paid, so a receipt is available
+             * @default false
+             */
+            paid: boolean;
         };
         /** BookingsPanel */
         BookingsPanel: {
@@ -7311,12 +7349,10 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** ContactIn */
-        ContactIn: {
-            /** Email */
-            email: string;
-            /** Phone */
-            phone?: string | null;
+        /** ContactOut */
+        ContactOut: {
+            /** Reference */
+            reference: string;
         };
         /** CorporateBookingCreate */
         CorporateBookingCreate: {
@@ -7343,7 +7379,7 @@ export interface components {
              */
             allocations?: components["schemas"]["AllocationIn"][] | null;
             /** @description Default: the employee's email */
-            contact?: components["schemas"]["ContactIn"] | null;
+            contact?: components["schemas"]["app__modules__bookings__schemas__ContactIn"] | null;
         };
         /**
          * CorporateTripOut
@@ -8135,7 +8171,7 @@ export interface components {
             /** Passengers */
             passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
             /** @description Defaults to the customer's email and phone */
-            contact?: components["schemas"]["ContactIn"] | null;
+            contact?: components["schemas"]["app__modules__bookings__schemas__ContactIn"] | null;
             /**
              * Save Travellers
              * @description Save newly entered passengers to the customer's profile
@@ -8202,7 +8238,7 @@ export interface components {
              */
             guests: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
             /** @description Defaults to the customer's email and phone */
-            contact?: components["schemas"]["ContactIn"] | null;
+            contact?: components["schemas"]["app__modules__bookings__schemas__ContactIn"] | null;
             /**
              * Save Travellers
              * @description Save newly entered guests to the customer's profile
@@ -10181,7 +10217,7 @@ export interface components {
             /** Passengers */
             passengers: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
             /** @description Defaults to the customer's email and phone */
-            contact?: components["schemas"]["ContactIn"] | null;
+            contact?: components["schemas"]["app__modules__bookings__schemas__ContactIn"] | null;
             /**
              * Save Travellers
              * @description Add newly entered passengers to the customer's profile
@@ -10246,6 +10282,27 @@ export interface components {
              * @description Cruises: an unpaid balance is due by then
              */
             balance_due_at?: string | null;
+            /**
+             * Supplier Reference
+             * @description Airline PNR or supplier confirmation number
+             */
+            supplier_reference?: string | null;
+            /**
+             * Ends At
+             * @description When the trip ends (last arrival, check-out or drop-off)
+             */
+            ends_at?: string | null;
+            /**
+             * Travellers
+             * @default 0
+             */
+            travellers: number;
+            /**
+             * Paid
+             * @description Something has been paid, so a receipt is available
+             * @default false
+             */
+            paid: boolean;
             /** Customer Name */
             customer_name: string | null;
             /** Agent Name */
@@ -11234,7 +11291,7 @@ export interface components {
              * @description Everyone staying, driving or sailing; the first adult is the lead guest
              */
             guests: (components["schemas"]["PassengerIn"] | components["schemas"]["SavedTravellerRef"])[];
-            contact: components["schemas"]["ContactIn"];
+            contact: components["schemas"]["app__modules__bookings__schemas__ContactIn"];
             /**
              * Save Travellers
              * @description Save newly entered guests to my account for next time
@@ -14244,6 +14301,13 @@ export interface components {
             /** Status */
             status?: ("active" | "disabled") | null;
         };
+        /** ContactIn */
+        app__modules__bookings__schemas__ContactIn: {
+            /** Email */
+            email: string;
+            /** Phone */
+            phone?: string | null;
+        };
         /** SegmentOut */
         app__modules__bookings__schemas__SegmentOut: {
             /** Carrier */
@@ -14309,6 +14373,31 @@ export interface components {
             cabin: string;
             /** Aircraft */
             aircraft: string | null;
+        };
+        /**
+         * ContactIn
+         * @description A website visitor's message from the brand's Contact page.
+         */
+        app__modules__support__router__ContactIn: {
+            /** Name */
+            name: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Subject */
+            subject: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "booking_change" | "cancellation_refund" | "payment" | "schedule_change" | "ticketing" | "account" | "technical" | "other";
+            /** Booking Reference */
+            booking_reference?: string | null;
+            /** Message */
+            message: string;
         };
     };
     responses: never;
@@ -23540,6 +23629,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contact_v1_support_contact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__support__router__ContactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactOut"];
                 };
             };
             /** @description Validation Error */

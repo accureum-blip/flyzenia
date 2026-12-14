@@ -103,6 +103,14 @@
 }
 .animate-drift { animation: drift 38s linear infinite; }
 
+/* Printing a ticket: white page, no shadows, colours kept for the header band. */
+@media print {
+  body { background: white; }
+  .card { box-shadow: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { padding-top: 0 !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up, .animate-drift { animation: none; }
 }

@@ -1,45 +1,58 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { money, STATUS_LABEL } from "@/lib/format";
+import { AccountShell, PageTitle } from "@/components/account-shell";
+import { TripCard } from "@/components/trip-card";
+import { tripGroup } from "@/lib/trips";
 
-export default function TripsPage() {
+const TABS = [["upcoming", "Upcoming"], ["past", "Past"], ["cancelled", "Cancelled"], ["incomplete", "Not completed"]] as const;
+type Tab = (typeof TABS)[number][0];
+
+export default function TripsPage({ searchParams }: PageProps<"/trips">) {
   return (
-    <>
-      <h1 className="text-3xl font-semibold">My trips</h1>
-      <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
-        <Trips />
-      </Suspense>
-    </>
+    <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+      <Trips searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function Trips() {
-  const api = await serverApi({ storefront: true });
-  const { data, response } = await api.GET("/v1/bookings");
-  if (response.status === 401) redirect("/login?next=/trips");
-  if (!data?.length) return <p className="text-slate-600">No bookings yet. <Link href="/" className="text-brand underline">Find a flight</Link></p>;
+async function Trips({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const q = await searchParams;
+  const tab: Tab = TABS.find(([k]) => k === q.show)?.[0] ?? "upcoming";
   return (
-    <ul className="flex flex-col gap-3">
-      {data.map((b) => (
-        <li key={b.id}>
-          <Link href={`/trips/${b.id}`} className="flex items-center justify-between card p-4 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
-            <div>
-              <div className="font-mono font-semibold">{b.reference}</div>
-              <div className="text-sm text-slate-500">
-                {b.title ? `${b.title} (${b.origin})` : `${b.origin} → ${b.destination}`}
-                {b.departure_at && ` · ${new Date(b.departure_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}`}
-                {b.lead_passenger && ` · ${b.lead_passenger}`}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-sm">{STATUS_LABEL[b.status] ?? b.status}</div>
-              <div className="font-semibold">{money(b.total_amount, b.currency)}</div>
-            </div>
+    <AccountShell active="/trips" next="/trips">
+      <PageTitle title="My trips" text="Your booking history, e-tickets, PNRs and receipts." />
+      <TripList tab={tab} />
+    </AccountShell>
+  );
+}
+
+async function TripList({ tab }: { tab: Tab }) {
+  const api = await serverApi({ storefront: true });
+  const { data } = await api.GET("/v1/bookings", { params: { query: { limit: 200 } } });
+  const all = data ?? [];
+  const counts = Object.fromEntries(TABS.map(([k]) => [k, all.filter((t) => tripGroup(t) === k).length]));
+  const shown = all.filter((t) => tripGroup(t) === tab);
+  if (tab === "upcoming") shown.sort((a, b) => (a.departure_at ?? "").localeCompare(b.departure_at ?? ""));
+  return (
+    <>
+      <nav className="flex flex-wrap gap-2">
+        {TABS.map(([k, label]) => (
+          <Link key={k} href={k === "upcoming" ? "/trips" : `/trips?show=${k}`}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium ${k === tab ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:text-brand"}`}>
+            {label} <span className="opacity-60">{counts[k]}</span>
           </Link>
-        </li>
-      ))}
-    </ul>
+        ))}
+      </nav>
+      {shown.length === 0 ? (
+        <div className="card flex flex-col items-center gap-3 p-10 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-2xl text-brand">✈︎</span>
+          <p className="text-slate-600">{tab === "upcoming" ? "No upcoming trips. Where would you like to go?" : "Nothing here yet."}</p>
+          {tab === "upcoming" && <Link href="/" className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white">Start searching</Link>}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">{shown.map((t) => <TripCard key={t.id} t={t} />)}</div>
+      )}
+    </>
   );
 }

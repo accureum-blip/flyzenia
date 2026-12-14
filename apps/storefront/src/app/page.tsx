@@ -1,4 +1,6 @@
 import { Suspense, type ReactNode } from "react";
+import { HelpStrip, HowItWorks, ProductTiles } from "@/components/home-sections";
+import { Offers } from "@/components/offers";
 import { PopularRoutes } from "@/components/popular-routes";
 import { ProductSearch } from "@/components/product-search";
 import { SearchFormFallback } from "@/components/search-form";
@@ -174,15 +176,21 @@ async function Storefront() {
   return (
     <>
       <HeroFor heading={b.hero_heading ?? undefined} text={b.hero_text ?? b.tagline}>
-        <Suspense fallback={<SearchFormFallback />}>
-          <ProductSearch products={tenant.products} />
-        </Suspense>
+        <div id="search" className="scroll-mt-28">
+          <Suspense fallback={<SearchFormFallback />}>
+            <ProductSearch products={tenant.products} />
+          </Suspense>
+        </div>
         <p className="mt-5 border-t pt-4 text-xs text-slate-500">
           Development data: any 3-letter airport, city or port codes work. Test cards: <code>tok_visa</code> (approved),{" "}
           <code>tok_decline</code> (declined).
         </p>
       </HeroFor>
-      {layout === "magazine" ? <>{popular}<Ideas />{perks}</> : <>{perks}{popular}</>}
+      {layout === "magazine"
+        ? <>{popular}<Offers products={tenant.products} /><Ideas />{perks}</>
+        : <><ProductTiles products={tenant.products} /><Offers products={tenant.products} />{perks}{popular}</>}
+      <HowItWorks />
+      <HelpStrip tenant={tenant} />
     </>
   );
 }

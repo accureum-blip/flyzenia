@@ -8,7 +8,7 @@ import { currentTenant } from "@/lib/tenant";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--header-fg)] backdrop-blur-md">
+    <header className="sticky top-0 z-30 print:hidden border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--header-fg)] backdrop-blur-md">
      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
       <Link href="/" className="rounded-lg">
         <Suspense fallback={<span className="text-xl font-semibold">…</span>}>
@@ -88,12 +88,12 @@ async function Account() {
           Travellers
         </Link>
       )}
-      <span className="hidden items-center gap-2 sm:flex">
+      <Link href="/account" className="hidden items-center gap-2 rounded-full pr-2 hover:bg-brand-soft sm:flex" title="My account">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-xs font-semibold uppercase text-brand">
           {name.slice(0, 1)}
         </span>
         <span className="max-w-40 truncate text-[var(--header-muted)]">{name}</span>
-      </span>
+      </Link>
       <button className="rounded-full border border-current/25 px-3 py-1.5 text-[var(--header-muted)] hover:bg-slate-50 hover:text-slate-700">Sign out</button>
     </form>
   );

@@ -234,6 +234,10 @@ class BookingSummary(CurrencyAmounts, BaseModel):
     created_at: datetime
     provider_name: str | None = Field(None, description="API connection that holds the booking (staff only)")
     balance_due_at: datetime | None = Field(None, description="Cruises: an unpaid balance is due by then")
+    supplier_reference: str | None = Field(None, description="Airline PNR or supplier confirmation number")
+    ends_at: datetime | None = Field(None, description="When the trip ends (last arrival, check-out or drop-off)")
+    travellers: int = 0
+    paid: bool = Field(False, description="Something has been paid, so a receipt is available")
 
 
 class PaymentOption(BaseModel):

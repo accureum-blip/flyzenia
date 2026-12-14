@@ -44,7 +44,7 @@ async function PreviewBanner() {
   const tenant = await currentTenant();
   if (!tenant?.previewing || !tenant.theme) return null;
   return (
-    <div className="bg-amber-100 px-6 py-2 text-center text-sm text-amber-900">
+    <div className="bg-amber-100 px-6 py-2 print:hidden text-center text-sm text-amber-900">
       Previewing the <strong>{tenant.theme.name}</strong> theme. Only you see this; your visitors see your current theme.{" "}
       <a href="/theme-preview?stop=1" className="font-medium underline">Stop preview</a>
     </div>

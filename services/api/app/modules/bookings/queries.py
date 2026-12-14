@@ -32,7 +32,11 @@ _SUMMARY_SQL = """
     select b.id, b.reference, b.status::text as status, b.sales_channel::text as sales_channel, b.currency,
            b.total_amount, b.product, i.details ->> 'name' as title, i.origin, i.destination, i.departure_at,
            b.contact_email::text as contact_email,
-           b.created_at,
+           b.created_at, b.supplier_reference,
+           (select max(coalesce(x.arrival_at, x.departure_at)) from public.booking_items x
+             where x.booking_id = b.id) as ends_at,
+           (select count(*) from public.booking_passengers p where p.booking_id = b.id)::int as travellers,
+           exists (select 1 from public.payments pm where pm.booking_id = b.id and pm.captured_amount > 0) as paid,
            case when b.deposit_amount is not null and b.balance_paid_at is null and b.status = 'confirmed'
                 then b.balance_due_at end as balance_due_at,
            -- visible only to users with providers.read (RLS on flight_api_providers); null for everyone else

@@ -1,19 +1,17 @@
 import { serverApi } from "@flyzenia/web-core/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AccountShell, PageTitle } from "@/components/account-shell";
 import { AddTravellerForm, RemoveTravellerButton } from "./forms";
 
 export default function TravellersPage() {
   return (
-    <>
-      <div>
-        <h1 className="text-3xl font-semibold">Travellers</h1>
-        <p className="mt-1 text-slate-600">People you book for. Pick them at checkout instead of typing their details again.</p>
-      </div>
-      <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
+      <AccountShell active="/travellers" next="/travellers">
+        <PageTitle title="Travellers" text="People you book for. Pick them at checkout instead of typing their details again." />
         <Travellers />
-      </Suspense>
-    </>
+      </AccountShell>
+    </Suspense>
   );
 }
 

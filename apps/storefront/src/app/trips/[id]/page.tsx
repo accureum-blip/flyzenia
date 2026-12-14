@@ -3,14 +3,28 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { JourneyRow } from "@/components/journey";
+import { AccountShell } from "@/components/account-shell";
 import { day, IN_PROGRESS, money, STATUS_LABEL } from "@/lib/format";
+import { currentTenant } from "@/lib/tenant";
+import { PRODUCT_LABEL, statusTone } from "@/lib/trips";
+import { PrintButton } from "./print-button";
 import { AcceptChange, CancelTrip, PayBalance, RefreshButton, RetryPayment } from "./trip-actions";
 
 export default function TripPage({ params }: PageProps<"/trips/[id]">) {
   return (
     <Suspense fallback={<p className="text-slate-500">Loading booking…</p>}>
-      <Trip params={params} />
+      <TripInShell params={params} />
     </Suspense>
+  );
+}
+
+async function TripInShell({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return (
+    <AccountShell active="/trips" next={`/trips/${id}`}>
+      <Link href="/trips" className="text-sm text-slate-500 hover:text-brand print:hidden">← My trips</Link>
+      <Trip params={params} />
+    </AccountShell>
   );
 }
 
@@ -26,6 +40,15 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
 
   const lastPayment = b.payments.at(-1);
   const flight = b.product === "flight";
+  const tenant = await currentTenant();
+  const first = b.items[0];
+  const last = b.items.at(-1);
+  const route = first?.stay ? first.stay.name
+    : first?.origin ? `${first.origin} → ${first.destination}${b.items.length > 1 ? " · return" : ""}` : b.reference;
+  const live = ["confirmed", "ticketed", "cancel_requested", "cancelled"].includes(b.status);
+  const ticket = live && !(b.deposit && !b.deposit.balance_paid_at);
+  const paid = live && b.payments.some((p) => Number(p.captured_amount) > 0);
+  const docs = ticket || paid;
   return (
     <div className="flex flex-col gap-6">
       {me?.is_guest && (
@@ -35,38 +58,64 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
           <Link href="/account" className="font-medium text-brand underline">create an account</Link> to keep it with you.
         </p>
       )}
-      <section className="flex items-start justify-between card p-6">
-        <div>
-          <div className="text-sm text-slate-500">Booking reference</div>
-          <h1 className="font-mono text-3xl font-semibold">{b.reference}</h1>
-          {b.supplier_reference && (
-            <div className="text-sm text-slate-500">{flight ? "Airline" : "Supplier"} reference {b.supplier_reference}</div>
-          )}
-        </div>
-        <div className="text-right">
-          <div className={`text-lg font-semibold ${b.status === "ticketed" ? "text-green-700" : ""}`}>
-            {STATUS_LABEL[b.status] ?? b.status}
+      <section className="card overflow-hidden">
+        <div className="flex flex-wrap items-start justify-between gap-4 bg-[linear-gradient(135deg,var(--brand),var(--brand-deep))] p-6 text-white">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-widest opacity-70">{tenant?.branding.display_name ?? "Booking"} · {PRODUCT_LABEL[b.product] ?? b.product}</div>
+            <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">{route}</h1>
+            {first?.departure_at && (
+              <div className="opacity-80">
+                {day(first.departure_at)}{last?.arrival_at ? ` – ${day(last.arrival_at)}` : ""}
+                {" · "}{b.passengers.length} {flight ? (b.passengers.length === 1 ? "passenger" : "passengers") : (b.passengers.length === 1 ? "guest" : "guests")}
+              </div>
+            )}
           </div>
-          <div>{money(b.total_amount, b.currency)}</div>
-          {b.deposit && !b.deposit.balance_paid_at && b.status === "confirmed" && (
-            <div className={`text-sm ${b.deposit.overdue ? "text-red-700" : "text-slate-500"}`}>
-              {b.deposit.overdue ? "Balance overdue" : `Balance due ${day(b.deposit.balance_due_at)}`}
-            </div>
-          )}
-          {IN_PROGRESS.has(b.status) && !b.can_pay_balance && <RefreshButton />}
+          <div className="text-right">
+            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusTone(b.status)}`}>{STATUS_LABEL[b.status] ?? b.status}</span>
+            <div className="mt-2 text-2xl font-semibold">{money(b.total_amount, b.currency)}</div>
+            {b.deposit && !b.deposit.balance_paid_at && b.status === "confirmed" && (
+              <div className={`text-sm ${b.deposit.overdue ? "font-semibold text-red-200" : "opacity-80"}`}>
+                {b.deposit.overdue ? "Balance overdue" : `Balance due ${day(b.deposit.balance_due_at)}`}
+              </div>
+            )}
+          </div>
         </div>
+        <div className="grid gap-4 border-t-2 border-dashed border-slate-200 p-6 sm:grid-cols-3">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">Booking reference</div>
+            <div className="font-mono text-2xl font-semibold tracking-wider text-slate-900">{b.reference}</div>
+          </div>
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">{flight ? "Airline PNR" : "Supplier confirmation"}</div>
+            <div className="font-mono text-2xl font-semibold tracking-wider text-slate-900">{b.supplier_reference ?? "—"}</div>
+            {flight && b.supplier_reference && <div className="text-xs text-slate-500">Use it on the airline&apos;s website to check in.</div>}
+          </div>
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">Booked</div>
+            <div className="font-semibold text-slate-900">{new Date(b.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</div>
+            <div className="text-xs text-slate-500">{b.contact_email}</div>
+          </div>
+        </div>
+        {(docs || (IN_PROGRESS.has(b.status) && !b.can_pay_balance)) && (
+          <div className="flex flex-wrap items-center gap-3 border-t bg-slate-50 px-6 py-4 print:hidden">
+            {ticket && (
+              <a href={`/trips/${b.id}/documents/itinerary`} download
+                 className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">
+                ↓ {flight ? "Download e-ticket" : "Download voucher"}
+              </a>
+            )}
+            {paid && (
+              <a href={`/trips/${b.id}/documents/receipt`} download
+                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+                ↓ Receipt / invoice
+              </a>
+            )}
+            {docs && <PrintButton label={flight ? "Print ticket" : "Print"} />}
+            <Link href="/contact" className="text-sm font-medium text-slate-600 hover:text-brand">Need help?</Link>
+            {IN_PROGRESS.has(b.status) && !b.can_pay_balance && <span className="ml-auto"><RefreshButton /></span>}
+          </div>
+        )}
       </section>
-
-      {["confirmed", "ticketed", "cancel_requested", "cancelled"].includes(b.status) && (
-        <p className="flex flex-wrap gap-4 text-sm">
-          {!(b.deposit && !b.deposit.balance_paid_at) && (
-            <a href={`/trips/${b.id}/documents/itinerary`} download className="font-medium text-brand underline">{flight ? "E-ticket & itinerary (PDF)" : "Voucher (PDF)"}</a>
-          )}
-          {b.payments.some((p) => Number(p.captured_amount) > 0) && (
-            <a href={`/trips/${b.id}/documents/receipt`} download className="font-medium text-brand underline">Receipt (PDF)</a>
-          )}
-        </p>
-      )}
 
       {b.status === "payment_failed" && lastPayment?.failure_message && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">Payment declined: {lastPayment.failure_message}</p>
@@ -182,7 +231,7 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
         </section>
       )}
 
-      <section className="card p-6 text-sm">
+      <section className="card p-6 text-sm print:hidden">
         <h2 className="mb-2 font-semibold">History</h2>
         <ol className="flex flex-col gap-1">
           {b.history.map((h, i) => (
@@ -195,9 +244,9 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       {b.can_cancel && (
-        <CancelTrip bookingId={b.id} actionKey={newActionKey()} refundable={Boolean(b.items[0]?.refundable)}
+        <div className="print:hidden"><CancelTrip bookingId={b.id} actionKey={newActionKey()} refundable={Boolean(b.items[0]?.refundable)}
                     warning={b.deposit && !b.deposit.balance_paid_at
-                      ? `Cancel this cruise? The deposit of ${money(b.deposit.amount, b.currency)} is not refunded.` : undefined} />
+                      ? `Cancel this cruise? The deposit of ${money(b.deposit.amount, b.currency)} is not refunded.` : undefined} /></div>
       )}
     </div>
   );

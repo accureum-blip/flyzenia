@@ -14,15 +14,17 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
-from app.core import audit
+from app.core import audit, ratelimit
 from app.core.auth import CurrentPrincipal
+from app.core.context import get_request_info
 from app.core.db import UnitOfWork, Uow
 from app.core.errors import Forbidden, NotFound, Unauthenticated, Unprocessable
 from app.core.permissions import enforce_staff_mfa
 from app.modules.notifications.service import queue_email
+from app.modules.sales.context import storefront_host
 
 router = APIRouter(prefix="/v1/support", tags=["support"])
 
@@ -139,6 +141,21 @@ class TicketCreate(BaseModel):
     # Staff only: raise the ticket on someone's behalf (phone call, email)
     requester_name: str | None = Field(None, min_length=2, max_length=200)
     requester_email: EmailStr | None = None
+
+
+class ContactIn(BaseModel):
+    """A website visitor's message from the brand's Contact page."""
+
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    subject: str = Field(min_length=3, max_length=200)
+    category: Category = "other"
+    booking_reference: str | None = Field(None, max_length=20)
+    message: str = Field(min_length=10, max_length=5000)
+
+
+class ContactOut(BaseModel):
+    reference: str
 
 
 class MessageCreate(BaseModel):
@@ -390,6 +407,54 @@ async def _amendment(uow: UnitOfWork, a: AmendmentIn, booking: Any) -> tuple[dic
     stored = a.model_dump(mode="json", include={"kind", "journey", "new_date", "flexible_days"})
     flex = f" (± {a.flexible_days} days)" if a.flexible_days else ""
     return stored, f"Date change for journey {a.journey}: travel on {a.new_date:%a %d %b %Y}{flex}"
+
+
+@router.post("/contact", response_model=ContactOut, status_code=201,
+             summary="Website Contact page: opens a support request with the brand (public; rate limited)")
+async def contact(body: ContactIn, request: Request, uow: Uow) -> ContactOut:
+    # Per sender: shoppers' calls arrive from the storefront server, so the address alone would be shared by everyone.
+    sender = f"{get_request_info().ip_address or 'unknown'}:{str(body.email).lower()}"
+    await ratelimit.enforce("support-contact-sender", sender, limit=5, window_seconds=3600)
+    host = storefront_host(request)
+    if not host:
+        raise Unprocessable("Send the storefront host")
+    async with uow.system():
+        tenant = (await uow.execute(
+            """select t.id from public.tenant_domains d join public.tenants t on t.id = d.tenant_id
+               where d.domain = :h and d.status = 'verified' and t.status = 'active'""", {"h": host})).scalar()
+        if tenant is None:
+            raise NotFound("No active storefront for this request")
+        booking = None
+        if body.booking_reference:
+            # Attach the booking only when the reference and email match it, so nobody can pin a request to
+            # someone else's booking.
+            booking = (await uow.execute(
+                """select id from public.bookings where reference = upper(:r) and tenant_id = :t
+                     and lower(contact_email::text) = lower(:e)""",
+                {"r": body.booking_reference.strip(), "t": tenant, "e": str(body.email)})).scalar()
+        now = datetime.now(UTC)
+        row = (await uow.execute(
+            """insert into public.support_tickets
+                 (tenant_id, requester_name, requester_email, booking_id, subject, category, priority, sla_due_at,
+                  last_message_at, last_message_by)
+               values (:t, :n, :e, :b, :s, :c, 'normal', :sla, :now, 'requester') returning id, reference""",
+            {"t": tenant, "n": " ".join(body.name.split()), "e": str(body.email), "b": booking,
+             "s": body.subject.strip(), "c": body.category, "sla": now + timedelta(hours=SLA_HOURS["normal"]),
+             "now": now})).one()
+        msg = body.message if booking or not body.booking_reference else (
+            f"Booking reference given: {body.booking_reference.strip().upper()} (not matched to this email)\n\n"
+            f"{body.message}")
+        message_id = (await uow.execute(
+            "insert into public.support_messages (ticket_id, author_kind, body) values (:t, 'requester', :b) "
+            "returning id", {"t": row.id, "b": msg})).scalar_one()
+    await queue_email(uow, tenant_id=tenant, template="support_ticket_created", recipient=str(body.email),
+                      dedupe_key=f"support_ticket_created:{message_id}",
+                      payload={"name": body.name, "reference": row.reference, "subject": body.subject,
+                               "sla": f"{SLA_HOURS['normal']} hours"})
+    await audit.record(uow, action="support.contact_received", resource_type="support_ticket", resource_id=row.id,
+                       tenant_id=tenant, after={"reference": row.reference, "category": body.category,
+                                                "booking_matched": booking is not None})
+    return ContactOut(reference=row.reference)
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketDetail, summary="Ticket with its conversation")
