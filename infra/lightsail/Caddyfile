@@ -1,0 +1,49 @@
+# The public edge (docs/DEPLOYMENT_LIGHTSAIL.md). Hosts come from env/edge.env:
+#   SITE_HOST   www.<domain>        the Flyzenia website (and the console at /crm)
+#   APEX_HOST   <domain>            sends visitors on to SITE_HOST
+#   API_HOST    api.<domain>        the API (partners' API, docs, payment webhooks)
+#   ACME_EMAIL  ops@<domain>        Let's Encrypt account (expiry and problem notices)
+#
+# Every other host is an agency website (<code>.brands.<domain> or the agency's own domain). Their certificates are issued on demand, and only for hosts the API approves:
+# /v1/edge/tls-allowed answers 200 for verified domains of live brands, so nobody can make this server request
+# certificates for arbitrary names.
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://api:8000/v1/edge/tls-allowed
+	}
+}
+
+{$API_HOST} {
+	# Its own certificate, obtained at start-up (not on demand, so the API need not approve it).
+	tls {$ACME_EMAIL}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy api:8000
+}
+
+{$SITE_HOST} {
+	tls {$ACME_EMAIL}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy storefront:3000
+}
+
+{$APEX_HOST} {
+	tls {$ACME_EMAIL}
+	redir https://{$SITE_HOST}{uri} permanent
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# The storefront picks the brand from the Host header and forwards /crm to the console.
+	reverse_proxy storefront:3000
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}

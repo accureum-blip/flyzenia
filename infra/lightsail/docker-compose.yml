@@ -1,0 +1,112 @@
+# Flyzenia on one server (AWS Lightsail): docs/DEPLOYMENT_LIGHTSAIL.md.
+#
+# Everything runs here except the database, Auth and Storage (hosted Supabase). Caddy is the only service with
+# public ports; it terminates TLS (Let's Encrypt, including agencies' own domains on demand) and sends
+# api.<domain> to the API and every other host to the storefront, which forwards /crm to the console.
+#
+# Images come from GitHub's container registry, tagged with the git SHA ($TAG, set by deploy.sh).
+# Secrets live in env/api.env and env/web.env on the server (made by bootstrap.sh, never in git).
+
+name: flyzenia
+
+x-api: &api
+  image: ghcr.io/${IMAGE_OWNER}/flyzenia-api:${TAG}
+  env_file: env/api.env
+  environment:
+    REDIS_URL: redis://redis:6379/0
+    # Only Caddy (on this private network) is believed when it reports the visitor's address.
+    FORWARDED_ALLOW_IPS: 172.30.0.0/24
+  restart: unless-stopped
+  depends_on:
+    redis: { condition: service_healthy }
+  networks: [app]
+  logging: &logs
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    # Celery's broker: never evict keys. Appendonly keeps queued jobs across restarts.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+    networks: [app]
+    logging: *logs
+
+  api:
+    <<: *api
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=5).status == 200 else 1)"]
+      interval: 15s
+      timeout: 8s
+      start_period: 30s
+      retries: 4
+
+  worker:
+    <<: *api
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-l", "info", "--concurrency", "2"]
+
+  # Exactly one scheduler, so scheduled jobs never run twice.
+  beat:
+    <<: *api
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+
+  console:
+    image: ghcr.io/${IMAGE_OWNER}/flyzenia-console:${TAG}
+    env_file: env/web.env
+    environment:
+      API_URL: http://api:8000
+    restart: unless-stopped
+    depends_on: [api]
+    networks: [app]
+    logging: *logs
+
+  storefront:
+    image: ghcr.io/${IMAGE_OWNER}/flyzenia-storefront:${TAG}
+    env_file: env/web.env
+    environment:
+      API_URL: http://api:8000
+      CRM_ORIGIN: http://console:3000
+    restart: unless-stopped
+    depends_on: [api, console]
+    networks: [app]
+    logging: *logs
+
+  edge:
+    image: caddy:2.10-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    env_file: env/edge.env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    depends_on: [api, storefront]
+    networks: [app]
+    logging: *logs
+
+  # Virus scanning of partner documents (DOCUMENT_SCANNER=clamd, CLAMD_HOST=clamav). Needs ~1.5 GB of memory:
+  # start it with `--profile scanner` on an 8 GB server.
+  clamav:
+    image: clamav/clamav:stable
+    profiles: [scanner]
+    volumes: ["clamav:/var/lib/clamav"]
+    restart: unless-stopped
+    networks: [app]
+    logging: *logs
+
+networks:
+  app:
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]
+
+volumes:
+  redis:
+  caddy-data:
+  caddy-config:
+  clamav:

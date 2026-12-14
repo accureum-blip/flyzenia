@@ -1,0 +1,16 @@
+# Docker build context for the web apps (built from the repository root). Never send secrets or local builds.
+**/node_modules
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+.git
+.github
+services
+supabase
+docs
+infra
+**/.DS_Store

@@ -1,0 +1,94 @@
+# Deploys main to the Lightsail server after CI passes (docs/DEPLOYMENT_LIGHTSAIL.md).
+# Builds the three images, pushes them to GitHub's container registry tagged with the commit, then over SSH copies
+# the compose files to the server and runs deploy.sh, which rolls back if the API does not come up.
+# No AWS keys: the pipeline only needs the server's SSH key. Database migrations stay in db-migrate.yml (run it
+# before deploying a change that needs one).
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    # Off until the server is set up: set the repository variable DEPLOY_ENABLED to true.
+    if: vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: api, context: services/api, file: services/api/Dockerfile }
+          - { name: console, context: ., file: apps/console/Dockerfile }
+          - { name: storefront, context: ., file: apps/storefront/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ steps.meta.outputs.owner }}/flyzenia-${{ matrix.name }}:${{ github.event.workflow_run.head_sha || github.sha }}
+          # Browser code has these baked in at build time; they are public values (GitHub > Settings > Variables).
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+      HOST: ${{ secrets.LIGHTSAIL_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          sparse-checkout: infra/lightsail
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.LIGHTSAIL_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # The server's host key (ssh-keyscan <ip>, checked once by hand), so the pipeline can't be redirected.
+          printf '%s\n' "${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Copy compose files
+        run: |
+          cd infra/lightsail
+          scp docker-compose.yml Caddyfile env.example deploy.sh bootstrap.sh "ubuntu@$HOST:/opt/flyzenia/"
+      - name: Deploy
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          # Short-lived token: lets the server pull this repository's images while the job runs, then is removed.
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh "ubuntu@$HOST" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin >/dev/null"
+          status=0
+          ssh "ubuntu@$HOST" "bash /opt/flyzenia/deploy.sh '$TAG' '$owner'" || status=$?
+          ssh "ubuntu@$HOST" "docker logout ghcr.io >/dev/null" || true
+          exit $status

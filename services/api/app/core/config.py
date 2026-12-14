@@ -102,6 +102,10 @@ class Settings(BaseSettings):
     smtp_enabled: bool = True
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 54325          # Mailpit from `supabase start`
+    # A real mail service (Amazon SES: email-smtp.<region>.amazonaws.com:587) needs a login over STARTTLS.
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = False
     mail_from: str = "Flyzenia <bookings@flyzenia.local>"
 
     cors_origins: list[str] = Field(
