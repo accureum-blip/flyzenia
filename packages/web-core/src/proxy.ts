@@ -15,6 +15,7 @@ export interface SessionResult {
 export async function updateSession(request: NextRequest): Promise<SessionResult> {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
+    cookieOptions: env.authCookie,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {

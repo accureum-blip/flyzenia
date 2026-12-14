@@ -36,7 +36,8 @@ async function Tenant({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="text-2xl font-semibold">{t.name}</h1>
           <StatusPill status={t.status} />
-          {t.storefront_url && <a href={t.storefront_url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">{t.storefront_url} ↗</a>}
+          {t.storefront_url && <a href={t.storefront_url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">Website: {t.storefront_url} ↗</a>}
+          {t.crm_url && <a href={t.crm_url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">CRM: {t.crm_url} ↗</a>}
         </div>
         <p className="text-slate-600">
           {t.legal_name ?? t.name} · code <span className="font-mono">{t.code}</span> · {t.contact_email ?? "no contact"} · created {when(t.created_at)}

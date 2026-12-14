@@ -154,6 +154,50 @@
         }
       }
     },
+    "/v1/tenants/resolve-crm": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Which brand's CRM answers at this website address (public; for the CRM sign-in page)",
+        "operationId": "resolve_crm_v1_tenants_resolve_crm_get",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "title": "Host"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrmSite"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/edge/tls-allowed": {
       "get": {
         "tags": [
@@ -24396,6 +24440,63 @@
         ],
         "title": "CreditUpdate"
       },
+      "CrmSite": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "primary_color": {
+            "type": "string",
+            "title": "Primary Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "status",
+          "display_name",
+          "logo_url",
+          "primary_color"
+        ],
+        "title": "CrmSite",
+        "description": "Which brand a CRM address (<website>/crm) belongs to: shown on its sign-in page, and only that brand's\nteam may sign in there. Answers for brands that are not live yet, so they can set up before launch."
+      },
       "CustomerBookingRow": {
         "properties": {
           "id": {
@@ -39671,6 +39772,18 @@
             },
             "type": "array",
             "title": "Domains"
+          },
+          "crm_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crm Url",
+            "description": "The brand's CRM: its primary website address + /crm"
           },
           "subscription": {
             "anyOf": [

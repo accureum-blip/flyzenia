@@ -18,25 +18,31 @@ Throughout, `<env>` is `staging` or `prod`, and the example domain is `flyzenia.
 ```
                         Route 53 (flyzenia.com)
                                   │
-          ┌───────────────────────┼─────────────────────────────┐
-          │                       │                             │
-  api.flyzenia.com       console.flyzenia.com     www.flyzenia.com, *.brands.flyzenia.com,
-          │                       │                brand custom domains (CNAME → edge)
-          ▼                       ▼                             │
-   ┌──────────────── Application Load Balancer ────────┐        ▼
-   │  ACM certificate (api, console)                   │   Network Load Balancer (TCP 80/443)
-   └───────┬──────────────────────┬────────────────────┘        │
-           │                      │                             ▼
-           ▼                      ▼                      ECS: edge (Caddy, on-demand TLS, EFS /data)
-     ECS: api (FastAPI)     ECS: console (Next.js)              │
-           ▲                      │                             ▼
-           │                      └──── API_URL ────►    ECS: storefront (Next.js) ── API_URL ──► api
-           │
+          ┌───────────────────────┴─────────────────────────────┐
+          │                                                     │
+  api.flyzenia.com                                www.flyzenia.com, *.brands.flyzenia.com,
+          │                                       brand custom domains (A → EDGE_IP or CNAME → edge)
+          ▼                                                     ▼
+   ┌──── Application Load Balancer ────┐            Network Load Balancer (TCP 80/443)
+   │  ACM certificate (api)            │                        │
+   └───────┬───────────────────────────┘                        ▼
+           │                                     ECS: edge (Caddy, on-demand TLS, EFS /data)
+           ▼                                                    │
+     ECS: api (FastAPI) ◄──────── API_URL ──────────  ECS: storefront (Next.js)
+           ▲          ◄──────── API_URL ──────────       │  /crm/* forwarded (CRM_ORIGIN)
+           │                                             ▼
+           │                                     ECS: console (Next.js, basePath /crm, no public host)
      ECS: worker (Celery) ◄─── ElastiCache (Redis / Valkey) ───► ECS: beat (Celery, exactly 1 task)
            │
            ▼
    Supabase project: Postgres (Supavisor pooler) · Auth · Storage          Amazon SES (email)
 ```
+
+**Every website carries its own CRM under `/crm`.** The main website is `www.flyzenia.com`, and the platform's CRM is
+`www.flyzenia.com/crm`. An agency's website is `<code>.brands.flyzenia.com` or its own domain, and its CRM is that
+address + `/crm`. Each CRM has its own sign-in and accepts only that brand's team. The storefront forwards `/crm/*`
+to the console service inside the VPC (`CRM_ORIGIN`), so the console needs no public host name, certificate or ALB
+rule.
 
 | Component | Source | Runs as | Count |
 |---|---|---|---|
@@ -155,7 +161,7 @@ In **Authentication**:
    `REQUIRE_MFA_FOR_STAFF=true`.
 4. **URL Configuration:**
    - Site URL: `https://www.flyzenia.com`
-   - Redirect URLs: `https://www.flyzenia.com/**`, `https://console.flyzenia.com/**`, and
+   - Redirect URLs: `https://www.flyzenia.com/**` (the CRM is under `/crm`), and
      `https://*.brands.flyzenia.com/**` for platform subdomains of brands. Brand custom domains that need
      sign-in links must be added too.
 5. **SMTP Settings:** use Amazon SES (§7) so Supabase's own emails (sign-up confirmation, password reset) come
@@ -366,13 +372,13 @@ left at its development default, or while `JOBS_MODE` is not `celery` or `DOMAIN
 | `DATABASE_POOL_SIZE` | `10` |
 | `JOBS_MODE` | `celery` |
 | `REQUIRE_MFA_FOR_STAFF` | `true` |
-| `CONSOLE_URL` | `https://console.flyzenia.com` (invitation links) |
+| `CONSOLE_URL` | `https://www.flyzenia.com/crm` (the platform's CRM, for invitation and report links; agencies' links use their own website + `/crm`) |
 | `STOREFRONT_URL` | `https://www.flyzenia.com` (the scheme and port are reused for brand domains) |
 | `WHITE_LABEL_BASE_DOMAIN` | `brands.flyzenia.com` (brands get `<code>.brands.flyzenia.com`) |
 | `EDGE_HOSTNAME` | `edge.flyzenia.com` (brands CNAME their domains here) |
 | `EDGE_IP` | the edge's public IPv4, e.g. an Elastic IP (agencies point an A record here once their domain is approved) |
 | `DOMAIN_VERIFICATION` | `dns` |
-| `CORS_ORIGINS` | `["https://console.flyzenia.com","https://www.flyzenia.com"]` |
+| `CORS_ORIGINS` | `["https://www.flyzenia.com"]` |
 | `SMTP_ENABLED` | `true` (or `false` until G1 is done) |
 | `SMTP_HOST` / `SMTP_PORT` | `email-smtp.<region>.amazonaws.com` / `587` |
 | `MAIL_FROM` | `Flyzenia <bookings@flyzenia.com>` |
@@ -395,7 +401,9 @@ project's JWKS.
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | as at build time |
 | `PORT`, `HOSTNAME` | `3000`, `0.0.0.0` |
 
-**Storefront:** `API_URL`, the two `NEXT_PUBLIC_*` values, `PORT=3000` and `HOSTNAME=0.0.0.0`.
+**Storefront:** `API_URL`, the two `NEXT_PUBLIC_*` values, `PORT=3000`, `HOSTNAME=0.0.0.0`, and `CRM_ORIGIN`, the
+internal console address (e.g. `http://console.flyzenia-<env>.local:3000`) that `/crm/*` is forwarded to. Give the
+console a Service Connect name for it.
 
 ### 8.5 ECS cluster and services
 
@@ -414,7 +422,7 @@ project's JWKS.
 | `api` | `flyzenia/api` | image default (uvicorn) | 512 / 1024 | 8000 | ALB `GET /readyz` |
 | `worker` | `flyzenia/api` | `celery -A app.workers.celery_app worker -l info --concurrency 4` | 512 / 1024 | — | container: `celery -A app.workers.celery_app inspect ping -d celery@$HOSTNAME` |
 | `beat` | `flyzenia/api` | `celery -A app.workers.celery_app beat -l info -s /tmp/celerybeat-schedule` | 256 / 512 | — | — |
-| `console` | `flyzenia/console` | image default | 512 / 1024 | 3000 | ALB `GET /login` |
+| `console` | `flyzenia/console` | image default | 512 / 1024 | 3000 | container: `GET /crm/login`; reached only through the storefront |
 | `storefront` | `flyzenia/storefront` | image default | 512 / 1024 | 3000 | NLB TCP; Caddy proxies |
 | `edge` | `flyzenia/edge` | image default | 256 / 512 | 80, 443 | NLB TCP 443 |
 
@@ -443,7 +451,7 @@ project's JWKS.
 
 ### 9.1 Certificates (ACM, same region)
 
-One certificate for `api.flyzenia.com` and `console.flyzenia.com`, validated by DNS in Route 53.
+One certificate for `api.flyzenia.com`, validated by DNS in Route 53. (The CRM is served on each website's own address, so it needs no certificate of its own.)
 
 ### 9.2 Application Load Balancer (`flyzenia-<env>-alb`)
 
@@ -454,7 +462,6 @@ One certificate for `api.flyzenia.com` and `console.flyzenia.com`, validated by 
   | Host | Target group |
   |---|---|
   | `api.flyzenia.com` | `api` (port 8000, health `/readyz`) |
-  | `console.flyzenia.com` | `console` (port 3000, health `/login`) |
 
 - Idle timeout: 120 s. Supplier calls can take a while, and console uploads go up to 11 MB.
 - Optional: attach **AWS WAF** with the managed common rule set and a rate-based rule. Exclude the API's
@@ -473,7 +480,6 @@ One certificate for `api.flyzenia.com` and `console.flyzenia.com`, validated by 
 | Record | Type | Target |
 |---|---|---|
 | `api.flyzenia.com` | A (alias) | ALB |
-| `console.flyzenia.com` | A (alias) | ALB |
 | `edge.flyzenia.com` | A (alias) | NLB |
 | `www.flyzenia.com` | CNAME | `edge.flyzenia.com` |
 | `*.brands.flyzenia.com` | CNAME | `edge.flyzenia.com` |
@@ -508,7 +514,7 @@ publishes the CNAME (to `edge.flyzenia.com`) and the TXT record shown in the con
 6. Create `console`, then `storefront` and `edge`.
 7. Add the platform domain row (§9.4) and the first super admin (§4.5).
 8. Smoke test:
-   - Sign in at `https://console.flyzenia.com` and enrol TOTP. `https://api.flyzenia.com/readyz` returns 200.
+   - Sign in at `https://www.flyzenia.com/crm` and enrol TOTP. `https://api.flyzenia.com/readyz` returns 200.
    - **Flight providers:** enable the real supplier adapters for each channel. The `mock` adapter must stay off in
      production.
    - Search and book a test fare on `https://www.flyzenia.com` with a test payment method. Check that the
@@ -562,7 +568,7 @@ If you regenerate the TypeScript client (`pnpm gen:api-client`), deploy the API 
 
 - **Supabase:** watch database CPU, connections and disk in the dashboard (Reports), and the Advisors.
 - **Uptime checks:** Route 53 health checks or CloudWatch Synthetics on `https://api.flyzenia.com/healthz`,
-  `https://console.flyzenia.com/login` and `https://www.flyzenia.com/`.
+  `https://www.flyzenia.com/crm/login` and `https://www.flyzenia.com/`.
 
 ---
 

@@ -38,6 +38,20 @@ class PublicBranding(BaseModel):
     privacy_url: str | None
 
 
+class CrmSite(BaseModel):
+    """Which brand a CRM address (<website>/crm) belongs to: shown on its sign-in page, and only that brand's
+    team may sign in there. Answers for brands that are not live yet, so they can set up before launch."""
+
+    id: UUID
+    code: str
+    name: str
+    kind: str
+    status: str
+    display_name: str
+    logo_url: str | None
+    primary_color: str
+
+
 class PublicTenant(BaseModel):
     """What a storefront needs to render a brand. No commercial or contact data beyond what customers see."""
 
@@ -339,6 +353,7 @@ class TenantDetail(BaseModel):
     branding: PublicBranding
     settings: BrandSettings
     domains: list[DomainOut]
+    crm_url: str | None = Field(None, description="The brand's CRM: its primary website address + /crm")
     subscription: SubscriptionOut | None
     storefront_url: str | None
     go_live_blockers: list[str] = Field(description="Why the brand cannot be activated yet")

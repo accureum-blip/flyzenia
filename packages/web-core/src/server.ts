@@ -18,6 +18,7 @@ export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
   await io(); // supabase-js reads the clock to check session expiry: keep that out of prerendering
   return createServerClient(env.supabaseUrl, env.supabasePublishableKey, {
+    cookieOptions: env.authCookie,
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {
@@ -43,11 +44,13 @@ export async function getAccessToken(): Promise<string | null> {
 export interface ServerApiOptions {
   /** Storefront apps send their host so anonymous calls are priced for the right brand. */
   storefront?: boolean;
+  /** Use this access token instead of the session cookie's (e.g. straight after signing in). */
+  accessToken?: string;
 }
 
 /** Typed Flyzenia API client that forwards the user's token and a correlation id. */
 export async function serverApi(options: ServerApiOptions = {}) {
-  const token = await getAccessToken();
+  const token = options.accessToken ?? (await getAccessToken());
   const correlationId = (await headers()).get("x-correlation-id") ?? crypto.randomUUID();
   const host = options.storefront ? await requestHost() : null;
   // Storefront shoppers choose a selling currency (cookie set by the currency switcher); the API checks it.

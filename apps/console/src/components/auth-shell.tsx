@@ -6,8 +6,13 @@ const POINTS = [
   { title: "Money you can trust", text: "Wallets, credit, invoices and a reconciled ledger, built in." },
 ];
 
-/** Split-screen frame for sign-in and account set-up pages. */
-export function AuthShell({ children }: { children: ReactNode }) {
+export interface ShellBrand {
+  name: string;
+  logoUrl: string | null;
+}
+
+/** Split-screen frame for sign-in and account set-up pages. On an agency's CRM it carries the agency's brand. */
+export function AuthShell({ children, brand }: { children: ReactNode; brand?: ShellBrand | null }) {
   return (
     <main className="grid min-h-screen flex-1 lg:grid-cols-[1.05fr_1fr]">
       <section className="relative hidden overflow-hidden bg-[radial-gradient(110%_80%_at_0%_0%,#4338ca_0%,#1e1b4b_45%,#0f172a_100%)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
@@ -27,6 +32,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <circle cx="390" cy="40" r="4" fill="currentColor" />
         </svg>
 
+        {brand ? (
+          <div className="relative flex items-center gap-3">
+            {brand.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- logo from the storage host
+              <img src={brand.logoUrl} alt="" className="h-12 max-w-40 rounded-lg bg-white object-contain p-1.5" />
+            )}
+            <span className="text-lg font-semibold tracking-tight">{brand.name}</span>
+          </div>
+        ) : (
         <div className="relative flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-indigo-400 via-violet-500 to-fuchsia-500 shadow-lg shadow-indigo-950/50">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
@@ -35,7 +49,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </span>
           <span className="text-lg font-semibold tracking-tight">Flyzenia</span>
         </div>
+        )}
 
+        {brand ? (
+          <div className="relative max-w-md">
+            <h2 className="text-4xl font-semibold leading-tight tracking-tight !text-white">{brand.name} CRM</h2>
+            <p className="mt-4 text-indigo-200/80">Bookings, customers, pricing and your website, in one place for your team.</p>
+          </div>
+        ) : (
         <div className="relative max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight !text-white">
             The travel platform behind every booking.
@@ -56,8 +77,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </div>
+        )}
 
-        <p className="relative text-xs text-indigo-200/60">© Flyzenia · Access is by invitation only.</p>
+        <p className="relative text-xs text-indigo-200/60">
+          {brand ? `${brand.name} team only · Access is by invitation only.` : "© Flyzenia · Access is by invitation only."}
+        </p>
       </section>
 
       <section className="flex items-center justify-center bg-white p-8">

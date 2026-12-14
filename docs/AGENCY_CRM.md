@@ -204,6 +204,23 @@ can change it later per agency ("Allow own branding" / "Withdraw own branding").
 - Partners that signed up directly with the platform may always set their own brand.
 - Withdrawing keeps the saved brand, so allowing it again restores it.
 
+### Where each CRM lives
+
+Every website carries its own CRM under `/crm`, with its own sign-in page:
+
+| Website | CRM | Who signs in |
+|---|---|---|
+| Main website: `flyzenia.com` (locally `localhost:3000`) | `flyzenia.com/crm` | Flyzenia staff, B2B partners and corporate users |
+| Agency website: `skytravel.flyzenia.com` or its own domain (locally `demo.localhost:3000`) | that address + `/crm` | Only that agency's CRM users (administrators and staff), with its logo on the sign-in page |
+
+- Customers who book on a website sign in on the website itself, never in the CRM. The two keep separate sessions,
+  so being signed in on one does not sign you in (or out) on the other.
+- Anyone else is refused at an agency's CRM, including Flyzenia staff and other agencies' users. Flyzenia staff
+  look after an agency from `flyzenia.com/crm` → White-label brands → (agency), which opens the agency's screens.
+- An agency's CRM works from the day it is onboarded (on its platform address), before its website goes live.
+- Invitation emails to an agency's users link to that agency's CRM. The platform page for each agency shows its
+  website and CRM addresses.
+
 ### Agency domains: asked for by the agency, approved by the platform
 
 Every agency's website answers on its platform address (`<code>.<WHITE_LABEL_BASE_DOMAIN>`). For its own domain,

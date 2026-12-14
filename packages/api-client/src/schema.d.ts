@@ -73,6 +73,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenants/resolve-crm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which brand's CRM answers at this website address (public; for the CRM sign-in page) */
+        get: operations["resolve_crm_v1_tenants_resolve_crm_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/edge/tls-allowed": {
         parameters: {
             query?: never;
@@ -7447,6 +7464,32 @@ export interface components {
              */
             overdue_grace_days: number | null;
         };
+        /**
+         * CrmSite
+         * @description Which brand a CRM address (<website>/crm) belongs to: shown on its sign-in page, and only that brand's
+         *     team may sign in there. Answers for brands that are not live yet, so they can set up before launch.
+         */
+        CrmSite: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Display Name */
+            display_name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Primary Color */
+            primary_color: string;
+        };
         /** CustomerBookingRow */
         CustomerBookingRow: {
             /**
@@ -13128,6 +13171,11 @@ export interface components {
             settings: components["schemas"]["BrandSettings"];
             /** Domains */
             domains: components["schemas"]["DomainOut"][];
+            /**
+             * Crm Url
+             * @description The brand's CRM: its primary website address + /crm
+             */
+            crm_url?: string | null;
             subscription: components["schemas"]["SubscriptionOut"] | null;
             /** Storefront Url */
             storefront_url: string | null;
@@ -14060,6 +14108,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicTenant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_crm_v1_tenants_resolve_crm_get: {
+        parameters: {
+            query: {
+                host: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrmSite"];
                 };
             };
             /** @description Validation Error */

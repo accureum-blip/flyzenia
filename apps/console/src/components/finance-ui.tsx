@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { inputClass } from "@/components/action-form";
 import { money, when } from "@/lib/format";
+import { crmHref } from "@/lib/paths";
 
 type Invoice = Schemas["InvoiceSummary"];
 type Query = Record<string, string | null | undefined>;
@@ -12,7 +13,7 @@ export function CsvLink({ path, query = {}, children = "Download CSV" }: { path:
   const q = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1]));
   const s = q.toString();
   return (
-    <a href={`/export${path}${s ? `?${s}` : ""}`} className="text-sm text-indigo-600 hover:underline" download>
+    <a href={crmHref(`/export${path}${s ? `?${s}` : ""}`)} className="text-sm text-indigo-600 hover:underline" download>
       {children}
     </a>
   );
@@ -83,7 +84,7 @@ export function InvoiceView({ inv, bookingHref, csvPath, children }: { inv: Sche
       <header className="flex flex-wrap items-baseline gap-3">
         <h1 className="font-mono text-2xl font-semibold">{inv.invoice_number}</h1>
         <InvoiceStatus i={inv} />
-        <a href={`/export${csvPath}/pdf`} className="text-sm text-indigo-600 hover:underline" download>Download PDF</a>
+        <a href={crmHref(`/export${csvPath}/pdf`)} className="text-sm text-indigo-600 hover:underline" download>Download PDF</a>
         <CsvLink path={csvPath}>Lines as CSV</CsvLink>
       </header>
       <div className="grid max-w-4xl grid-cols-2 gap-6">

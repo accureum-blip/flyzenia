@@ -4,12 +4,12 @@ from typing import Any
 from uuid import UUID
 
 from app.core import audit
-from app.core.config import get_settings
 from app.core.db import UnitOfWork
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.supabase_admin import generate_invite_link
 from app.modules.notifications.service import queue_email
 from app.modules.partners.members import missing_permissions_for_role
+from app.modules.whitelabel import brands
 from app.modules.whitelabel.schemas import BrandUser, BrandUserInvite
 
 USERS_SQL = """
@@ -84,7 +84,7 @@ async def invite(uow: UnitOfWork, tenant_id: UUID, body: BrandUserInvite, *, as_
             """insert into public.user_role_assignments (user_id, role_id, scope_type, scope_id, granted_by)
                values (:u, :r, 'tenant', :t, :by) on conflict do nothing""",
             {"u": link.user_id, "r": role.id, "t": tenant_id, "by": uow.principal.user_id})
-    accept = (f"{get_settings().console_url.rstrip('/')}/auth/accept?token_hash={link.hashed_token}"
+    accept = (f"{await brands.tenant_crm_url(uow, tenant_id)}/auth/accept?token_hash={link.hashed_token}"
               f"&type={link.verification_type}")
     await queue_email(uow, tenant_id=tenant_id, template="tenant_invitation", recipient=email,
                       payload={"name": body.full_name, "brand": tenant.name, "role": role.name, "link": accept},

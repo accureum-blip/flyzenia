@@ -43,6 +43,7 @@ from app.modules.whitelabel.schemas import (
     BrandSupplierOut,
     BrandUser,
     BrandUserInvite,
+    CrmSite,
     DeskBookingIn,
     DeskCustomerIn,
     DeskCustomerOut,
@@ -83,6 +84,12 @@ class BrandRuleIn(RuleIn):
                    summary="Resolve a storefront host to its brand, theme and settings (public)")
 async def resolve_tenant(uow: Uow, host: str = Query(min_length=1, max_length=253)) -> PublicTenant:
     return await brands.resolve(uow, host)
+
+
+@public_router.get("/tenants/resolve-crm", response_model=CrmSite,
+                   summary="Which brand's CRM answers at this website address (public; for the CRM sign-in page)")
+async def resolve_crm(uow: Uow, host: str = Query(min_length=1, max_length=253)) -> CrmSite:
+    return await brands.resolve_crm(uow, host)
 
 
 @public_router.get("/edge/tls-allowed", summary="Edge on-demand TLS check: 200 only for live verified domains",

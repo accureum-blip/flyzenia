@@ -3,14 +3,14 @@
 import { useActionState } from "react";
 import { signIn, type SignInState } from "./actions";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next, title, subtitle }: { next?: string; title?: string; subtitle?: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
   return (
     <form action={action} className="flex w-full flex-col gap-4">
       {next && <input type="hidden" name="next" value={next} />}
       <div className="mb-2">
-        <h1 className="text-3xl font-semibold">Welcome back</h1>
-        <p className="mt-1.5 text-sm text-slate-500">Sign in to the Flyzenia Console. Staff, partner and corporate accounts.</p>
+        <h1 className="text-3xl font-semibold">{title ?? "Welcome back"}</h1>
+        <p className="mt-1.5 text-sm text-slate-500">{subtitle ?? "Sign in to the Flyzenia CRM. Staff, partner and corporate accounts."}</p>
       </div>
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-slate-700">Email</span>

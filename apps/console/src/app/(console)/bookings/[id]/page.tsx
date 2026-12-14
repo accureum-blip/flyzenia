@@ -7,6 +7,7 @@ import { requireMe } from "@/lib/session";
 import { CancelForm } from "./cancel-form";
 import { PaymentLinkForm } from "./payment-link-form";
 import { AcceptChangeForm, SyncChangesForm } from "./schedule-change-forms";
+import { crmHref } from "@/lib/paths";
 
 export default function BookingDetailPage({ params }: PageProps<"/bookings/[id]">) {
   return (
@@ -37,8 +38,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         <StatusBadge status={b.status} />
         <span className="text-slate-500">{b.sales_channel}</span>
         <span className="ml-auto flex gap-4">
-          <a href={`/export/v1/bookings/${b.id}/documents/itinerary`} download className="text-sm font-medium text-indigo-600 hover:underline">E-ticket &amp; itinerary (PDF)</a>
-          {paid && <a href={`/export/v1/bookings/${b.id}/documents/receipt`} download className="text-sm font-medium text-indigo-600 hover:underline">Receipt (PDF)</a>}
+          <a href={crmHref(`/export/v1/bookings/${b.id}/documents/itinerary`)} download className="text-sm font-medium text-indigo-600 hover:underline">E-ticket &amp; itinerary (PDF)</a>
+          {paid && <a href={crmHref(`/export/v1/bookings/${b.id}/documents/receipt`)} download className="text-sm font-medium text-indigo-600 hover:underline">Receipt (PDF)</a>}
           <Link href={`/support?booking=${b.reference}`} className="text-sm font-medium text-indigo-600 hover:underline">Raise a support ticket</Link>
         </span>
       </div>

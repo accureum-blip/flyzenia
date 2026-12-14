@@ -29,6 +29,11 @@ export function BrandHeader({ brand, suffix, active }: { brand: Schemas["TenantD
             {brand.storefront_url.replace(/^https?:\/\//, "")} ↗
           </a>
         )}
+        {brand.crm_url && (
+          <span className="text-sm text-slate-500">
+            CRM: <span className="font-mono">{brand.crm_url.replace(/^https?:\/\//, "")}</span>
+          </span>
+        )}
         {suffix && <Link href={`/tenants/${brand.id}`} className="text-sm text-slate-500 hover:underline">staff view</Link>}
       </div>
       <nav className="flex flex-wrap gap-4 border-b text-sm">

@@ -4,6 +4,7 @@ import { ActionForm, Field, inputClass, Submit } from "@/components/action-form"
 import { AddressFields, Checklist, PartnerStatusBadge, ROLE_LABELS } from "@/components/partner-ui";
 import { when } from "@/lib/format";
 import { updateProfile, uploadDocument } from "./actions";
+import { crmHref } from "@/lib/paths";
 
 const STATUS_HELP: Record<string, string> = {
   applied: "Your application is waiting for our team.",
@@ -77,7 +78,7 @@ async function Company() {
               {docs.map((d) => (
                 <tr key={d.id} className="border-t">
                   <td className="py-1.5 pr-4">{d.doc_type.replaceAll("_", " ")}</td>
-                  <td className="pr-4"><a className="font-medium text-indigo-600 hover:underline" href={`/documents/${d.id}`} target="_blank" rel="noreferrer">{d.file_name}</a></td>
+                  <td className="pr-4"><a className="font-medium text-indigo-600 hover:underline" href={crmHref(`/documents/${d.id}`)} target="_blank" rel="noreferrer">{d.file_name}</a></td>
                   <td className="pr-4 text-slate-500">{when(d.created_at)}</td>
                   <td>{d.status}{d.review_note && <span className="text-slate-500"> — {d.review_note}</span>}</td>
                 </tr>

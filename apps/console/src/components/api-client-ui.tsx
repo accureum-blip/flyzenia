@@ -7,6 +7,7 @@ import {
 import { ActionForm, Field, inputClass, Submit } from "@/components/action-form";
 import { CsvLink } from "@/components/finance-ui";
 import { money, when } from "@/lib/format";
+import { crmHref } from "@/lib/paths";
 
 const SCOPES: [string, string][] = [
   ["search", "Search and price flights"], ["bookings.read", "Read bookings"],
@@ -273,7 +274,7 @@ export function ApiBillTable({ rows, showClient = false, action }: {
             <td className="pr-4 text-right">{money(b.booking_fees, b.currency)}</td>
             <td className="pr-4 text-right font-medium">{money(b.total, b.currency)}</td>
             <td className={`pr-4 ${tone(b.status)}`}>{b.status}{b.paid_reference && <span className="text-slate-500"> · {b.paid_reference}</span>}</td>
-            <td className="pr-4"><a className="text-blue-700 underline" href={`/export/v1/api-clients/${b.api_client_id}/bills/${b.id}/pdf`}>PDF</a></td>
+            <td className="pr-4"><a className="text-blue-700 underline" href={crmHref(`/export/v1/api-clients/${b.api_client_id}/bills/${b.id}/pdf`)}>PDF</a></td>
             {action && <td>{action(b)}</td>}
           </tr>
         ))}

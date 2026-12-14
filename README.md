@@ -9,7 +9,7 @@ See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 | `supabase/` | Postgres schema (SQL migrations = source of truth), RLS policies, dev seed, pgTAP tests |
 | `services/api/` | FastAPI backend + Celery workers (Python 3.12, uv) |
 | `apps/storefront/` | Next.js B2C + white-label storefront (tenant resolved from host), port 3000 |
-| `apps/console/` | Next.js admin / partner / corporate console, port 3001 |
+| `apps/console/` | Next.js CRM (admin / partner / corporate / agency), served under `/crm` on every website: http://localhost:3000/crm, http://demo.localhost:3000/crm (the app itself runs on port 3001) |
 | `packages/api-client/` | TypeScript client generated from the API's OpenAPI document |
 | `packages/web-core/` | Shared Supabase session + API helpers for the Next.js apps |
 | `infra/` | Docker Compose for local Redis / API / workers |
@@ -34,7 +34,7 @@ uv run celery -A app.workers.celery_app beat -l info    # expiry, recovery and e
 
 # each app: copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY from `pnpm db:status`
 pnpm dev:storefront                                 # http://localhost:3000  (demo brand: http://demo.localhost:3000)
-pnpm dev:console                                    # http://localhost:3001
+pnpm dev:console                                    # the CRM: http://localhost:3000/crm (needs the storefront running)
 ```
 
 Seeded users (password `Password123!`, local only):
@@ -65,7 +65,7 @@ Studio: http://127.0.0.1:54323 · Mail (booking and invitation emails land here)
 
 ### Partner onboarding (Phase 2)
 
-1. A business applies at http://localhost:3001/apply, or staff create the partner at **Partner accounts → New partner**.
+1. A business applies at http://localhost:3000/crm/apply, or staff create the partner at **Partner accounts → New partner**.
 2. Staff start the review. The contact is invited as partner owner; the email in Mailpit links to `/auth/accept`.
 3. The owner sets a password, completes the company profile and uploads documents (**Company & onboarding**).
 4. Staff approve the documents, record the agreement reference and **Activate**. The owner's roles then take effect.

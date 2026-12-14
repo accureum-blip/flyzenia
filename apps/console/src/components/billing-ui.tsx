@@ -1,6 +1,7 @@
 import type { Schemas } from "@flyzenia/web-core/server";
 import type { ReactNode } from "react";
 import { money } from "@/lib/format";
+import { crmHref } from "@/lib/paths";
 
 /** White-label subscription bills. `action` renders per-row controls (staff: record payment). */
 export function BillTable({ rows, showBrand = false, action }: {
@@ -30,7 +31,7 @@ export function BillTable({ rows, showBrand = false, action }: {
             <td className="pr-4 text-right" title={`on ${money(b.sales_volume, b.currency)} of sales`}>{money(b.sales_fees, b.currency)}</td>
             <td className="pr-4 text-right font-medium">{money(b.total, b.currency)}</td>
             <td className={`pr-4 ${tone(b.status)}`}>{b.status}{b.paid_reference && <span className="text-slate-500"> · {b.paid_reference}</span>}</td>
-            <td className="pr-4"><a className="text-blue-700 underline" href={`/export/v1/tenants/${b.tenant_id}/bills/${b.id}/pdf`}>PDF</a></td>
+            <td className="pr-4"><a className="text-blue-700 underline" href={crmHref(`/export/v1/tenants/${b.tenant_id}/bills/${b.id}/pdf`)}>PDF</a></td>
             {action && <td>{action(b)}</td>}
           </tr>
         ))}

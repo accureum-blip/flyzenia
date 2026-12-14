@@ -10,6 +10,11 @@ export const env = {
   get supabasePublishableKey() {
     return required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
   },
+  /** Session cookie name and path when an app must not share the default Supabase cookie (the CRM under /crm). */
+  get authCookie(): { name: string; path: string } | undefined {
+    const name = process.env.FZ_AUTH_COOKIE;
+    return name ? { name, path: process.env.FZ_AUTH_COOKIE_PATH ?? "/" } : undefined;
+  },
   /** Server-side base URL of the Flyzenia API. */
   get apiUrl() {
     return process.env.API_URL ?? "http://127.0.0.1:8000";

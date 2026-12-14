@@ -25,7 +25,8 @@ This is **not** the setup for everyday development or the automated tests. Those
 ```
  Browser ─► http://localhost:3000            storefront (next start)     ─┐
          ─► http://demo.localhost:3000       same storefront, demo brand  ├─► http://127.0.0.1:8000  API (uvicorn)
-         ─► http://localhost:3001            console (next start)        ─┘          │
+         ─► http://localhost:3000/crm        the CRM: storefront forwards ─┤
+                                             /crm to the console (:3001)  ─┘          │
                                                                                     ├─► Redis (Docker, :6379) ◄─ Celery worker + beat
          ─► http://localhost:8025            Mailpit (Docker): emails the API sends │
                                                                                     ▼
@@ -174,7 +175,7 @@ REDIS_URL=redis://127.0.0.1:6379/0
 # Production-like jobs: run the Celery worker and beat (§6). Use "inline" for a quick try without workers.
 JOBS_MODE=celery
 
-CONSOLE_URL=http://localhost:3001
+CONSOLE_URL=http://localhost:3000/crm
 STOREFRONT_URL=http://localhost:3000
 WHITE_LABEL_BASE_DOMAIN=localhost
 EDGE_HOSTNAME=edge.flyzenia.local
@@ -262,7 +263,7 @@ The console can also take `PUBLIC_API_URL=http://127.0.0.1:8000` (the API docs l
 `NEXT_PUBLIC_*` values are compiled into the browser bundle, so **rebuild after changing them**:
 
 ```bash
-pnpm --filter @flyzenia/console build && pnpm --filter @flyzenia/console start          # http://localhost:3001
+pnpm --filter @flyzenia/console build && pnpm --filter @flyzenia/console start          # CRM at http://localhost:3000/crm (via the storefront)
 pnpm --filter @flyzenia/storefront build && pnpm --filter @flyzenia/storefront start    # http://localhost:3000
 ```
 
@@ -285,7 +286,7 @@ Work through these in order. Each step proves one piece of the hosted-Supabase s
 
 | # | Do | Expect | Proves |
 |---|---|---|---|
-| 1 | Open <http://localhost:3001>, sign in as `admin@flyzenia.local` / `Password123!` | Console with the full staff menu | Supabase Auth, publishable key, JWKS verification, the Custom Access Token hook |
+| 1 | Open <http://localhost:3000/crm>, sign in as `admin@flyzenia.local` / `Password123!` | Console with the full staff menu | Supabase Auth, publishable key, JWKS verification, the Custom Access Token hook |
 | 2 | **Account security** → enrol TOTP with an authenticator app | Factor active | Auth MFA on the hosted project |
 | 3 | **Flight providers** | *Mock Flights (dev)* with 24 h stats | Reads through RLS as the signed-in user |
 | 4 | Open <http://localhost:3000>, search LHR → JFK about 30 days ahead | Six offers | Anonymous search, Redis offer cache, the storefront domain row |
@@ -343,7 +344,7 @@ services:
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
       JWT_ISSUER: ${SUPABASE_URL}/auth/v1
       JOBS_MODE: celery
-      CONSOLE_URL: http://localhost:3001
+      CONSOLE_URL: http://localhost:3000/crm
       STOREFRONT_URL: http://localhost:3000
       DOMAIN_VERIFICATION: mock
       SMTP_HOST: host.docker.internal

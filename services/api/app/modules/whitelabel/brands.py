@@ -14,6 +14,7 @@ from app.modules.whitelabel import domains
 from app.modules.whitelabel.schemas import (
     BrandingIn,
     BrandSettings,
+    CrmSite,
     PublicBranding,
     PublicTenant,
     SettingsIn,
@@ -95,6 +96,39 @@ def storefront_url(domain: str | None) -> str | None:
     base = urlsplit(get_settings().storefront_url)
     port = f":{base.port}" if base.port else ""
     return f"{base.scheme}://{domain}{port}"
+
+
+CRM_PATH = "/crm"
+
+
+def crm_url(domain: str | None) -> str | None:
+    """The CRM sits under /crm on the brand's own website address."""
+    url = storefront_url(domain)
+    return f"{url}{CRM_PATH}" if url else None
+
+
+async def tenant_crm_url(uow: UnitOfWork, tenant_id: UUID) -> str:
+    """The brand's CRM address (on its primary domain) for links in emails; the platform's otherwise."""
+    async with uow.system():
+        domain = (await uow.execute(
+            """select domain::text from public.tenant_domains
+               where tenant_id = :t and is_primary and status = 'verified'""",
+            {"t": tenant_id})).scalar()
+    return crm_url(domain) or get_settings().console_url.rstrip("/")
+
+
+async def resolve_crm(uow: UnitOfWork, host: str) -> CrmSite:
+    """The brand whose CRM answers at `host` (any verified domain, live or not)."""
+    hostname = host.split(":", 1)[0].strip().lower().rstrip(".")
+    async with uow.system():
+        row = (await uow.execute(
+            BRAND_SQL + """ join public.tenant_domains d on d.tenant_id = t.id
+                            where d.domain = :host and d.status = 'verified'""",
+            {"host": hostname})).first()
+    if row is None:
+        raise NotFound("No CRM at this address")
+    return CrmSite(id=row.id, code=row.code, name=row.name, kind=row.kind, status=row.status,
+                   display_name=row.display_name, logo_url=logo_url(row.logo_path), primary_color=row.primary_color)
 
 
 # --------------------------------------------------------------- branding --
@@ -240,4 +274,5 @@ async def detail(uow: UnitOfWork, tenant_id: UUID) -> TenantDetail:
         settings=BrandSettings(default_currency=r.default_currency.strip(), currencies=list(r.currencies),
                                products=list(r.products), customer_signup=r.customer_signup,
                                allowed_products=list(r.allowed_products)),
-        domains=doms, subscription=sub, storefront_url=storefront_url(primary), go_live_blockers=blockers)
+        domains=doms, subscription=sub, storefront_url=storefront_url(primary), crm_url=crm_url(primary),
+        go_live_blockers=blockers)

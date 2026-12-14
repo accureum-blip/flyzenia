@@ -37,8 +37,9 @@ class Settings(BaseSettings):
     # Secret (service role) key: GoTrue admin API (partner invitations) and Storage (partner documents).
     supabase_secret_key: SecretStr | None = None
 
-    # Where invitation links point (the console app).
-    console_url: str = "http://localhost:3001"
+    # The platform's CRM (the console app, served under /crm on the main website). Brands' CRMs are at their own
+    # primary domain + /crm. Invitation and report links point here.
+    console_url: str = "http://localhost:3000/crm"
     # White-label (Phase 8). Each brand gets <code>.<white_label_base_domain>; custom domains point a CNAME at
     # edge_hostname and prove ownership with a TXT record. "mock" verification (local/test) treats domains under
     # .localhost and .test as correctly configured and every other domain as missing its record.
