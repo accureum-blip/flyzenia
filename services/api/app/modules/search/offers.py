@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -9,6 +10,7 @@ from pydantic import TypeAdapter
 from redis.asyncio import Redis
 
 from app.core.errors import NotFound
+from app.core.money import round_money
 from app.modules.pricing.engine import PriceBreakdown
 from app.modules.sales.context import SalesContext
 from app.modules.search.schemas import (
@@ -18,6 +20,7 @@ from app.modules.search.schemas import (
     OfferSourceOut,
     PartnerPriceOut,
     PriceOut,
+    Rule,
     SegmentOut,
 )
 from app.suppliers.base import SupplierOffer
@@ -69,8 +72,7 @@ class CachedOffer:
                            segments=[SegmentOut(**s.__dict__) for s in j.segments])
                 for j in self.supplier.journeys
             ],
-            fare=FareTermsOut(brand=self.supplier.fare.brand, refundable=self.supplier.fare.refundable,
-                              checked_bags=self.supplier.fare.checked_bags, cabin_bags=self.supplier.fare.cabin_bags),
+            fare=self._fare_terms(),
             passengers={str(k): v for k, v in self.supplier.passengers.items()},
             validating_carrier=self.supplier.validating_carrier,
             price=PriceOut(currency=self.price.currency,
@@ -84,6 +86,24 @@ class CachedOffer:
             source=OfferSourceOut(code=self.supplier.provider_code,
                                   name=self.provider_name or self.supplier.provider_code) if show_source else None,
         )
+
+
+    def _fare_terms(self) -> FareTermsOut:
+        f = self.supplier.fare
+        out = FareTermsOut(brand=f.brand, refundable=f.refundable, checked_bags=f.checked_bags, cabin_bags=f.cabin_bags)
+        if not f.conditions_known:
+            return out
+        changes, change_fee = self._rule(f.change_penalty)
+        cancellation, cancellation_fee = self._rule(f.cancel_penalty)
+        return out.model_copy(update={"changes": changes, "change_fee": change_fee,
+                                      "cancellation": cancellation, "cancellation_fee": cancellation_fee})
+
+    def _rule(self, penalty: Decimal | None) -> tuple[Rule, Decimal | None]:
+        """A supplier penalty in the shopper's currency, at the rate the offer was priced with."""
+        if penalty is None:
+            return "not_allowed", None
+        fee = round_money(penalty * self.price.fx_rate, self.price.currency)
+        return ("free", None) if fee == 0 else ("fee", fee)
 
 
 def _key(offer_id: UUID) -> str:

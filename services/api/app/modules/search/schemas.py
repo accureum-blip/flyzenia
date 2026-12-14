@@ -61,11 +61,20 @@ class JourneyOut(BaseModel):
     segments: list[SegmentOut]
 
 
+Rule = Literal["free", "fee", "not_allowed", "unknown"]
+
+
 class FareTermsOut(BaseModel):
+    """The fare rules shoppers see before booking. Fees are in the offer's selling currency for the whole booking
+    (all passengers), before departure; "unknown" when the supplier does not say."""
     brand: str
     refundable: bool
     checked_bags: int
     cabin_bags: int
+    changes: Rule = "unknown"
+    change_fee: Decimal | None = None
+    cancellation: Rule = "unknown"
+    cancellation_fee: Decimal | None = None
 
 
 class PartnerPriceOut(BaseModel):

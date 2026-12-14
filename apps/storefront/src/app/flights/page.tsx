@@ -1,6 +1,7 @@
 import { serverApi, type Schemas } from "@flyzenia/web-core/server";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FareRulesDisclosure } from "@/components/fare-rules";
 import { JourneyRow } from "@/components/journey";
 import { SearchForm, SearchFormFallback, type SearchDefaults } from "@/components/search-form";
 import { money } from "@/lib/format";
@@ -128,6 +129,7 @@ function OfferCard({ offer }: { offer: Schemas["OfferOut"] }) {
           Select <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>
         </Link>
       </div>
+      <div className="md:col-span-2"><FareRulesDisclosure fare={offer.fare} currency={offer.price.currency} /></div>
     </article>
   );
 }

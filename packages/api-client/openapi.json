@@ -29516,6 +29516,50 @@
           "cabin_bags": {
             "type": "integer",
             "title": "Cabin Bags"
+          },
+          "changes": {
+            "type": "string",
+            "enum": [
+              "free",
+              "fee",
+              "not_allowed",
+              "unknown"
+            ],
+            "title": "Changes",
+            "default": "unknown"
+          },
+          "change_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Fee"
+          },
+          "cancellation": {
+            "type": "string",
+            "enum": [
+              "free",
+              "fee",
+              "not_allowed",
+              "unknown"
+            ],
+            "title": "Cancellation",
+            "default": "unknown"
+          },
+          "cancellation_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Fee"
           }
         },
         "type": "object",
@@ -29525,7 +29569,8 @@
           "checked_bags",
           "cabin_bags"
         ],
-        "title": "FareTermsOut"
+        "title": "FareTermsOut",
+        "description": "The fare rules shoppers see before booking. Fees are in the offer's selling currency for the whole booking\n(all passengers), before departure; \"unknown\" when the supplier does not say."
       },
       "FeedOffer": {
         "properties": {

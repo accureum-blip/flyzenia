@@ -87,12 +87,14 @@ class Journey:
 
 @dataclass(frozen=True)
 class FareTerms:
+    """The fare's rules. Penalties are in the offer's currency for the whole offer (all passengers)."""
     brand: str                      # e.g. "Saver", "Flex"
     refundable: bool
-    change_penalty: Decimal | None
+    change_penalty: Decimal | None  # None = changes not allowed
     cancel_penalty: Decimal | None  # None = non-refundable (only taxes back)
     checked_bags: int
     cabin_bags: int
+    conditions_known: bool = True   # False when the supplier does not say (penalties then mean nothing)
 
 
 @dataclass(frozen=True)

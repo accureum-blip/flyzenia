@@ -1,6 +1,7 @@
 import { newActionKey, serverApi } from "@flyzenia/web-core/server";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FareRulesList } from "@/components/fare-rules";
 import { JourneyRow } from "@/components/journey";
 import { money } from "@/lib/format";
 import { NO_PROMO } from "@/lib/promo";
@@ -43,13 +44,17 @@ async function Checkout({ params }: { params: Promise<{ offerId: string }> }) {
         <h1 className="text-3xl font-semibold">Review and book</h1>
         {offer.journeys.map((j, i) => <JourneyRow key={i} journey={j} />)}
         <div className="flex justify-between border-t pt-3 text-sm">
-          <span>{offer.fare.brand} · {offer.fare.refundable ? "refundable with fee" : "non-refundable"} ·{" "}
-            {offer.fare.checked_bags} checked bag</span>
+          <span>{offer.fare.brand} · {offer.fare.refundable ? "refundable" : "non-refundable"} ·{" "}
+            {offer.fare.checked_bags} checked bag{offer.fare.checked_bags === 1 ? "" : "s"}</span>
           <span>
             Fare {money(offer.price.fare_amount, offer.price.currency)} + fees{" "}
             {money(offer.price.fees_amount, offer.price.currency)} ={" "}
             <strong>{money(offer.price.total_amount, offer.price.currency)}</strong>
           </span>
+        </div>
+        <div className="rounded-xl bg-slate-50 p-4 text-sm">
+          <h2 className="mb-2 font-semibold text-slate-900">Fare rules</h2>
+          <FareRulesList fare={offer.fare} currency={offer.price.currency} />
         </div>
         {offer.price_changed && offer.previous_total && (
           <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">

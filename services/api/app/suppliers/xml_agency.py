@@ -279,7 +279,7 @@ class XmlAgencyProvider:
             taxes_amount=Decimal(0),      # the API quotes all-inclusive totals only
             passengers={k: v for k, v in pax.items() if v},  # type: ignore[misc]
             fare=FareTerms(brand=brand, refundable=refundable, change_penalty=None, cancel_penalty=None,
-                           checked_bags=bags, cabin_bags=1),
+                           checked_bags=bags, cabin_bags=1, conditions_known=False),
             validating_carrier=validating,
             expires_at=datetime.now(UTC) + OFFER_TTL,
         )

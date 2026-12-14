@@ -227,12 +227,17 @@ class DuffelProvider:
         conditions = raw.get("conditions") or {}
         refund = conditions.get("refund_before_departure") or {}
         change = conditions.get("change_before_departure") or {}
+        # Offer-level conditions cover every passenger. Missing conditions, an allowed change without an amount, or a
+        # penalty in another currency than the offer's are shown as "ask us" rather than guessed.
+        known = bool(refund) and bool(change) and all(
+            c.get("penalty_amount") is not None and (c.get("penalty_currency") or currency) == currency
+            for c in (refund, change) if c.get("allowed"))
         fare = FareTerms(
             brand=" + ".join(dict.fromkeys(b for b in brands if b)) or "Standard",
             refundable=bool(refund.get("allowed")),
             change_penalty=_dec(change.get("penalty_amount")) if change.get("allowed") else None,
             cancel_penalty=_dec(refund.get("penalty_amount")) if refund.get("allowed") else None,
-            checked_bags=bags, cabin_bags=cabin_bags,
+            checked_bags=bags, cabin_bags=cabin_bags, conditions_known=known,
         )
         expires = raw.get("expires_at")
         spec = {"o": raw["id"], "p": str(total), "c": currency, "cab": found_cabin,

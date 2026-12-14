@@ -78,6 +78,11 @@ def _h(*parts: object) -> int:
     return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:12], 16)
 
 
+def _whole_offer(per_passenger: Decimal | None, pax: dict[str, int]) -> Decimal | None:
+    """Fare rules state penalties for the whole offer; the mock's are per passenger, as its cancellation charges."""
+    return None if per_passenger is None else per_passenger * sum(pax.values())
+
+
 def _encode(spec: dict) -> str:
     return base64.urlsafe_b64encode(json.dumps(spec, sort_keys=True).encode()).decode().rstrip("=")
 
@@ -146,8 +151,8 @@ class MockFlightProvider:
             fare=FareTerms(
                 brand=spec["b"],
                 refundable=brand["refundable"],
-                change_penalty=brand["change_penalty"],
-                cancel_penalty=brand["cancel_penalty"],
+                change_penalty=_whole_offer(brand["change_penalty"], pax),
+                cancel_penalty=_whole_offer(brand["cancel_penalty"], pax),
                 checked_bags=brand["checked_bags"],
                 cabin_bags=1,
             ),

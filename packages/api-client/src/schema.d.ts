@@ -9205,7 +9205,11 @@ export interface components {
              */
             amount: string;
         };
-        /** FareTermsOut */
+        /**
+         * FareTermsOut
+         * @description The fare rules shoppers see before booking. Fees are in the offer's selling currency for the whole booking
+         *     (all passengers), before departure; "unknown" when the supplier does not say.
+         */
         FareTermsOut: {
             /** Brand */
             brand: string;
@@ -9215,6 +9219,22 @@ export interface components {
             checked_bags: number;
             /** Cabin Bags */
             cabin_bags: number;
+            /**
+             * Changes
+             * @default unknown
+             * @enum {string}
+             */
+            changes: "free" | "fee" | "not_allowed" | "unknown";
+            /** Change Fee */
+            change_fee?: string | null;
+            /**
+             * Cancellation
+             * @default unknown
+             * @enum {string}
+             */
+            cancellation: "free" | "fee" | "not_allowed" | "unknown";
+            /** Cancellation Fee */
+            cancellation_fee?: string | null;
         };
         /** FeedOffer */
         FeedOffer: {
