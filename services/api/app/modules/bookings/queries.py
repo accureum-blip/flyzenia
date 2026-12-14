@@ -25,6 +25,9 @@ from app.modules.bookings.schemas import (
     StayOut,
 )
 
+# Photos are for results pages; bookings made before they were kept off the booking may still have them.
+RESULT_ONLY_FACTS = {"image", "images"}
+
 PAYABLE = {"pending_payment", "payment_failed"}
 CANCELLABLE = {"confirmed", "ticketed", "pending_payment", "payment_failed", "pending_approval"}
 
@@ -101,7 +104,8 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
                                                          "end_location")},
                              features=r.details.get("features", []),
                              cancellation_policy=r.details.get("cancellation_policy"),
-                             facts=r.details.get("facts", {})) if r.product_type != "flight" else None)
+                             facts={k: v for k, v in r.details.get("facts", {}).items() if k not in RESULT_ONLY_FACTS})
+            if r.product_type != "flight" else None)
         for r in await uow.execute(
             "select * from public.booking_items where booking_id = :id order by sequence", {"id": booking_id})
     ]

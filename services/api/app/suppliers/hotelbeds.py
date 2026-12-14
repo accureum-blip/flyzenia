@@ -14,6 +14,11 @@ One offer is one rate of one room type (room choice): the hotel's rates are grou
 voucher wording ("Payable through ...") and the rate comments are shown to the guest: both are kept in the
 booking's supplier meta and on the offer, and printed on the voucher.
 
+Photos come from the Content API (GET /hotel-content-api/1.0/hotels?codes=...&fields=code,images), signed the
+same way: one call per search for the hotels not yet known, kept in Redis for CONTENT_TTL (content changes
+rarely, and test keys have a small daily allowance). The hotel's general view comes first, in Hotelbeds' own
+order; images are served from photos.hotelbeds.com. If the Content API fails the search goes on without photos.
+
 Rooms: the adults are shared evenly between the rooms and children go in the first room; uneven splits are
 refused at search. Child ages come from the search (default CHILD_AGE).
 """
@@ -23,11 +28,14 @@ import hashlib
 import json
 import time as clock
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import httpx
+import structlog
+from redis.asyncio import Redis
 
 from app.suppliers.base import (
     BookingPassenger,
@@ -47,6 +55,15 @@ CHILD_AGE = 8
 CHECK_IN, CHECK_OUT = time(15), time(11)   # shown as typical; the hotel's own times are in the rate comments
 OFFER_TTL = timedelta(minutes=30)
 RATES_PER_HOTEL = 6
+CONTENT_API = "/hotel-content-api/1.0"
+CONTENT_TIMEOUT = 8.0
+CONTENT_TTL = timedelta(days=30)        # a hotel's photos
+NO_CONTENT_TTL = timedelta(days=1)      # a hotel Hotelbeds has no photos for
+CONTENT_PAUSE = timedelta(minutes=15)   # after a failed content call (quota, outage), before trying again
+PHOTOS_PER_HOTEL = 6
+PHOTO_URL = "https://photos.hotelbeds.com/giata/bigger/"   # 800 px wide
+
+log = structlog.get_logger()
 
 
 def _dec(value: object) -> Decimal:
@@ -80,6 +97,15 @@ def _stars(category_code: str) -> int | None:
     return int(digits[0]) if digits else None
 
 
+def photos(images: list[dict[str, Any]]) -> list[str]:
+    """A hotel's photo URLs, general views (GEN) first, each group in Hotelbeds' display order."""
+    def order(img: dict[str, Any]) -> tuple[int, int, int]:
+        return (0 if img.get("imageTypeCode") == "GEN" else 1, int(img.get("visualOrder") or 999),
+                int(img.get("order") or 999))
+    paths = [str(i["path"]).lstrip("/") for i in sorted(images, key=order) if i.get("path")]
+    return [PHOTO_URL + path for path in dict.fromkeys(paths)][:PHOTOS_PER_HOTEL]
+
+
 def penalty_now(policies: list[dict[str, Any]], now: datetime | None = None) -> Decimal:
     """Hotelbeds policies are cumulative: each `amount` applies from its `from` time. The highest one in force."""
     now = now or datetime.now(UTC)
@@ -103,13 +129,14 @@ class HotelbedsProvider:
     product: Product = "hotel"
 
     def __init__(self, code: str, settings: Mapping[str, Any], secrets: Mapping[str, Any],
-                 transport: httpx.AsyncBaseTransport | None = None) -> None:
+                 transport: httpx.AsyncBaseTransport | None = None, redis: Redis | None = None) -> None:
         self.code = code
         self.base_url = str(settings.get("base_url") or TEST_URL).rstrip("/")
         self.max_hotels = int(settings.get("max_hotels") or 30)
         self.api_key = str(secrets.get("api_key") or "")
         self.secret = str(secrets.get("secret") or "")
         self._transport = transport
+        self.redis = redis
 
     # ------------------------------------------------------------ transport
     def _headers(self) -> dict[str, str]:
@@ -118,13 +145,14 @@ class HotelbedsProvider:
                 "Accept-Encoding": "gzip", "Content-Type": "application/json"}
 
     async def _call(self, method: str, path: str, *, params: Mapping[str, Any] | None = None,
-                    body: Mapping[str, Any] | None = None, gone: type[SupplierRejected] = SupplierRejected) -> Any:
+                    body: Mapping[str, Any] | None = None, gone: type[SupplierRejected] = SupplierRejected,
+                    api: str = API, wait: float = HTTP_TIMEOUT) -> Any:
         if not self.api_key or not self.secret:
             raise SupplierUnavailable(f"{self.code}: the Hotelbeds API key and secret are not configured")
         try:
-            async with httpx.AsyncClient(base_url=self.base_url, timeout=HTTP_TIMEOUT,
+            async with httpx.AsyncClient(base_url=self.base_url, timeout=wait,
                                          transport=self._transport) as client:
-                response = await client.request(method, API + path, params=params, headers=self._headers(),
+                response = await client.request(method, api + path, params=params, headers=self._headers(),
                                                 json=body)
         except httpx.HTTPError as exc:
             raise SupplierUnavailable(f"{self.code}: {type(exc).__name__}") from exc
@@ -145,6 +173,43 @@ class HotelbedsProvider:
         if status == 404:
             raise gone(message or "not found")
         raise gone(message or f"the supplier rejected the request ({code or status})")
+
+    # ---------------------------------------------------------------- photos
+    def _content_key(self, hotel_code: str) -> str:
+        return f"hotelbeds:content:{self.base_url}:{hotel_code}"
+
+    async def _photos(self, hotel_codes: list[str]) -> dict[str, list[str]]:
+        """Photo URLs per hotel code: from Redis, the rest in one Content API call. Never fails the search."""
+        codes = list(dict.fromkeys(c for c in hotel_codes if c))
+        if not codes or self.redis is None:
+            return {}
+        cached = await self.redis.mget([self._content_key(c) for c in codes])
+        found = {c: json.loads(v) for c, v in zip(codes, cached, strict=True) if v is not None}
+        missing = [c for c in codes if c not in found]
+        pause = f"hotelbeds:content:{self.base_url}:pause"
+        if not missing or await self.redis.exists(pause):
+            return found
+        try:
+            data = await self._call("GET", "/hotels", api=CONTENT_API, wait=CONTENT_TIMEOUT, params={
+                "codes": ",".join(missing), "fields": "code,images", "language": "ENG", "from": 1,
+                "to": len(missing), "useSecondaryLanguage": "false"})
+        except (SupplierUnavailable, SupplierRejected) as exc:
+            log.warning("hotelbeds.content_failed", provider=self.code, error=str(exc), hotels=len(missing))
+            await self.redis.set(pause, "1", ex=int(CONTENT_PAUSE.total_seconds()))
+            return found
+        fetched = {str(h.get("code")): photos(h.get("images") or []) for h in data.get("hotels") or []}
+        async with self.redis.pipeline(transaction=False) as pipe:
+            for c in missing:
+                urls = fetched.get(c, [])
+                found[c] = urls
+                pipe.set(self._content_key(c), json.dumps(urls),
+                         ex=int((CONTENT_TTL if urls else NO_CONTENT_TTL).total_seconds()))
+            await pipe.execute()
+        return found
+
+    @staticmethod
+    def _with_photos(offer: ProductOffer, urls: list[str]) -> ProductOffer:
+        return replace(offer, details={**offer.details, "image": urls[0], "images": urls}) if urls else offer
 
     # --------------------------------------------------------------- offers
     def _offer(self, hotel: Mapping[str, Any], room: Mapping[str, Any], rate: Mapping[str, Any],
@@ -205,21 +270,27 @@ class HotelbedsProvider:
         spec = {"l": criteria.location, "s": criteria.start_date.isoformat(), "e": criteria.end_date.isoformat(),
                 "a": criteria.adults, "c": criteria.children, "r": criteria.rooms, "ages": ages}
         offers = []
-        for hotel in (data.get("hotels") or {}).get("hotels") or []:
+        hotels = (data.get("hotels") or {}).get("hotels") or []
+        pictures = await self._photos([str(h.get("code") or "") for h in hotels])
+        for hotel in hotels:
             currency = str(hotel.get("currency") or "EUR")
             rates = [(room, rate) for room in hotel.get("rooms") or [] for rate in room.get("rates") or []
                      if rate.get("rateKey") and rate.get("net")]
             rates.sort(key=lambda rr: _dec(rr[1].get("net")))
-            offers += [self._offer(hotel, room, rate, spec, currency) for room, rate in rates[:RATES_PER_HOTEL]]
+            urls = pictures.get(str(hotel.get("code")), [])
+            offers += [self._with_photos(self._offer(hotel, room, rate, spec, currency), urls)
+                       for room, rate in rates[:RATES_PER_HOTEL]]
         return offers
 
     async def price(self, offer_ref: str) -> ProductOffer:
         spec = _decode(offer_ref)
         data = await self._call("POST", "/checkrates", body={"rooms": [{"rateKey": spec["k"]}]}, gone=OfferNotFound)
         hotel = data.get("hotel") or {}
+        urls = (await self._photos([str(hotel.get("code") or "")])).get(str(hotel.get("code")), [])
         for room in hotel.get("rooms") or []:
             for rate in room.get("rates") or []:
-                return self._offer(hotel, room, rate, spec, str(hotel.get("currency") or "EUR"))
+                return self._with_photos(self._offer(hotel, room, rate, spec, str(hotel.get("currency") or "EUR")),
+                                         urls)
         raise OfferNotFound("the room is no longer available")
 
     # ----------------------------------------------------------------- booking

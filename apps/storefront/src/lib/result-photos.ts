@@ -6,6 +6,8 @@ export interface ResultPhoto {
   src: string;
   /** The supplier's own photo of this hotel or car; otherwise a stock photo standing in for it. */
   supplier: boolean;
+  /** Cars from suppliers are cut-outs (shown whole); photos fill the frame. */
+  fit: "cover" | "contain";
 }
 
 /** Stock photos in public/images/results (Unsplash, free licence). */
@@ -25,9 +27,9 @@ function hash(text: string): number {
 
 export function hotelPhoto(o: Offer): ResultPhoto {
   const own = supplierImage(o);
-  if (own) return { src: own, supplier: true };
+  if (own) return { src: own, supplier: true, fit: "cover" };
   const n = (hash(String(o.facts.hotel_id ?? `${o.name}|${o.location}`)) % HOTEL_PHOTOS) + 1;
-  return { src: `/images/results/hotel-${n}.jpg`, supplier: false };
+  return { src: `/images/results/hotel-${n}.jpg`, supplier: false, fit: "cover" };
 }
 
 /** The car's class from its category and name ("Mini · Manual · 4 seats", "Toyota RAV4 or similar"). */
@@ -41,5 +43,12 @@ function carClass(o: Offer): "mini" | "compact" | "suv" | "premium" {
 
 export function carPhoto(o: Offer): ResultPhoto {
   const own = supplierImage(o);
-  return own ? { src: own, supplier: true } : { src: `/images/results/car-${carClass(o)}.jpg`, supplier: false };
+  return own ? { src: own, supplier: true, fit: "contain" }
+    : { src: `/images/results/car-${carClass(o)}.jpg`, supplier: false, fit: "cover" };
+}
+
+/** The supplier's photos of a hotel (Hotelbeds), for the hotel's page. */
+export function hotelGallery(o: Offer): string[] {
+  const v = o.facts.images;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.startsWith("https://")) : [];
 }

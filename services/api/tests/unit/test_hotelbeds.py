@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from app.suppliers.base import BookingPassenger, OfferNotFound, SupplierRejected, SupplierUnavailable
-from app.suppliers.hotelbeds import HotelbedsProvider, _decode, occupancy, penalty_now
+from app.suppliers.hotelbeds import PHOTO_URL, HotelbedsProvider, _decode, occupancy, penalty_now, photos
 from app.suppliers.products import ProductSearchCriteria
 from app.suppliers.registry import ADAPTERS, build_product_provider
 
@@ -209,3 +209,120 @@ async def test_errors_and_configuration():
     assert secrets == {"api_key": "k", "secret": "s"} and settings["max_hotels"] == 20
     assert isinstance(build_product_provider("hotelbeds", "hb", None, settings, secrets),  # type: ignore[arg-type]
                       HotelbedsProvider)
+
+
+# ------------------------------------------------------------------ photos (Content API)
+class FakeRedis:
+    def __init__(self) -> None:
+        self.data: dict[str, str] = {}
+        self.ttl: dict[str, int | None] = {}
+
+    async def mget(self, keys: list[str]) -> list[str | None]:
+        return [self.data.get(k) for k in keys]
+
+    async def exists(self, key: str) -> int:
+        return int(key in self.data)
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> None:
+        self.data[key], self.ttl[key] = value, ex
+
+    def pipeline(self, transaction: bool = True) -> "FakePipeline":
+        return FakePipeline(self)
+
+
+class FakePipeline:
+    def __init__(self, redis: FakeRedis) -> None:
+        self.redis = redis
+        self.ops: list[tuple[str, str, int | None]] = []
+
+    async def __aenter__(self) -> "FakePipeline":
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        return None
+
+    def set(self, key: str, value: str, ex: int | None = None) -> None:
+        self.ops.append((key, value, ex))
+
+    async def execute(self) -> None:
+        for key, value, ex in self.ops:
+            await self.redis.set(key, value, ex)
+
+
+CONTENT = {"hotels": [{"code": 6613, "images": [
+    {"imageTypeCode": "HAB", "path": "00/006613/006613a_hb_ro_001.jpg", "order": 1, "visualOrder": 1},
+    {"imageTypeCode": "GEN", "path": "00/006613/006613a_hb_a_002.jpg", "order": 2, "visualOrder": 2},
+    {"imageTypeCode": "GEN", "path": "00/006613/006613a_hb_a_001.jpg", "order": 1, "visualOrder": 1},
+]}]}
+
+
+def content_provider(handler: Callable[[httpx.Request], httpx.Response], redis: FakeRedis) -> HotelbedsProvider:
+    return HotelbedsProvider("hb", {"base_url": "https://api.test.hotelbeds.com"}, SECRETS,
+                             transport=httpx.MockTransport(handler), redis=redis)  # type: ignore[arg-type]
+
+
+def test_photo_order_puts_the_general_view_first():
+    urls = photos(CONTENT["hotels"][0]["images"])
+    assert urls == [PHOTO_URL + "00/006613/006613a_hb_a_001.jpg", PHOTO_URL + "00/006613/006613a_hb_a_002.jpg",
+                    PHOTO_URL + "00/006613/006613a_hb_ro_001.jpg"]
+    assert photos([]) == [] and photos([{"imageTypeCode": "GEN"}]) == []
+
+
+async def test_search_adds_hotel_photos_once_and_caches_them():
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        if req.url.path.startswith("/hotel-content-api/"):
+            return httpx.Response(200, json=CONTENT)
+        return httpx.Response(200, json={"hotels": {"hotels": [hotel(), hotel(7000)], "total": 2}})
+
+    redis = FakeRedis()
+    offers = await content_provider(handler, redis).search(criteria())
+    content = [r for r in seen if r.url.path == "/hotel-content-api/1.0/hotels"]
+    assert len(content) == 1 and content[0].method == "GET" and content[0].headers["Api-key"] == "key123"
+    assert content[0].url.params["codes"] == "6613,7000" and content[0].url.params["fields"] == "code,images"
+    avenida = [o for o in offers if o.details["hotel_id"] == "hotelbeds:6613"]
+    assert avenida and all(o.details["image"] == PHOTO_URL + "00/006613/006613a_hb_a_001.jpg" for o in avenida)
+    assert len(avenida[0].details["images"]) == 3
+    # Hotelbeds has no photos for 7000: no image, remembered for a day only.
+    other = [o for o in offers if o.details["hotel_id"] == "hotelbeds:7000"]
+    assert other and all("image" not in o.details for o in other)
+    assert redis.ttl["hotelbeds:content:https://api.test.hotelbeds.com:7000"] == 86400
+    assert redis.ttl["hotelbeds:content:https://api.test.hotelbeds.com:6613"] == 30 * 86400
+
+    # The next search uses the cache, and so does the price check.
+    seen.clear()
+    again = await content_provider(handler, redis).search(criteria())
+    assert [r.url.path for r in seen] == ["/hotel-api/1.0/hotels"]
+    assert next(o for o in again if o.details["hotel_id"] == "hotelbeds:6613").details["image"].endswith("_001.jpg")
+
+    def checkrates(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        return httpx.Response(200, json={"hotel": hotel(rates=[rate("k1", "210.50")])})
+
+    seen.clear()
+    priced = await content_provider(checkrates, redis).price(avenida[0].offer_ref)
+    assert priced.details["image"].endswith("_001.jpg") and [r.url.path for r in seen] == ["/hotel-api/1.0/checkrates"]
+
+
+async def test_search_goes_on_without_photos_when_the_content_api_fails():
+    calls = {"content": 0}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.startswith("/hotel-content-api/"):
+            calls["content"] += 1
+            return httpx.Response(403, json={"error": {"code": "QUOTA", "message": "Quota exceeded"}})
+        return httpx.Response(200, json={"hotels": {"hotels": [hotel()], "total": 1}})
+
+    redis = FakeRedis()
+    offers = await content_provider(handler, redis).search(criteria())
+    assert offers and all("image" not in o.details for o in offers)
+    # Paused for a while rather than asking again on every search.
+    assert await content_provider(handler, redis).search(criteria())
+    assert calls["content"] == 1
+
+
+async def test_photos_stay_off_the_booking():
+    from app.modules.products.service import INTERNAL_FACTS
+    assert {"image", "images", "hotel_id"} <= INTERNAL_FACTS

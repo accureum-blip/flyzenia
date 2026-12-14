@@ -45,7 +45,8 @@ from app.suppliers.base import SupplierError, SupplierRejected
 from app.suppliers.products import Product, ProductOffer, ProductSearchCriteria
 
 log = get_logger(__name__)
-INTERNAL_FACTS = {"hotel_id"}   # used to group rooms on results pages; not for the voucher
+# Used on results pages (grouping rooms, photos); not stored on the booking or printed on the voucher.
+INTERNAL_FACTS = {"hotel_id", "image", "images"}
 
 
 async def search(uow: UnitOfWork, ctx: SalesContext, product: Product,

@@ -181,7 +181,7 @@ PRODUCT_ADAPTERS = {"hotelbeds", "cartrawler", "traveltek", *MOCK_PRODUCT_ADAPTE
 def build_product_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
                            secrets: Mapping[str, Any] | None = None) -> ProductProvider:
     if adapter == "hotelbeds":
-        return HotelbedsProvider(code, settings or {}, secrets or {})
+        return HotelbedsProvider(code, settings or {}, secrets or {}, redis=redis)
     if adapter == "cartrawler":
         return CarTrawlerProvider(code, settings or {}, secrets or {}, redis)
     if adapter == "traveltek":

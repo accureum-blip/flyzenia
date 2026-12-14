@@ -8,6 +8,7 @@ import { day, money } from "@/lib/format";
 import { productMeta } from "@/lib/products";
 import { NO_PROMO } from "@/lib/promo";
 import { quotePromo } from "@/lib/promo-actions";
+import { hotelGallery } from "@/lib/result-photos";
 import { ReserveForm } from "./reserve-form";
 
 export default function ReservePage({ params }: PageProps<"/reserve/[product]/[offerId]">) {
@@ -54,10 +55,12 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
   }
   // The website's automatic offer for this trip, if any (none on agency websites).
   const promo = await quotePromo(offer.id, m.key, null);
+  const gallery = m.key === "hotel" ? hotelGallery(offer) : [];
   return (
     <>
       <section className="flex flex-col gap-4 card p-6">
         <h1 className="text-3xl font-semibold">Review and book</h1>
+        {gallery.length > 0 && <Gallery photos={gallery} name={offer.name} />}
         <StaySummary offer={offer} m={m} />
         <p className="text-sm text-slate-600">{offer.cancellation_policy}</p>
         {offer.facts.pay_at_hotel != null && (
@@ -93,5 +96,25 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
                    guests={offer.guests} email={me.email ?? ""} actionKey={newActionKey()}
                    deposit={offer.deposit?.amount} />
     </>
+  );
+}
+
+/** The hotel's own photos from the supplier: the main one large, up to four more beside it. */
+function Gallery({ photos, name }: { photos: string[]; name: string }) {
+  const [main, ...rest] = photos;
+  return (
+    <div className={`grid gap-2 overflow-hidden rounded-xl ${rest.length ? "sm:grid-cols-[2fr_1fr]" : ""}`}>
+      {/* Supplier photos come from the supplier's own servers. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={main} alt={name} className="h-56 w-full object-cover sm:h-72" />
+      {rest.length > 0 && (
+        <div className="hidden grid-cols-2 gap-2 sm:grid">
+          {rest.slice(0, 4).map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt={`${name}, photo ${i + 2}`} loading="lazy" className="h-[8.75rem] w-full object-cover" />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
