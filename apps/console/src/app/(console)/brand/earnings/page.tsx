@@ -86,7 +86,10 @@ async function Earnings({ searchParams }: { searchParams: Promise<Query> }) {
         </>
       )}
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Payouts</h2>
+        <div className="flex items-baseline gap-4">
+          <h2 className="font-semibold">Payouts</h2>
+          <CsvLink path={`/v1/tenants/${tenantId}/payouts`} />
+        </div>
         <PayoutTable rows={payouts ?? []} />
       </section>
     </div>

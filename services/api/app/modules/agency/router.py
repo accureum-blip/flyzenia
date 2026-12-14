@@ -8,6 +8,7 @@ from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
 
 from app.core.auth import CurrentPrincipal
+from app.core.csvout import Format, csv_response
 from app.core.db import Uow
 from app.core.idempotency import run_idempotent
 from app.modules.agency import bookings, customers, listing, quotes
@@ -136,10 +137,11 @@ async def cancel_quote(quote_id: UUID, principal: CurrentPrincipal, uow: Uow) ->
 async def list_bookings(principal: CurrentPrincipal, uow: Uow, status: BookingStatus | None = None,
                         reference: str | None = Query(None, max_length=12), mine: bool = False,
                         customer_id: UUID | None = None, before: datetime | None = None,
-                        limit: int = Query(50, ge=1, le=200)) -> list[PartnerBookingSummary]:
+                        limit: int = Query(50, ge=1, le=1000), format: Format = "json"):
     agent = await load_agent(uow)
-    return await listing.partner_bookings(uow, agent, status=status, reference=reference, mine=mine,
+    rows = await listing.partner_bookings(uow, agent, status=status, reference=reference, mine=mine,
                                           customer_id=customer_id, before=before, limit=limit)
+    return csv_response(rows, "bookings.csv", PartnerBookingSummary) if format == "csv" else rows
 
 
 @router.post("/bookings", status_code=201, response_model=BookingOut,

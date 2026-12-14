@@ -16,6 +16,7 @@ export async function saveReport(_: FormState, form: FormData): Promise<FormStat
       group_by: text(form, "group_by") ?? null,
       channel: text(form, "channel") ?? null,
       tenant_id: text(form, "tenant_id") ?? null,
+      product: (text(form, "product") ?? null) as In["product"],
       date_range: String(form.get("date_range")) as In["date_range"],
       schedule: String(form.get("schedule")) as In["schedule"],
     },

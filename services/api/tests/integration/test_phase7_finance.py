@@ -57,7 +57,8 @@ async def run_billing(client, as_user) -> list[dict]:
 async def credit_booking(client, as_user) -> dict:
     agent = as_user(SKY_AGENT)
     booking = await new_booking(client, agent, name="Invoice Test Ltd")
-    assert (await pay(client, agent, booking["id"], "credit")).status_code == 200
+    paid = await pay(client, agent, booking["id"], "credit")
+    assert paid.status_code == 200, paid.json()
     booking = await get_booking(client, agent, booking["id"])
     assert booking["status"] == "ticketed", booking["history"]
     return booking

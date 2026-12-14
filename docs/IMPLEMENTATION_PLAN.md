@@ -171,6 +171,22 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part H, agency polish, added 14 Dec 2026 (no migration):
+>   - Logo on customer PDFs: `app/core/images.py` decodes the brand's PNG/JPEG/WebP logo with Pillow (new
+>     dependency), flattens transparency onto white, shrinks it to at most 600 x 200 px and caches it in Redis by
+>     its storage path (`pdflogo:<path>`); `app/core/pdf.py` gained `Image` and `Document.image()` (RGB,
+>     FlateDecode XObject, embedded once). `documents._header` draws it top left (up to 160 x 44 pt). A logo that
+>     can't be fetched or read is left out. Unit tests: `tests/unit/test_pdf_images.py`.
+>   - Pricing rules: airline and cabin conditions in the agency's rule form; the API refuses airline, cabin or
+>     fare brand conditions on hotel, car and cruise rules.
+>   - Reports: `product` filter on `GET /v1/tenants/{id}/reports/sales` (and `finance.reports.sales`), kept by
+>     saved reports; `format=csv` on `GET /v1/tenants/{id}/payouts` and `GET /v1/partner/bookings` (limit up to
+>     1,000). Console: product select on the agency sales report, "Supplier cost" column, payouts and desk
+>     bookings CSV links.
+>   - Storefront: `currentTenant` awaits `connection()` so the API client's request ids are not read while
+>     prerendering (the "unstable Math.random()" warning).
+>   - Integration tests: `tests/integration/test_agency_polish.py`; the partner customer-list test searches by
+>     name instead of relying on the first page.
 > - Agency CRM part G, cruises with Traveltek and deposits, added 14 Dec 2026
 >   (migration `20261231000001_cruise_deposits.sql`):
 >   - `bookings.deposit_amount`, `balance_due_at`, `balance_paid_at`, `balance_reminded_at` (check: deposit below

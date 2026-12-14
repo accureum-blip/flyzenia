@@ -1,4 +1,5 @@
 """A small PDF writer for text documents (invoices, credit notes): A4 pages, Helvetica, no dependencies.
+Images (a brand's logo) are given already decoded as 8-bit RGB, zlib-compressed (see app.core.images).
 
 Text is encoded as Windows-1252 (the standard fonts' WinAnsi encoding), so £, € and accented Latin letters
 print; anything else becomes "?". Lines that do not fit are cut with an ellipsis rather than wrapped.
@@ -16,6 +17,14 @@ _AVG = {"F1": 0.52, "F2": 0.56}
 @dataclass
 class Page:
     ops: list[str] = field(default_factory=list)
+    images: list[int] = field(default_factory=list)   # indexes into Document.images
+
+
+@dataclass(frozen=True)
+class Image:
+    width: int            # pixels
+    height: int
+    rgb_zlib: bytes       # width * height * 3 bytes of RGB, zlib-compressed
 
 
 def _esc(text: str) -> bytes:
@@ -29,6 +38,7 @@ class Document:
 
     def __init__(self, title: str) -> None:
         self.title = title
+        self.images: list[Image] = []
         self.pages: list[Page] = []
         self.y = 0.0
         self.new_page()
@@ -83,6 +93,19 @@ class Document:
         top = A4[1] - MARGIN + 18
         self.pages[-1].ops.append(f"{r:.3f} {g:.3f} {b:.3f} rg 0 {top:.1f} {A4[0]} {height:.1f} re f 0 g")
 
+    def image(self, img: Image, x: float, top: float, max_w: float, max_h: float) -> float:
+        """Draw `img` with its top-left corner at (x, top), scaled to fit max_w x max_h; returns the height used."""
+        scale = min(max_w / img.width, max_h / img.height)
+        w, h = img.width * scale, img.height * scale
+        if img not in self.images:
+            self.images.append(img)
+        n = self.images.index(img)
+        page = self.pages[-1]
+        if n not in page.images:
+            page.images.append(n)
+        page.ops.append(f"q {w:.2f} 0 0 {h:.2f} {x:.2f} {top - h:.2f} cm /Im{n} Do Q")
+        return h
+
     def rule(self) -> None:
         self.pages[-1].ops.append(f"0.6 w {MARGIN} {self.y + 4:.1f} m {A4[0] - MARGIN} {self.y + 4:.1f} l S")
         self.y -= 6
@@ -105,15 +128,21 @@ class Document:
         pages_id = add(b"")
         f1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
         f2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        image_ids = [add(f"<< /Type /XObject /Subtype /Image /Width {img.width} /Height {img.height} "
+                         f"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode "
+                         f"/Length {len(img.rgb_zlib)} >>\nstream\n".encode() + img.rgb_zlib + b"\nendstream")
+                     for img in self.images]
         kids = []
         for n, page in enumerate(self.pages, start=1):
             footer = (f"BT /F1 8 Tf {MARGIN} 30 Td ({_esc(self.title).decode('latin-1')} - page {n} of "
                       f"{len(self.pages)}) Tj ET")
             stream = "\n".join([*page.ops, footer]).encode("latin-1")
             content = add(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+            xobjects = (" /XObject << " + " ".join(f"/Im{i} {image_ids[i]} 0 R" for i in page.images) + " >>"
+                        if page.images else "")
             kids.append(add(
                 f"<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 {A4[0]} {A4[1]}] /Contents {content} 0 R "
-                f"/Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >> >> >>".encode()))
+                f"/Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >>{xobjects} >> >>".encode()))
         objects[catalog - 1] = f"<< /Type /Catalog /Pages {pages_id} 0 R >>".encode()
         objects[pages_id - 1] = (f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] "
                                  f"/Count {len(kids)} >>").encode()

@@ -1,6 +1,7 @@
 import type { paths } from "@flyzenia/api-client";
 import { serverApi } from "@flyzenia/web-core/server";
 import { Suspense } from "react";
+import { CsvLink } from "@/components/finance-ui";
 import { STATUSES } from "@/lib/format";
 import { BookingTable, DeskRefused, Loading, one, type Query } from "../ui";
 
@@ -31,5 +32,13 @@ async function List({ searchParams }: { searchParams: Promise<Query> }) {
     status: one(q, "status") as ListQuery["status"], reference: one(q, "reference"), mine: one(q, "mine") === "true", limit: 100,
   };
   const { data, error } = await api.GET("/v1/partner/bookings", { params: { query } });
-  return data ? <BookingTable rows={data} /> : <DeskRefused error={error} />;
+  if (!data) return <DeskRefused error={error} />;
+  const csv = { status: query.status ?? undefined, reference: query.reference ?? undefined,
+                mine: query.mine ? "true" : undefined, limit: "1000", format: "csv" };
+  return (
+    <div className="flex flex-col gap-3">
+      <div><CsvLink path="/v1/partner/bookings" query={csv}>Download CSV (up to 1,000 bookings)</CsvLink></div>
+      <BookingTable rows={data} />
+    </div>
+  );
 }

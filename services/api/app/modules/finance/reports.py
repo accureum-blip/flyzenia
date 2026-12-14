@@ -28,7 +28,8 @@ SALES_KEYS = {
 
 
 async def sales(uow: UnitOfWork, group_by: str, date_from: date, date_to: date,
-                channel: str | None = None, tenant_id: UUID | None = None) -> list[SalesRow]:
+                channel: str | None = None, tenant_id: UUID | None = None,
+                product: str | None = None) -> list[SalesRow]:
     """Platform-wide, or one tenant's (a white-label brand's own report)."""
     key, label = SALES_KEYS[group_by]
     async with uow.system():
@@ -44,9 +45,11 @@ async def sales(uow: UnitOfWork, group_by: str, date_from: date, date_to: date,
             from reporting.booking_facts f
             where {PERIOD} and (cast(:ch as text) is null or f.channel = :ch)
               and (cast(:tenant as uuid) is null or f.tenant_id = :tenant)
+              and (cast(:product as text) is null or f.product = :product)
             group by {key}, f.currency
             order by f.currency, sum(f.total_amount) desc
-            """, {"f": date_from, "t": date_to, "ch": channel, "tenant": tenant_id})
+            """, {"f": date_from, "t": date_to, "ch": channel, "tenant": tenant_id,
+                    "product": product})
         return [SalesRow(**{**r._mapping, "currency": r.currency.strip()}) for r in rows]
 
 

@@ -144,6 +144,8 @@ export async function addRule(_: FormState, form: FormData): Promise<FormState> 
       conditions: {
         origin: opt(form, "origin")?.toUpperCase() ?? null,
         destination: opt(form, "destination")?.toUpperCase() ?? null,
+        carrier: opt(form, "carrier")?.toUpperCase() ?? null,
+        cabin: (opt(form, "cabin") ?? null) as "economy" | "premium_economy" | "business" | "first" | null,
       },
     },
   });

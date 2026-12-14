@@ -18,6 +18,7 @@ dependencies = [
   "python-multipart>=0.0.34",
   "dnspython>=2.9.2",
   "defusedxml>=0.7.1",
+  "pillow>=11",
 ]
 
 [dependency-groups]

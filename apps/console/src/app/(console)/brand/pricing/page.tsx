@@ -8,6 +8,8 @@ import { Loading, type Query } from "../../desk/ui";
 import { addRule, endRule } from "../actions";
 import { BrandHeader, brandContext, Hidden, Refused } from "../ui";
 
+const COND_LABEL: Record<string, string> = { origin: "from", destination: "to", carrier: "airline", cabin: "cabin" };
+
 export default function PricingPage({ searchParams }: PageProps<"/brand/pricing">) {
   return <Suspense fallback={<Loading />}><Pricing searchParams={searchParams} /></Suspense>;
 }
@@ -28,7 +30,8 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
       <p className="max-w-3xl text-slate-600">
         Your markup and service fee are added to the supplier price on your storefront, with separate rules for each
         product you sell (per passenger means per guest for hotels, cars and cruises). Where several rules match, the lowest
-        priority number wins; rules limited to a route beat general ones of the same priority only if their priority is lower.
+        priority number wins; rules limited to a route, airline or cabin beat general ones only if their priority is lower.
+        For hotels, cars and cruises, From is the city, pick-up place or port (To: the drop-off place); airline and cabin are for flights.
         Changes apply to new searches; booked trips keep their price. Amounts are in {b.settings.default_currency}.
       </p>
       {canManage && b.kind === "white_label" && (
@@ -50,6 +53,14 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
           <label className="flex items-center gap-1 pb-2"><input type="checkbox" name="per_passenger" /> per passenger</label>
           <Field label="From (IATA)"><input name="origin" maxLength={3} className={`${inputClass} w-20 uppercase`} /></Field>
           <Field label="To (IATA)"><input name="destination" maxLength={3} className={`${inputClass} w-20 uppercase`} /></Field>
+          <Field label="Airline (flights)"><input name="carrier" maxLength={2} minLength={2} placeholder="BA" className={`${inputClass} w-20 uppercase`} /></Field>
+          <Field label="Cabin (flights)">
+            <select name="cabin" defaultValue="" className={inputClass}>
+              <option value="">Any</option><option value="economy">Economy</option>
+              <option value="premium_economy">Premium economy</option><option value="business">Business</option>
+              <option value="first">First</option>
+            </select>
+          </Field>
           <Field label="Priority"><input name="priority" type="number" min="1" max="1000" defaultValue="10" className={`${inputClass} w-20`} /></Field>
           <Submit>Add rule</Submit>
         </ActionForm>
@@ -72,7 +83,7 @@ async function Pricing({ searchParams }: { searchParams: Promise<Query> }) {
                   {Number(r.percent) > 0 && `${Number(r.percent)} %`}{Number(r.percent) > 0 && Number(r.fixed_amount) > 0 && " + "}
                   {Number(r.fixed_amount) > 0 && money(r.fixed_amount, r.currency)}{r.per_passenger && " per passenger"}
                 </td>
-                <td className="pr-4">{Object.keys(r.conditions).length ? Object.entries(r.conditions).map(([k, v]) => `${k} ${v}`).join(", ") : `all ${r.product === "flight" || !r.product ? "flights" : `${r.product}s`}`}</td>
+                <td className="pr-4">{Object.keys(r.conditions).length ? Object.entries(r.conditions).map(([k, v]) => `${COND_LABEL[k] ?? k} ${v.replaceAll("_", " ")}`).join(", ") : `all ${r.product === "flight" || !r.product ? "flights" : `${r.product}s`}`}</td>
                 <td className="pr-4">{r.priority}</td>
                 <td className="pr-4">{when(r.effective_from)}</td>
                 <td className="pr-4">{r.in_force ? "in force" : `ended ${when(r.effective_to)}`}</td>

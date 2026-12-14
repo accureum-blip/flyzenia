@@ -37,6 +37,9 @@ class RuleIn(BaseModel):
             raise ValueError("give a percent or a fixed amount")
         if self.effective_to and self.effective_from and self.effective_to <= self.effective_from:
             raise ValueError("effective_to must be after effective_from")
+        c = self.conditions
+        if self.product != "flight" and (c.carrier or c.cabin or c.fare_brand):
+            raise ValueError("airline, cabin and fare brand conditions are for flights only")
         return self
 
 

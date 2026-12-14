@@ -3,6 +3,8 @@
 * itinerary: e-ticket and itinerary - passengers with ticket numbers, flights, seats and bags.
 * receipt: what the customer paid - fare, service fee, extras, payments and refunds.
 
+Both carry the brand's logo (top left) when it has one.
+
 The caller must be able to see the booking (the customer, the agency's staff or platform staff). The brand on a
 white-label booking is the agency (its name, colour, contact details and footer); otherwise the platform.
 """
@@ -14,9 +16,12 @@ from uuid import UUID
 
 from app.core.db import UnitOfWork
 from app.core.errors import Conflict
-from app.core.pdf import MARGIN, Document
+from app.core.images import logo_for_pdf
+from app.core.pdf import A4, MARGIN, Document, Image
+from app.core.runtime import runtime
 from app.modules.bookings import queries
 from app.modules.bookings.schemas import BookingOut
+from app.modules.whitelabel.brands import logo_url
 
 Kind = Literal["itinerary", "receipt"]
 
@@ -27,17 +32,19 @@ class Brand:
     color: str
     contact: str
     footer: str | None
+    logo: Image | None = None
 
 
 async def _brand(uow: UnitOfWork, tenant_id: UUID) -> Brand:
     async with uow.system():
         r = (await uow.execute(
             """select coalesce(b.display_name, t.name) as name, coalesce(b.primary_color, '#0f172a') as color,
-                      b.support_email::text as email, b.support_phone as phone, b.footer_text
+                      b.support_email::text as email, b.support_phone as phone, b.footer_text, b.logo_path
                from public.tenants t left join public.tenant_branding b on b.tenant_id = t.id
                where t.id = :t""", {"t": tenant_id})).one()
     contact = " · ".join(x for x in (r.email, r.phone) if x)
-    return Brand(name=r.name, color=r.color, contact=contact, footer=r.footer_text)
+    logo = await logo_for_pdf(runtime().redis, r.logo_path, logo_url(r.logo_path))
+    return Brand(name=r.name, color=r.color, contact=contact, footer=r.footer_text, logo=logo)
 
 
 def _amt(v: Decimal | str, currency: str) -> str:
@@ -51,6 +58,9 @@ START_END = {"hotel": ("Check-in", "Check-out"), "car": ("Pick-up", "Drop-off"),
 
 def _header(doc: Document, brand: Brand, heading: str, b: BookingOut) -> None:
     doc.band(brand.color)
+    if brand.logo is not None:
+        used = doc.image(brand.logo, MARGIN, A4[1] - MARGIN + 10, max_w=160, max_h=44)
+        doc.line(used, 2)
     doc.text(MARGIN, brand.name, size=16, bold=True, width=300)
     doc.text(360, heading, size=12, bold=True, width=185)
     doc.line(16, 8)

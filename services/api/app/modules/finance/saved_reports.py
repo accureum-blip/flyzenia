@@ -50,6 +50,8 @@ class SavedReportIn(BaseModel):
     group_by: str | None = Field(None, description="Grouping, as on the report page")
     channel: str | None = Field(None, max_length=20, description="sales: one channel only")
     tenant_id: UUID | None = Field(None, description="sales: one brand only; brand_sales: the brand (required)")
+    product: Literal["flight", "hotel", "car", "cruise"] | None = Field(None, description="sales, brand_sales: "
+                                                                                          "one product only")
     date_range: Range = "last_month"
     schedule: Schedule = "none"
 
@@ -105,13 +107,14 @@ async def run(uow: UnitOfWork, report: str, params: dict[str, Any], date_from: d
             return await reports.suppliers(uow, date_from, date_to)
         tenant = UUID(params["tenant_id"]) if params.get("tenant_id") else None
         return await reports.sales(uow, str(group), date_from, date_to, channel=params.get("channel"),
-                                   tenant_id=tenant)
+                                   tenant_id=tenant, product=params.get("product"))
     if report == "brand_sales":
         from app.modules.whitelabel import brands
 
         tenant_id = UUID(params["tenant_id"])
         await brands.require_brand(uow, tenant_id, "reports.read", staff_permission="reports.read")
-        return await reports.sales(uow, str(group), date_from, date_to, tenant_id=tenant_id)
+        return await reports.sales(uow, str(group), date_from, date_to, tenant_id=tenant_id,
+                                   product=params.get("product"))
     from app.modules.agency.access import load_agent
 
     return await reports.partner_sales(uow, await load_agent(uow), str(group), date_from, date_to)
@@ -155,7 +158,7 @@ async def list_saved(principal: CurrentPrincipal, uow: Uow) -> list[SavedReportO
 
 @router.post("", status_code=201, response_model=SavedReportOut, summary="Save a report (and optionally schedule it)")
 async def create_saved(body: SavedReportIn, principal: CurrentPrincipal, uow: Uow) -> SavedReportOut:
-    params = body.model_dump(mode="json", include={"group_by", "channel", "tenant_id"}, exclude_none=True)
+    params = body.model_dump(mode="json", include={"group_by", "channel", "tenant_id", "product"}, exclude_none=True)
     await run(uow, body.report, params, *period(body.date_range, datetime.now(UTC).date()))   # may raise 403
     async with uow.system():
         count = (await uow.execute("select count(*) from public.saved_reports where owner_user_id = :u",

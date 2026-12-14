@@ -67,7 +67,7 @@ agency chooses which of those its website sells; its website then shows a search
 | Agency adds a markup (percent and/or fixed) and service fees, added to every fare its customers see | Available (flights) |
 | Rules stop from a date; existing bookings keep their price | Available |
 | Markup per product (a different markup for hotels, cars and cruises) | Available: each rule is for one product; "per passenger" means per guest |
-| Markup by route, airline or cabin | **To build** (the pricing engine supports conditions; the agency screen does not expose them yet) |
+| Markup by route, airline or cabin | Available: a rule can be limited to a route (from/to), an airline and a cabin (airline and cabin for flights only; for hotels, cars and cruises "from" is the city, pick-up place or port) |
 
 How a price is built on an agency site, for example: the supplier fare is 400.00. The agency's markup of 8% adds
 32.00, and its service fee adds 10.00. **The customer pays 442.00.**
@@ -101,8 +101,8 @@ The agency's monthly bill from the platform is deducted from its earnings before
 |---|---|
 | Booking confirmed with the airline, e-ticket numbers issued and emailed | Available |
 | Airline schedule changes: customer emailed, accepts new times or cancels | Available (Duffel) |
-| Branded e-ticket and itinerary PDF (agency logo and contact details) | Available: agency name, brand colour, contact details and footer; download from the trip page and the console booking page. The logo is not printed yet |
-| Branded customer receipt or invoice PDF | Available: receipt with fare, service fee, extras, payments and refunds. Tax details on the receipt wait for open question 3 |
+| Branded e-ticket and itinerary PDF (agency logo and contact details) | Available: agency logo, name, brand colour, contact details and footer; download from the trip page and the console booking page |
+| Branded customer receipt or invoice PDF | Available: receipt with the agency logo, fare, service fee, extras, payments (deposit and balance for cruises) and refunds. Tax details on the receipt wait for open question 3 |
 | Hotel, car and cruise vouchers | Available: one voucher number per guest, emailed and as a PDF. Cruises booked on a deposit get their vouchers once the balance is paid |
 
 ### 2.8 After-sales
@@ -119,7 +119,7 @@ The agency's monthly bill from the platform is deducted from its earnings before
 |---|---|
 | Sales report: bookings, sales, markup, fees and refunds, by period | Available |
 | Earnings and settlement report | Available (My brand → Earnings, with CSV) |
-| Reports by product, and CSV export for every agency report | **To build** |
+| Reports by product, and CSV export for every agency report | Available: sales grouped by product or filtered to one product (also in saved and scheduled reports); CSV for sales, earnings, payouts and the agent desk's bookings |
 
 ---
 
@@ -136,6 +136,7 @@ The parts are ordered so that each one is usable on its own. Flights-only agenci
 | E. Hotels (done, waiting for Hotelbeds keys) | Hotelbeds connection, rooms and rates grouped per hotel, child ages, the hotel's notes and Hotelbeds voucher wording | Most requested after flights |
 | F. Cars (done, waiting for a CarTrawler account) | CarTrawler connection, one-way rentals, pick-up and drop-off times, driver age | |
 | G. Cruises (done, waiting for a Traveltek account) | Traveltek connection, cabin grades (the line assigns the cabin), deposit now and balance later, balance reminders, unpaid balances flagged for staff | |
+| H. Agency polish (done) | Agency logo on e-tickets, vouchers and receipts; markup by airline and cabin; sales by product; CSV for payouts and desk bookings | Needs no supplier or decision |
 
 ### Connecting Hotelbeds
 

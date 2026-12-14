@@ -165,7 +165,8 @@ async def test_agents_only_see_their_own_bookings(client, as_user, sign_in):
     theirs = [b["id"] for b in (await client.get("/v1/partner/bookings", headers=agent2)).json()]
     assert mine and not set(mine) & set(theirs)
     # Customers are shared across the partner.
-    names = {c["full_name"] for c in (await client.get("/v1/partner/customers", headers=agent2)).json()}
+    names = {c["full_name"] for c in (await client.get("/v1/partner/customers", headers=agent2,
+                                                         params={"q": "Hopper"})).json()}
     assert "Hopper Consulting" in names
 
 

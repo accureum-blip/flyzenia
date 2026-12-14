@@ -1,6 +1,7 @@
 import "server-only";
 import { createApiClient, type Schemas } from "@flyzenia/api-client";
 import { requestHost } from "@flyzenia/web-core/server";
+import { connection } from "next/server";
 import { cache } from "react";
 
 export type Tenant = Schemas["PublicTenant"];
@@ -8,6 +9,7 @@ export type Tenant = Schemas["PublicTenant"];
 /** Resolves the storefront brand (theme, currencies, products) from the request host, once per request (§4.5). */
 export const currentTenant = cache(async (): Promise<Tenant | null> => {
   const host = await requestHost();
+  await connection();   // per-request data: the API client's request ids must not be read while prerendering
   const api = createApiClient({ baseUrl: process.env.API_URL ?? "http://127.0.0.1:8000" });
   const { data } = await api.GET("/v1/tenants/resolve", { params: { query: { host } } });
   return data ?? null;

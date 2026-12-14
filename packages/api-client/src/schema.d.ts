@@ -12112,6 +12112,11 @@ export interface components {
              */
             tenant_id?: string | null;
             /**
+             * Product
+             * @description sales, brand_sales: one product only
+             */
+            product?: ("flight" | "hotel" | "car" | "cruise") | null;
+            /**
              * Date Range
              * @default last_month
              * @enum {string}
@@ -16519,6 +16524,7 @@ export interface operations {
                 customer_id?: string | null;
                 before?: string | null;
                 limit?: number;
+                format?: "json" | "csv";
             };
             header?: never;
             path?: never;
@@ -19483,6 +19489,8 @@ export interface operations {
                 from?: string | null;
                 to?: string | null;
                 format?: "json" | "csv";
+                /** @description Only this product */
+                product?: ("flight" | "hotel" | "car" | "cruise") | null;
             };
             header?: never;
             path: {
@@ -19659,7 +19667,9 @@ export interface operations {
     };
     brand_payouts_v1_tenants__tenant_id__payouts_get: {
         parameters: {
-            query?: never;
+            query?: {
+                format?: "json" | "csv";
+            };
             header?: never;
             path: {
                 tenant_id: string;

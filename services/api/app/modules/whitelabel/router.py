@@ -256,10 +256,13 @@ def _period(date_from: date | None, date_to: date | None) -> tuple[date, date]:
 async def brand_sales(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
                       group_by: Literal["route", "day", "month", "product"] = "day",
                       date_from: date | None = Query(None, alias="from"),
-                      date_to: date | None = Query(None, alias="to"), format: Format = "json"):
+                      date_to: date | None = Query(None, alias="to"), format: Format = "json",
+                      product: Literal["flight", "hotel", "car", "cruise"] | None = Query(
+                          None, description="Only this product")):
     await brands.require_brand(uow, tenant_id, "reports.read", staff_permission="reports.read")
-    rows = await reports.sales(uow, group_by, *_period(date_from, date_to), tenant_id=tenant_id)
-    return csv_response(rows, f"brand-sales-by-{group_by}.csv", SalesRow) if format == "csv" else rows
+    rows = await reports.sales(uow, group_by, *_period(date_from, date_to), tenant_id=tenant_id, product=product)
+    name = f"brand-sales-{product + '-' if product else ''}by-{group_by}.csv"
+    return csv_response(rows, name, SalesRow) if format == "csv" else rows
 
 
 @brand_router.post("/desk/customers", status_code=201, response_model=DeskCustomerOut,
@@ -302,9 +305,10 @@ async def brand_earnings(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow,
 
 
 @brand_router.get("/payouts", response_model=list[AgencyPayoutOut], summary="Payouts of the agency's earnings")
-async def brand_payouts(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -> list[AgencyPayoutOut]:
+async def brand_payouts(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow, format: Format = "json"):
     await brands.require_brand(uow, tenant_id, "invoices.read", staff_permission="tenants.read")
-    return await earnings.payouts(uow, tenant_id)
+    rows = await earnings.payouts(uow, tenant_id)
+    return csv_response(rows, "agency-payouts.csv", AgencyPayoutOut) if format == "csv" else rows
 
 
 @brand_router.get("/subscription", response_model=list[SubscriptionOut],
