@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { StaySearchForm, type StayDefaults } from "@/components/product-search";
 import { SearchFormFallback } from "@/components/search-form";
+import { ResultPhoto } from "@/components/result-photo";
 import { StaySummary } from "@/components/stay-summary";
 import { day, money } from "@/lib/format";
 import { productMeta, type ProductMeta } from "@/lib/products";
+import { carPhoto, hotelPhoto } from "@/lib/result-photos";
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -89,8 +91,10 @@ async function Results({ m, q }: { m: ProductMeta; q: Query }) {
 }
 
 function OfferCard({ offer, m }: { offer: Schemas["ProductOfferOut"]; m: ProductMeta }) {
+  const car = m.key === "car";
   return (
-    <article className="grid overflow-hidden rounded-2xl border bg-white md:grid-cols-[1fr_14rem]">
+    <article className={`grid overflow-hidden rounded-2xl border bg-white ${car ? "md:grid-cols-[14rem_1fr_14rem]" : "md:grid-cols-[1fr_14rem]"}`}>
+      {car && <ResultPhoto photo={carPhoto(offer)} alt={offer.name} stockLabel="Example of this car type" className="h-44 md:h-full md:min-h-40" />}
       <div className="p-5 sm:px-7"><StaySummary offer={offer} m={m} /></div>
       <div className="flex flex-col justify-center gap-3 border-t bg-slate-50/70 p-5 md:border-l md:border-t-0 md:text-right">
         <div className="text-3xl font-semibold tabular-nums text-slate-900">
@@ -125,7 +129,10 @@ function HotelCard({ rooms, m }: { rooms: Offer[]; m: ProductMeta }) {
   const stars = Number(first.facts.stars ?? 0);
   return (
     <article className="overflow-hidden rounded-2xl border bg-white">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 p-5 sm:px-7">
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:px-7">
+        <ResultPhoto photo={hotelPhoto(first)} alt={first.name} stockLabel="Illustrative photo"
+                     className="h-44 shrink-0 rounded-xl sm:h-32 sm:w-48" />
+        <div className="flex flex-1 flex-wrap items-baseline justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">
             {first.name} {stars > 0 && <span className="text-amber-500" aria-label={`${stars} stars`}>{"★".repeat(stars)}</span>}
@@ -135,6 +142,7 @@ function HotelCard({ rooms, m }: { rooms: Offer[]; m: ProductMeta }) {
         </div>
         <p className="text-sm text-slate-500">from <span className="text-xl font-semibold text-slate-900">
           {money(first.price.total_amount, first.price.currency)}</span></p>
+        </div>
       </div>
       <ul className="divide-y border-t">
         {rooms.map((r) => (
