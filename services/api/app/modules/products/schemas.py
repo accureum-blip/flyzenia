@@ -20,6 +20,8 @@ class ProductSearchRequest(BaseModel):
     adults: int = Field(1, ge=1, le=9)
     children: int = Field(0, ge=0, le=8)
     rooms: int = Field(1, ge=1, le=5, description="Hotels only")
+    child_ages: list[int] = Field(default_factory=list, max_length=8,
+                                  description="Age of each child (0-17), in order; default 8 each")
 
     @field_validator("location", mode="before")
     @classmethod
@@ -34,6 +36,12 @@ class ProductSearchRequest(BaseModel):
             raise ValueError("end_date must be after start_date")
         if self.end_date - self.start_date > timedelta(days=60):
             raise ValueError("at most 60 days")
+        if self.child_ages and len(self.child_ages) != self.children:
+            raise ValueError("give one age per child")
+        if any(not 0 <= a <= 17 for a in self.child_ages):
+            raise ValueError("child ages are 0 to 17")
+        if self.rooms > self.adults:
+            raise ValueError("at least one adult per room")
         return self
 
 

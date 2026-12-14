@@ -53,6 +53,24 @@ class Document:
         data = _esc(text).decode("latin-1")
         self.pages[-1].ops.append(f"BT /{font} {size} Tf {x:.1f} {self.y:.1f} Td ({data}) Tj ET")
 
+    def paragraph(self, x: float, text: str, *, width: float, size: float = 9) -> None:
+        """Word-wrapped text over as many lines (and pages) as it needs."""
+        limit = max(int(width / (size * _AVG["F1"])), 10)
+        for block in text.splitlines() or [""]:
+            words, current = block.split(), ""
+            lines = []
+            for w in words:
+                if current and len(current) + 1 + len(w) > limit:
+                    lines.append(current)
+                    current = w
+                else:
+                    current = f"{current} {w}".strip()
+            lines.append(current)
+            for ln in lines:
+                self.ensure(size + 3)
+                self.text(x, ln, size=size, width=width)
+                self.line(size, 3)
+
     def line(self, size: float = 10, gap: float = 4) -> None:
         self.y -= size + gap
 

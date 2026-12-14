@@ -33768,6 +33768,15 @@
             "title": "Rooms",
             "description": "Hotels only",
             "default": 1
+          },
+          "child_ages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Child Ages",
+            "description": "Age of each child (0-17), in order; default 8 each"
           }
         },
         "type": "object",

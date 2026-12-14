@@ -78,7 +78,7 @@ def _footer(doc: Document, brand: Brand, note: str) -> None:
         doc.line(8)
 
 
-def voucher_pdf(b: BookingOut, brand: Brand) -> bytes:
+def voucher_pdf(b: BookingOut, brand: Brand, supplier_note: str | None = None) -> bytes:
     """Hotels, cars and cruises: one voucher with the stay, rental or cabin, and the guests."""
     doc = Document(f"{brand.name} voucher {b.reference}")
     _header(doc, brand, "VOUCHER", b)
@@ -94,15 +94,21 @@ def voucher_pdf(b: BookingOut, brand: Brand) -> bytes:
         doc.line(9, 8)
         rows = [(start, f"{item.departure_at:%a %d %b %Y %H:%M}" if item.departure_at else ""),
                 (end, f"{item.arrival_at:%a %d %b %Y %H:%M}" if item.arrival_at else "")]
-        rows += [(k.replace("_", " ").capitalize(), str(v)) for k, v in stay.facts.items()]
+        long = {k: str(v) for k, v in stay.facts.items() if len(str(v)) > 70}
+        rows += [(k.replace("_", " ").capitalize(), str(v)) for k, v in stay.facts.items() if k not in long]
         if stay.features:
             rows.append(("Included", ", ".join(stay.features)))
         for label, value in rows:
             doc.row([(MARGIN, 120, label, "left"), (172, 373, value, "left")])
         doc.line(4, 10)
+        for key, value in long.items():   # e.g. the supplier's rate comments, shown in full
+            doc.text(MARGIN, key.replace("_", " ").capitalize(), size=9, bold=True)
+            doc.line(9, 3)
+            doc.paragraph(MARGIN, value, width=495, size=8)
+            doc.line(2, 4)
         if stay.cancellation_policy:
-            doc.text(MARGIN, f"Cancellation: {stay.cancellation_policy}", size=8, width=495)
-            doc.line(8, 10)
+            doc.paragraph(MARGIN, f"Cancellation: {stay.cancellation_policy}", width=495, size=8)
+            doc.line(2, 8)
 
     doc.text(MARGIN, "Guests", size=11, bold=True)
     doc.line(11, 6)
@@ -113,13 +119,16 @@ def voucher_pdf(b: BookingOut, brand: Brand) -> bytes:
         name = " ".join(x for x in ((p.title or "").capitalize(), p.given_name, p.family_name.upper()) if x)
         doc.row([(MARGIN, 250, name, "left"), (305, 80, p.passenger_type, "left"),
                  (390, 155, p.ticket_number or "not issued yet", "left")])
+    if supplier_note:
+        doc.line(4, 6)
+        doc.paragraph(MARGIN, supplier_note, width=495, size=8)
     _footer(doc, brand, "Show this voucher on arrival with photo ID for the lead guest. Times are local.")
     return doc.render()
 
 
-def itinerary_pdf(b: BookingOut, brand: Brand) -> bytes:
+def itinerary_pdf(b: BookingOut, brand: Brand, supplier_note: str | None = None) -> bytes:
     if b.product != "flight":
-        return voucher_pdf(b, brand)
+        return voucher_pdf(b, brand, supplier_note)
     doc = Document(f"{brand.name} itinerary {b.reference}")
     _header(doc, brand, "E-TICKET AND ITINERARY", b)
 
@@ -220,7 +229,10 @@ async def render(uow: UnitOfWork, booking_id: UUID, kind: Kind) -> tuple[str, by
     brand = await _brand(uow, b.tenant_id)
     if kind == "itinerary":
         name = "itinerary" if b.product == "flight" else "voucher"
-        return f"{name}-{b.reference}.pdf", itinerary_pdf(b, brand)
+        async with uow.system():
+            note = (await uow.execute("select supplier_meta ->> 'voucher_note' from public.bookings where id = :b",
+                                      {"b": booking_id})).scalar()
+        return f"{name}-{b.reference}.pdf", itinerary_pdf(b, brand, note)
     async with uow.system():
         s = (await uow.execute("select fees_amount, extras_amount from public.booking_commercial_snapshots "
                                "where booking_id = :b", {"b": booking_id})).one()

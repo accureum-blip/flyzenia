@@ -171,6 +171,18 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part E, hotels with Hotelbeds, added 13 Dec 2026 (no migration):
+>   - `app/suppliers/hotelbeds.py` (adapter `hotelbeds`, product hotel; settings base_url, max_hotels; secrets
+>     api_key, secret; requests signed with X-Signature = sha256(key + secret + unix time)). Availability
+>     `POST /hotel-api/1.0/hotels`, price `POST /checkrates`, book `POST /bookings` (clientReference = our
+>     reference; idempotent by listing today's bookings), status `GET /bookings/{ref}`, cancel
+>     `DELETE /bookings/{ref}?cancellationFlag=CANCELLATION` (penalty from Hotelbeds or the stored policies),
+>     check `GET /status`. One offer per room rate (up to 6 per hotel), grouped by the `hotel_id` fact. Rate
+>     comments and taxes payable at the hotel are shown at checkout and on the voucher; the Hotelbeds
+>     "Payable through ..." wording is kept in supplier meta (`voucher_note`) and printed on the voucher.
+>     Unit tests: `tests/unit/test_hotelbeds.py` (recorded-style responses; no live keys yet).
+>   - Product search takes `child_ages`; the storefront asks for each child's age and groups hotel rooms per hotel.
+>   - `Document.paragraph` wraps long text in PDFs.
 > - Agency CRM part D, multi-product foundation, added 13 Dec 2026 (migration `20261230000001_multi_product.sql`:
 >   product checks on suppliers, bookings, booking items, pricing rules and searches; `reporting.booking_facts.product`):
 >   - `app/suppliers/products.py` is the hotel, car and cruise supplier contract; `mock_products.py` the test

@@ -10,6 +10,8 @@ from redis.asyncio import Redis
 from app.suppliers.base import FlightProvider
 from app.suppliers.duffel import LIVE_URL as DUFFEL_URL
 from app.suppliers.duffel import DuffelProvider
+from app.suppliers.hotelbeds import TEST_URL as HOTELBEDS_TEST_URL
+from app.suppliers.hotelbeds import HotelbedsProvider
 from app.suppliers.mock import MockFlightProvider
 from app.suppliers.mock_products import MockProductProvider
 from app.suppliers.products import Product, ProductProvider
@@ -108,6 +110,19 @@ ADAPTERS: dict[str, AdapterInfo] = {
                          "changes."),
         ),
     ),
+    "hotelbeds": AdapterInfo(
+        key="hotelbeds", name="Hotelbeds hotels", product="hotel",
+        description="Hotelbeds APItude Booking API: hotel availability, rate check, booking, booking detail and "
+                    "cancellation. Rooms and rates per hotel, board types, cancellation policies, vouchers.",
+        fields=(
+            SettingField("base_url", "API URL", "url", True, HOTELBEDS_TEST_URL,
+                         "Test: https://api.test.hotelbeds.com. Live: https://api.hotelbeds.com (after Hotelbeds "
+                         "certifies the integration)."),
+            SettingField("api_key", "API key", "secret", True, None, "From the Hotelbeds developer portal"),
+            SettingField("secret", "Secret", "secret", True, None, "Shown with the API key"),
+            SettingField("max_hotels", "Max hotels per search", "number", False, "30"),
+        ),
+    ),
     "mock_hotel": AdapterInfo(
         key="mock_hotel", name="Test hotels (development)", product="hotel",
         description="Built-in fictional hotels for trying the hotel pipeline end to end. Needs no credentials.",
@@ -125,8 +140,13 @@ ADAPTERS: dict[str, AdapterInfo] = {
 MOCK_PRODUCT_ADAPTERS: dict[str, Product] = {"mock_hotel": "hotel", "mock_car": "car", "mock_cruise": "cruise"}
 
 
+PRODUCT_ADAPTERS = {"hotelbeds", *MOCK_PRODUCT_ADAPTERS}
+
+
 def build_product_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
                            secrets: Mapping[str, Any] | None = None) -> ProductProvider:
+    if adapter == "hotelbeds":
+        return HotelbedsProvider(code, settings or {}, secrets or {})
     if adapter in MOCK_PRODUCT_ADAPTERS:
         return MockProductProvider(code, MOCK_PRODUCT_ADAPTERS[adapter], redis)
     raise ValueError(f"no hotel, car or cruise adapter registered for '{adapter}'")
@@ -140,7 +160,7 @@ def build_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str,
         return XmlAgencyProvider(code, settings or {}, secrets or {})
     if adapter == "duffel":
         return DuffelProvider(code, settings or {}, secrets or {})
-    if adapter in MOCK_PRODUCT_ADAPTERS:
+    if adapter in PRODUCT_ADAPTERS:
         # Hotels, cars and cruises share the booking calls (book, retrieve, ticket, cancel, check) with flights,
         # so fulfilment and connection tests use them through this contract; search and price go through
         # build_product_provider.

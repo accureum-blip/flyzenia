@@ -29,6 +29,7 @@ class ProductSearchCriteria:
     adults: int = 1
     children: int = 0
     rooms: int = 1                # hotels only
+    child_ages: list[int] = field(default_factory=list)   # one per child when given (suppliers price by age)
 
 
 @dataclass(frozen=True)

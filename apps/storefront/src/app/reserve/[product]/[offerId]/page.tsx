@@ -56,6 +56,15 @@ async function Checkout({ params }: { params: Promise<{ product: string; offerId
         <h1 className="text-3xl font-semibold">Review and book</h1>
         <StaySummary offer={offer} m={m} />
         <p className="text-sm text-slate-600">{offer.cancellation_policy}</p>
+        {offer.facts.pay_at_hotel != null && (
+          <p className="text-sm text-amber-800">Payable at the hotel on arrival: {String(offer.facts.pay_at_hotel)}</p>
+        )}
+        {offer.facts.rate_comments != null && (
+          <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+            <div className="mb-1 font-medium text-slate-800">Important information from the hotel</div>
+            <p className="whitespace-pre-line">{String(offer.facts.rate_comments)}</p>
+          </div>
+        )}
         <div className="flex justify-end border-t pt-3 text-sm">
           <span>Total <strong>{money(offer.price.total_amount, offer.price.currency)}</strong> incl. taxes and fees</span>
         </div>

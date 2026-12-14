@@ -10855,6 +10855,11 @@ export interface components {
              * @default 1
              */
             rooms: number;
+            /**
+             * Child Ages
+             * @description Age of each child (0-17), in order; default 8 each
+             */
+            child_ages?: number[];
         };
         /** ProductSearchResponse */
         ProductSearchResponse: {

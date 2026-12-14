@@ -108,7 +108,8 @@ class MockProductProvider:
             start_at = datetime.combine(start, time(15), UTC)
             end_at = datetime.combine(end, time(11), UTC)
             features = ["Free Wi-Fi", board] + (["Pool"] if stars >= 4 else [])
-            details = {"stars": stars, "room": room, "board": board, "rooms": rooms, "nights": days,
+            details = {"hotel_id": f"mock:{loc}:{a}", "stars": stars, "room": room, "board": board, "rooms": rooms,
+                       "nights": days,
                        "address": f"{10 + a} Harbour Street, {loc}", "check_in": "15:00", "check_out": "11:00"}
         elif self.product == "car":
             name, category, daily = CARS[a]

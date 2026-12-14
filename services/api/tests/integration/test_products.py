@@ -61,6 +61,7 @@ async def test_customer_books_pays_and_cancels_a_hotel(client, as_user):
     item = booking["items"][0]
     assert item["product_type"] == "hotel" and item["stay"]["name"] == offer["name"] and item["segments"] == []
     assert item["origin"] == item["destination"] == "LIS"
+    assert "hotel_id" in offer["facts"] and "hotel_id" not in item["stay"]["facts"]   # grouping only
 
     # Priced with the platform's hotel markup (10%), not the flight rules (5% markup, B2C booking fee).
     snap = await snapshot(booking["id"])

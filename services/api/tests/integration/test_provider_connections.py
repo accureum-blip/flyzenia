@@ -103,3 +103,20 @@ async def test_search_attribution_is_internal(client, as_user):
 
     offer = await client.get(f"/v1/flights/offers/{agent['offers'][0]['id']}", headers=as_user(AGENT))
     assert offer.json()["source"]["code"] == "mock"
+
+
+async def test_hotelbeds_connection_is_a_hotel_supplier(client, as_user):
+    admin = as_user(ADMIN)
+    hb = next(a for a in (await client.get("/v1/admin/providers/adapters", headers=admin)).json()
+              if a["key"] == "hotelbeds")
+    assert hb["product"] == "hotel" and {f["key"] for f in hb["fields"] if f["kind"] == "secret"} == {"api_key", "secret"}
+    code = f"hb_{uuid.uuid4().hex[:8]}"
+    try:
+        res = await client.post("/v1/admin/providers", headers=admin, json={
+            "code": code, "name": "Hotelbeds (it)", "adapter": "hotelbeds", "environment": "test",
+            "values": {"base_url": "https://api.test.hotelbeds.com", "api_key": "k-123456", "secret": "s-abcdef"}})
+        assert res.status_code == 201, res.json()
+        assert res.json()["product"] == "hotel" and "s-abcdef" not in res.text
+        assert sorted(res.json()["secrets_set"]) == ["api_key", "secret"]
+    finally:
+        await _cleanup(code)

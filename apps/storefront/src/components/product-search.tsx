@@ -18,6 +18,7 @@ export interface StayDefaults {
   adults?: string;
   children?: string;
   rooms?: string;
+  child_ages?: string;
 }
 
 type Tab = "flight" | ProductKey;
@@ -52,12 +53,16 @@ export function StaySearchForm({ product, defaults = {} }: { product: ProductKey
   const router = useRouter();
   const m = PRODUCT_META[product];
   const nights = product === "cruise" ? 7 : product === "car" ? 5 : 3;
+  const [children, setChildren] = useState(Number(defaults.children ?? 0));
+  const ages = (defaults.child_ages ?? "").split(",").filter(Boolean);
 
   function submit(form: FormData) {
     const params = new URLSearchParams();
     for (const [k, v] of form.entries()) {
-      if (typeof v === "string" && v !== "") params.set(k, k === "location" ? v.toUpperCase().trim() : v);
+      if (typeof v === "string" && v !== "" && k !== "age") params.set(k, k === "location" ? v.toUpperCase().trim() : v);
     }
+    const childAges = form.getAll("age").map(String);
+    if (childAges.length) params.set("child_ages", childAges.join(","));
     router.push(`/search/${product}?${params.toString()}`);
   }
 
@@ -82,7 +87,8 @@ export function StaySearchForm({ product, defaults = {} }: { product: ProductKey
         </select>
       </Labelled>
       <Labelled label="Children" className="md:col-span-3">
-        <select name="children" defaultValue={defaults.children ?? "0"} className={input} aria-label="Children">
+        <select name="children" value={children} onChange={(e) => setChildren(Number(e.target.value))}
+                className={input} aria-label="Children">
           {[0, 1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} child{n === 1 ? "" : "ren"}</option>)}
         </select>
       </Labelled>
@@ -93,6 +99,17 @@ export function StaySearchForm({ product, defaults = {} }: { product: ProductKey
           </select>
         </Labelled>
       ) : <div className="hidden md:col-span-3 md:block" />}
+      {children > 0 && (
+        <div className="flex flex-wrap items-end gap-3 md:col-span-12">
+          {Array.from({ length: children }, (_, i) => (
+            <Labelled key={i} label={`Child ${i + 1} age`}>
+              <select name="age" defaultValue={ages[i] ?? "8"} className={`${input} w-28`} aria-label={`Child ${i + 1} age`}>
+                {Array.from({ length: 18 }, (_, a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </Labelled>
+          ))}
+        </div>
+      )}
       <div className="flex items-end md:col-span-3">
         <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-accent px-5 py-3 font-semibold text-white">
           {m.search}

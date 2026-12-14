@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { StaySearchForm, type StayDefaults } from "@/components/product-search";
 import { SearchFormFallback } from "@/components/search-form";
 import { StaySummary } from "@/components/stay-summary";
-import { money } from "@/lib/format";
+import { day, money } from "@/lib/format";
 import { productMeta, type ProductMeta } from "@/lib/products";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -28,7 +28,7 @@ async function Page({ params, searchParams }: { params: Promise<{ product: strin
   if (!m) notFound();
   const q = await searchParams;
   const defaults: StayDefaults = Object.fromEntries(
-    ["location", "start_date", "end_date", "adults", "children", "rooms"].map((k) => [k, one(q, k)]),
+    ["location", "start_date", "end_date", "adults", "children", "rooms", "child_ages"].map((k) => [k, one(q, k)]),
   );
   return (
     <>
@@ -58,7 +58,8 @@ async function Results({ m, q }: { m: ProductMeta; q: Query }) {
   const { data, error } = await api.POST("/v1/products/{product}/search", {
     params: { path: { product: m.key } },
     body: { location, start_date: start, end_date: end, adults: Number(one(q, "adults") ?? 2),
-            children: Number(one(q, "children") ?? 0), rooms: Number(one(q, "rooms") ?? 1) },
+            children: Number(one(q, "children") ?? 0), rooms: Number(one(q, "rooms") ?? 1),
+            child_ages: (one(q, "child_ages") ?? "").split(",").filter(Boolean).map(Number) },
   });
   if (error || !data) {
     const code = (error as { code?: string } | undefined)?.code;
@@ -75,7 +76,9 @@ async function Results({ m, q }: { m: ProductMeta; q: Query }) {
           <span className="font-semibold text-slate-700">{data.offers.length}</span> options · prices include taxes and fees
         </p>
       </div>
-      {data.offers.map((o) => <OfferCard key={o.id} offer={o} m={m} />)}
+      {m.key === "hotel"
+        ? groupByHotel(data.offers).map((rooms) => <HotelCard key={rooms[0].id} rooms={rooms} m={m} />)
+        : data.offers.map((o) => <OfferCard key={o.id} offer={o} m={m} />)}
     </section>
   );
 }
@@ -94,6 +97,58 @@ function OfferCard({ offer, m }: { offer: Schemas["ProductOfferOut"]; m: Product
         <Link href={`/reserve/${m.key}/${offer.id}`}
               className="rounded-xl bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white">Select →</Link>
       </div>
+    </article>
+  );
+}
+
+type Offer = Schemas["ProductOfferOut"];
+
+/** A hotel's rooms and rates together (offers sharing the `hotel_id` fact), cheapest hotel first. */
+function groupByHotel(offers: Offer[]): Offer[][] {
+  const groups = new Map<string, Offer[]>();
+  for (const o of offers) {
+    const key = String(o.facts.hotel_id ?? `${o.name}|${o.location}`);
+    groups.set(key, [...(groups.get(key) ?? []), o]);
+  }
+  return [...groups.values()]
+    .map((g) => g.sort((a, b) => Number(a.price.total_amount) - Number(b.price.total_amount)))
+    .sort((a, b) => Number(a[0].price.total_amount) - Number(b[0].price.total_amount));
+}
+
+function HotelCard({ rooms, m }: { rooms: Offer[]; m: ProductMeta }) {
+  const first = rooms[0];
+  const stars = Number(first.facts.stars ?? 0);
+  return (
+    <article className="overflow-hidden rounded-2xl border bg-white">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 p-5 sm:px-7">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-900">
+            {first.name} {stars > 0 && <span className="text-amber-500" aria-label={`${stars} stars`}>{"★".repeat(stars)}</span>}
+          </h3>
+          <p className="text-sm text-slate-600">{String(first.facts.area ?? first.facts.address ?? first.location_name)}</p>
+          <p className="text-sm text-slate-600">{m.start} {day(first.start_at)} · {m.end} {day(first.end_at)}</p>
+        </div>
+        <p className="text-sm text-slate-500">from <span className="text-xl font-semibold text-slate-900">
+          {money(first.price.total_amount, first.price.currency)}</span></p>
+      </div>
+      <ul className="divide-y border-t">
+        {rooms.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 sm:px-7">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium text-slate-900">{String(r.facts.room ?? r.category)}</div>
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {r.facts.board != null && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{String(r.facts.board)}</span>}
+                <span className={`rounded-full px-2 py-0.5 ${r.refundable ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                  {r.refundable ? "Free cancellation" : "Non-refundable"}
+                </span>
+                {r.facts.pay_at_hotel != null && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">+ {String(r.facts.pay_at_hotel)} at the hotel</span>}
+              </div>
+            </div>
+            <div className="text-lg font-semibold tabular-nums text-slate-900">{money(r.price.total_amount, r.price.currency)}</div>
+            <Link href={`/reserve/${m.key}/${r.id}`} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">Select</Link>
+          </li>
+        ))}
+      </ul>
     </article>
   );
 }

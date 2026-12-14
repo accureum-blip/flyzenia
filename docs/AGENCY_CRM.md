@@ -51,7 +51,7 @@ Fares come from the master CRM's supplier connections. The agency never needs it
 | Product | Status | What is needed |
 |---|---|---|
 | Flights | Available | Duffel, XML.Agency, and mock in development. Seats and bags are available on Duffel. |
-| Hotels | Working with test hotels | Search, booking, payment, vouchers and cancellation work end to end with the built-in test supplier. Needs a real hotel supplier API (for example Hotelbeds, Expedia Rapid or Duffel Stays), plus room choice and richer hotel pages (part E) |
+| Hotels | Available with Hotelbeds (needs your Hotelbeds keys) | Hotelbeds connection: hotel search by city, every room and rate per hotel, board, cancellation terms, taxes payable at the hotel, the hotel's own notes, booking, vouchers and cancellation. Test hotels also remain for development. Live use needs Hotelbeds to certify the integration |
 | Cars | Working with test cars | Same, with the built-in test car rental supplier. Needs a real car rental API and different pick-up and drop-off places (part F) |
 | Cruises | Working with test cruises | Same, with the built-in test cruise supplier. Needs a cruise supplier (few offer open APIs), plus deposits and cabin choice (part G) |
 
@@ -133,13 +133,27 @@ The parts are ordered so that each one is usable on its own. Flights-only agenci
 | B. Agency earnings and payouts (done) | Earnings per booking, refund adjustments, settlement statement net of platform bills, payout records, earnings report | Needed for "platform collects, pays agency" |
 | C. Agency desk and documents (done) | Agent desk and customer list for agency staff; branded e-ticket, itinerary and receipt PDFs | Day-to-day agency work |
 | D. Multi-product foundation (done) | One booking pipeline for hotels, cars and cruises with built-in test suppliers: search, booking, payment, vouchers, cancellation, markup per product, reports by product | Shared by hotels, cars and cruises |
-| E. Hotels | Connect the first real hotel supplier; room choice and hotel pages | Most requested after flights |
+| E. Hotels (done, waiting for Hotelbeds keys) | Hotelbeds connection, rooms and rates grouped per hotel, child ages, the hotel's notes and Hotelbeds voucher wording | Most requested after flights |
 | F. Cars | Connect the first real car supplier; different drop-off place | |
 | G. Cruises | Connect a cruise supplier; deposits and cabin choice | Depends on supplier access |
 
+### Connecting Hotelbeds
+
+1. Get test keys (API key and secret) from the Hotelbeds developer portal.
+2. In the master CRM, API connections → Add: choose "Hotelbeds hotels", paste the key and secret, keep the test URL.
+3. Test the connection, enable it, and turn it on for the channels that should sell it (b2c, white-label).
+4. Allow hotels for an agency (Agency access) and tick hotels in its storefront settings.
+5. Before going live, Hotelbeds reviews the booking flow (certification); then switch the URL to the live one and
+   use the live keys.
+
+Limits for now: the adults must be spread evenly over the rooms, and searches with children are for one room.
+Prices are Hotelbeds net rates in the account's currency; the agency's and platform's hotel markups are added.
+
 ## 4. Open questions
 
-1. **Hotel, car and cruise suppliers:** which companies, and are contracts or API keys already in place?
+1. **Hotel, car and cruise suppliers:** hotels use Hotelbeds; test keys come from the Hotelbeds developer portal,
+   and going live needs a Hotelbeds contract and their certification of the booking flow. Car and cruise
+   suppliers are still to be chosen.
 2. **Payouts:** how often (weekly or monthly), by what method (bank transfer), and is there a minimum amount?
 3. **Agency invoices to customers:** should receipts show the agency's company and tax details, and which taxes
    apply to the agency's markup?

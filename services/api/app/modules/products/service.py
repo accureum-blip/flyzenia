@@ -44,6 +44,7 @@ from app.suppliers.base import SupplierError, SupplierRejected
 from app.suppliers.products import Product, ProductOffer, ProductSearchCriteria
 
 log = get_logger(__name__)
+INTERNAL_FACTS = {"hotel_id"}   # used to group rooms on results pages; not for the voucher
 
 
 async def search(uow: UnitOfWork, ctx: SalesContext, product: Product,
@@ -159,7 +160,7 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
     expires_at = min(s.expires_at, datetime.now(UTC) + PAYMENT_WINDOW)
     details = {"name": s.name, "category": s.category, "location": s.location, "location_name": s.location_name,
                "features": s.features, "cancellation_policy": s.cancellation_policy, "refundable": s.refundable,
-               "facts": s.details, "guests": s.guests}
+               "facts": {k: v for k, v in s.details.items() if k not in INTERNAL_FACTS}, "guests": s.guests}
     async with uow.system():
         booking_id = await insert_header(
             uow, ctx, who or Attribution(), body.contact, customer_id, status="pending_payment",
