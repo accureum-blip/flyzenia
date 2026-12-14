@@ -6,14 +6,32 @@ import subprocess
 from collections.abc import AsyncIterator, Callable, Coroutine
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
+from sqlalchemy.engine import make_url
 
 from app.core.config import get_settings
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 PASSWORD = "Password123!"
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _refuse_remote_targets() -> None:
+    """These tests create and delete data. A developer's .env may point at a hosted project (staging or production);
+    never run against one."""
+    settings = get_settings()
+    targets = {"DATABASE_URL": make_url(settings.database_url.get_secret_value()).host,
+               "SUPABASE_URL": urlsplit(settings.supabase_url).hostname}
+    remote = [name for name, host in targets.items() if host not in LOCAL_HOSTS]
+    if remote:
+        pytest.exit(f"Integration tests only run against the local Supabase stack; {', '.join(remote)} point elsewhere. "
+                    "Unset them (or override them with the local values) to run the tests.", returncode=2)
+
+
+_refuse_remote_targets()
 
 
 @functools.cache

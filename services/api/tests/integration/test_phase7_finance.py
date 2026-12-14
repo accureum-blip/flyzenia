@@ -22,6 +22,7 @@ from tests.integration.test_phase4_commercials import (
     new_booking,
     pay,
     reconcile,
+    roomy_limit,
     set_credit,
 )
 from tests.integration.test_phase6_resellers import MERIDIAN_AGENT
@@ -283,7 +284,8 @@ async def test_overdue_invoice_pauses_credit_and_sends_reminders(client, as_user
 
         # Finance can switch the pause off for this partner (null grace).
         res = await client.put(f"/v1/admin/partners/{SKYLINE}/credit", headers=as_user(FINANCE), json={
-            "credit_limit": "5000", "status": "active", "payment_terms_days": 30, "overdue_grace_days": None})
+            "credit_limit": str(await roomy_limit(client, as_user)), "status": "active", "payment_terms_days": 30,
+            "overdue_grace_days": None})
         assert res.status_code == 200 and not res.json()["credit"]["paused_for_overdue"]
         booking = await new_booking(client, agent, name="Overdue Ltd")
         assert (await pay(client, agent, booking["id"], "credit")).status_code == 200

@@ -66,7 +66,15 @@ async def adjust(client, as_user, amount, reason="test correction"):
     return res.json()
 
 
-async def set_credit(client, as_user, limit="5000", status="active"):
+async def roomy_limit(client, as_user) -> Decimal:
+    """Credit bookings across the suite (and earlier runs on the same database) add up on Skyline's account: a fixed
+    limit runs out. Room for another 5,000 above what is already used or held."""
+    funds = (await client.get(f"/v1/admin/partners/{SKYLINE}/funds", headers=as_user(FINANCE))).json()["credit"]
+    return (Decimal(funds["used"]) + Decimal(funds["held"]) + Decimal(5000)).quantize(Decimal("0.01"))
+
+
+async def set_credit(client, as_user, limit=None, status="active"):
+    limit = await roomy_limit(client, as_user) if limit is None else limit
     res = await client.put(f"/v1/admin/partners/{SKYLINE}/credit", headers=as_user(FINANCE),
                            json={"credit_limit": str(limit), "status": status, "payment_terms_days": 30})
     assert res.status_code == 200, res.json()
