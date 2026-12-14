@@ -40,7 +40,7 @@ Decisions this plan is based on (13 Dec 2026):
 
 | Feature | Status |
 |---|---|
-| Own domain with HTTPS, logo, colours, content, currencies | Available |
+| Own domain with HTTPS, logo, colours, content, currencies | Available: the agency asks for its domain once its logo and name are set; the platform approves it (see *Agency domains* below) |
 | Customer accounts, guest checkout, saved travellers, "My trips" | Available |
 | Marketing channels the agency can join | Available |
 
@@ -203,6 +203,30 @@ can change it later per agency ("Allow own branding" / "Withdraw own branding").
   has set one), otherwise the platform's.
 - Partners that signed up directly with the platform may always set their own brand.
 - Withdrawing keeps the saved brand, so allowing it again restores it.
+
+### Agency domains: asked for by the agency, approved by the platform
+
+Every agency's website answers on its platform address (`<code>.<WHITE_LABEL_BASE_DOMAIN>`). For its own domain,
+for example `travel.theiragency.com`:
+
+1. **The agency brands itself first.** Under My brand → Theme & settings it adds its logo and brand name. Until then
+   My brand → Domains says what is missing and refuses the request.
+2. **The agency asks for the domain** under My brand → Domains ("Ask for domain"). It shows as *waiting for
+   approval*, with no DNS records yet.
+3. **The master CRM reviews it** under Platform → Domain requests. Each request shows the agency's logo, its brand
+   name and who asked. Staff with `tenants.manage` approve it or reject it with a reason.
+   - **Rejected:** the agency is emailed the reason and sees it on the Domains page. It may remove the request and
+     ask again, or ask for another domain. A rejected request does not reserve the name.
+   - **Approved:** the agency is emailed the DNS records, which also appear on its Domains page:
+     - an **A record** pointing the domain at the server's IP address (`EDGE_IP`);
+     - or, for a subdomain, a **CNAME** to `EDGE_HOSTNAME` instead;
+     - a **TXT record** `_flyzenia-verify.<domain>` that proves the domain is theirs.
+4. **The records are checked automatically** every few minutes for three days ("Check now" checks at once). Once
+   they are found the domain is *verified* and the website opens on it. HTTPS is issued on the first visit, and the
+   certificate is checked daily.
+
+Staff adding a domain for an agency themselves (opening the brand from White-label brands) skip the approval step.
+Domains that were already added before approval existed keep their status.
 
 ## 4. Open questions
 

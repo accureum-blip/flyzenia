@@ -178,6 +178,7 @@ CONSOLE_URL=http://localhost:3001
 STOREFRONT_URL=http://localhost:3000
 WHITE_LABEL_BASE_DOMAIN=localhost
 EDGE_HOSTNAME=edge.flyzenia.local
+EDGE_IP=
 DOMAIN_VERIFICATION=mock
 
 # Mailpit (§5)

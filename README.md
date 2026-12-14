@@ -212,8 +212,9 @@ existing partners on the partner page. Links follow the same rules: same currenc
 - **Storefront.** Open <http://demo.localhost:3000>. Each request is themed from its host. Shoppers pick a
   currency when the brand sells in more than one. Unknown or suspended hosts show "storefront unavailable".
 - **Custom domains.**
-  - The brand points a CNAME at `EDGE_HOSTNAME` and publishes the TXT record
-    `_flyzenia-verify.<domain>`. A job re-checks pending domains every 5 minutes, and **Check now** checks
+  - The agency asks for its domain once its logo and name are set; staff approve it under Platform → Domain
+    requests. The agency then points an A record at `EDGE_IP` (or a CNAME at `EDGE_HOSTNAME`) and publishes the
+    TXT record `_flyzenia-verify.<domain>`. A job re-checks pending domains every 5 minutes, and **Check now** checks
     straight away.
   - Locally, `DOMAIN_VERIFICATION=mock` accepts names under `.test` and `.localhost`.
   - At the edge, `infra/Caddyfile.example` issues TLS on demand, only for domains that

@@ -2,7 +2,8 @@
 # API approves: /v1/edge/tls-allowed answers 200 only for verified domains of live brands, so nobody can make the
 # edge request certificates for arbitrary names.
 #
-# Brands point their custom domain (a CNAME) at EDGE_HOSTNAME and publish the TXT record shown in the console.
+# Once the platform approves a brand's domain, the brand points it at this edge (an A record to EDGE_IP, or a CNAME
+# to EDGE_HOSTNAME) and publishes the TXT record shown in the console.
 
 {
 	on_demand_tls {

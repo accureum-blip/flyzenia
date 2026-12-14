@@ -9249,7 +9249,7 @@
         "tags": [
           "brand"
         ],
-        "summary": "Add a custom domain",
+        "summary": "Ask for a custom domain (platform staff approve it; staff adding one approve it at once)",
         "operationId": "add_domain_v1_tenants__tenant_id__domains_post",
         "parameters": [
           {
@@ -10965,6 +10965,167 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgencySupplierOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/domain-requests": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Agencies' custom domains (default: those waiting for approval)",
+        "operationId": "domain_requests_v1_admin_domain_requests_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "requested",
+                "rejected",
+                "pending",
+                "verified",
+                "failed",
+                "all"
+              ],
+              "type": "string",
+              "default": "requested",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DomainRequest"
+                  },
+                  "title": "Response Domain Requests V1 Admin Domain Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/domain-requests/{domain_id}/approve": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Approve an agency's domain; they are emailed the DNS records",
+        "operationId": "approve_domain_v1_admin_domain_requests__domain_id__approve_post",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainRequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/domain-requests/{domain_id}/reject": {
+      "post": {
+        "tags": [
+          "tenants"
+        ],
+        "summary": "Reject an agency's domain with a reason they see",
+        "operationId": "reject_domain_v1_admin_domain_requests__domain_id__reject_post",
+        "parameters": [
+          {
+            "name": "domain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Domain Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainRequest"
                 }
               }
             }
@@ -26264,6 +26425,7 @@
           "type": {
             "type": "string",
             "enum": [
+              "A",
               "CNAME",
               "TXT"
             ],
@@ -26276,6 +26438,12 @@
           "value": {
             "type": "string",
             "title": "Value"
+          },
+          "alternative": {
+            "type": "boolean",
+            "title": "Alternative",
+            "description": "Use instead of the A record (for a subdomain such as www)",
+            "default": false
           }
         },
         "type": "object",
@@ -26457,11 +26625,14 @@
           "status": {
             "type": "string",
             "enum": [
+              "requested",
+              "rejected",
               "pending",
               "verified",
               "failed"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "requested: waiting for platform approval; rejected: see review_note; pending: approved, waiting for the DNS records"
           },
           "is_primary": {
             "type": "boolean",
@@ -26577,6 +26748,30 @@
               }
             ],
             "title": "Certificate Error"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note",
+            "description": "Why the platform rejected the domain (or its approval note)"
           }
         },
         "type": "object",
@@ -26594,6 +26789,262 @@
           "dns_records"
         ],
         "title": "DomainOut"
+      },
+      "DomainRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "custom"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "rejected",
+              "pending",
+              "verified",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "requested: waiting for platform approval; rejected: see review_note; pending: approved, waiting for the DNS records"
+          },
+          "is_primary": {
+            "type": "boolean",
+            "title": "Is Primary"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "check_attempts": {
+            "type": "integer",
+            "title": "Check Attempts"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "dns_records": {
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            },
+            "type": "array",
+            "title": "Dns Records",
+            "description": "What the brand must publish (custom domains)"
+          },
+          "certificate": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "waiting",
+              "active",
+              "expiring",
+              "error"
+            ],
+            "title": "Certificate",
+            "description": "HTTPS certificate at the edge (custom domains)",
+            "default": "not_applicable"
+          },
+          "certificate_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Expires At"
+          },
+          "certificate_issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Issuer"
+          },
+          "certificate_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Checked At"
+          },
+          "certificate_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificate Error"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note",
+            "description": "Why the platform rejected the domain (or its approval note)"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_code": {
+            "type": "string",
+            "title": "Tenant Code"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "tenant_status": {
+            "type": "string",
+            "title": "Tenant Status"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By",
+            "description": "Email of the agency user who asked for it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "kind",
+          "status",
+          "is_primary",
+          "verified_at",
+          "last_checked_at",
+          "check_attempts",
+          "last_error",
+          "created_at",
+          "dns_records",
+          "tenant_id",
+          "tenant_code",
+          "tenant_name",
+          "tenant_status",
+          "logo_url",
+          "display_name"
+        ],
+        "title": "DomainRequest"
+      },
+      "DomainReview": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Required when rejecting; shown to the agency"
+          }
+        },
+        "type": "object",
+        "title": "DomainReview"
       },
       "DownloadLink": {
         "properties": {

@@ -2572,7 +2572,7 @@ export interface paths {
         /** Storefront domains and the DNS records needed */
         get: operations["list_domains_v1_tenants__tenant_id__domains_get"];
         put?: never;
-        /** Add a custom domain */
+        /** Ask for a custom domain (platform staff approve it; staff adding one approve it at once) */
         post: operations["add_domain_v1_tenants__tenant_id__domains_post"];
         delete?: never;
         options?: never;
@@ -3019,6 +3019,57 @@ export interface paths {
         /** Allow or block a supplier for this brand */
         put: operations["put_agency_supplier_v1_admin_tenants__tenant_id__suppliers__provider_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/domain-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agencies' custom domains (default: those waiting for approval) */
+        get: operations["domain_requests_v1_admin_domain_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/domain-requests/{domain_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an agency's domain; they are emailed the DNS records */
+        post: operations["approve_domain_v1_admin_domain_requests__domain_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/domain-requests/{domain_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an agency's domain with a reason they see */
+        post: operations["reject_domain_v1_admin_domain_requests__domain_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8072,11 +8123,17 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "CNAME" | "TXT";
+            type: "A" | "CNAME" | "TXT";
             /** Name */
             name: string;
             /** Value */
             value: string;
+            /**
+             * Alternative
+             * @description Use instead of the A record (for a subdomain such as www)
+             * @default false
+             */
+            alternative: boolean;
         };
         /** Document */
         Document: {
@@ -8151,9 +8208,10 @@ export interface components {
             kind: "platform" | "custom";
             /**
              * Status
+             * @description requested: waiting for platform approval; rejected: see review_note; pending: approved, waiting for the DNS records
              * @enum {string}
              */
-            status: "pending" | "verified" | "failed";
+            status: "requested" | "rejected" | "pending" | "verified" | "failed";
             /** Is Primary */
             is_primary: boolean;
             /** Verified At */
@@ -8189,6 +8247,104 @@ export interface components {
             certificate_checked_at?: string | null;
             /** Certificate Error */
             certificate_error?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /**
+             * Review Note
+             * @description Why the platform rejected the domain (or its approval note)
+             */
+            review_note?: string | null;
+        };
+        /** DomainRequest */
+        DomainRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Domain */
+            domain: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "platform" | "custom";
+            /**
+             * Status
+             * @description requested: waiting for platform approval; rejected: see review_note; pending: approved, waiting for the DNS records
+             * @enum {string}
+             */
+            status: "requested" | "rejected" | "pending" | "verified" | "failed";
+            /** Is Primary */
+            is_primary: boolean;
+            /** Verified At */
+            verified_at: string | null;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Check Attempts */
+            check_attempts: number;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Dns Records
+             * @description What the brand must publish (custom domains)
+             */
+            dns_records: components["schemas"]["DnsRecord"][];
+            /**
+             * Certificate
+             * @description HTTPS certificate at the edge (custom domains)
+             * @default not_applicable
+             * @enum {string}
+             */
+            certificate: "not_applicable" | "waiting" | "active" | "expiring" | "error";
+            /** Certificate Expires At */
+            certificate_expires_at?: string | null;
+            /** Certificate Issuer */
+            certificate_issuer?: string | null;
+            /** Certificate Checked At */
+            certificate_checked_at?: string | null;
+            /** Certificate Error */
+            certificate_error?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /**
+             * Review Note
+             * @description Why the platform rejected the domain (or its approval note)
+             */
+            review_note?: string | null;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Code */
+            tenant_code: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Tenant Status */
+            tenant_status: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Requested By
+             * @description Email of the agency user who asked for it
+             */
+            requested_by?: string | null;
+        };
+        /** DomainReview */
+        DomainReview: {
+            /**
+             * Note
+             * @description Required when rejecting; shown to the agency
+             */
+            note?: string | null;
         };
         /** DownloadLink */
         DownloadLink: {
@@ -20303,6 +20459,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencySupplierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    domain_requests_v1_admin_domain_requests_get: {
+        parameters: {
+            query?: {
+                status?: "requested" | "rejected" | "pending" | "verified" | "failed" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainRequest"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_domain_v1_admin_domain_requests__domain_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainRequest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_domain_v1_admin_domain_requests__domain_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainRequest"];
                 };
             };
             /** @description Validation Error */

@@ -171,6 +171,17 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency domain approval, added 14 Dec 2026 (migration `20270102000001_domain_approval.sql`):
+>   - `tenant_domains.status` adds `requested` and `rejected`; `reviewed_by`, `reviewed_at`, `review_note` (a
+>     rejection needs one).
+>   - `POST /v1/tenants/{id}/domains` from a brand user creates a `requested` domain and needs the brand's logo and
+>     name (`branding_incomplete`); platform staff (`tenants.manage`) adding one approve it at once. Unapproved
+>     domains show no DNS records and cannot be checked (`domain_not_approved`).
+>   - `GET /v1/admin/domain-requests?status=`, `POST /v1/admin/domain-requests/{id}/approve|reject` (emails
+>     `domain_approved` with the records, `domain_rejected` with the reason).
+>   - `EDGE_IP` (IPv4): approved domains show an A record to it, with the CNAME to `EDGE_HOSTNAME` as the
+>     alternative. Without it only the CNAME is shown.
+>   - Console: Platform → Domain requests; My brand → Domains shows the request state and the reason.
 > - Distributor agencies' own branding, added 14 Dec 2026 (migration `20270101000001_partner_branding.sql`):
 >   - `b2b_partner_relationships.allow_own_branding` (default off) and `b2b_partner_branding` (display name,
 >     logo path in the public `branding` bucket under `partners/<id>/`, colour, support email and phone, footer;

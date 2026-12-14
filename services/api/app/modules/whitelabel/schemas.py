@@ -120,16 +120,19 @@ class DomainIn(BaseModel):
 
 
 class DnsRecord(BaseModel):
-    type: Literal["CNAME", "TXT"]
+    type: Literal["A", "CNAME", "TXT"]
     name: str
     value: str
+    alternative: bool = Field(False, description="Use instead of the A record (for a subdomain such as www)")
 
 
 class DomainOut(BaseModel):
     id: UUID
     domain: str
     kind: Literal["platform", "custom"]
-    status: Literal["pending", "verified", "failed"]
+    status: Literal["requested", "rejected", "pending", "verified", "failed"] = Field(
+        description="requested: waiting for platform approval; rejected: see review_note; pending: approved, "
+                    "waiting for the DNS records")
     is_primary: bool
     verified_at: datetime | None
     last_checked_at: datetime | None
@@ -143,6 +146,22 @@ class DomainOut(BaseModel):
     certificate_issuer: str | None = None
     certificate_checked_at: datetime | None = None
     certificate_error: str | None = None
+    reviewed_at: datetime | None = None
+    review_note: str | None = Field(None, description="Why the platform rejected the domain (or its approval note)")
+
+
+class DomainRequest(DomainOut):
+    tenant_id: UUID
+    tenant_code: str
+    tenant_name: str
+    tenant_status: str
+    logo_url: str | None
+    display_name: str
+    requested_by: str | None = Field(None, description="Email of the agency user who asked for it")
+
+
+class DomainReview(BaseModel):
+    note: str | None = Field(None, max_length=500, description="Required when rejecting; shown to the agency")
 
 
 # ------------------------------------------------------------ suppliers --

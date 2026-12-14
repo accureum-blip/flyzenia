@@ -370,6 +370,7 @@ left at its development default, or while `JOBS_MODE` is not `celery` or `DOMAIN
 | `STOREFRONT_URL` | `https://www.flyzenia.com` (the scheme and port are reused for brand domains) |
 | `WHITE_LABEL_BASE_DOMAIN` | `brands.flyzenia.com` (brands get `<code>.brands.flyzenia.com`) |
 | `EDGE_HOSTNAME` | `edge.flyzenia.com` (brands CNAME their domains here) |
+| `EDGE_IP` | the edge's public IPv4, e.g. an Elastic IP (agencies point an A record here once their domain is approved) |
 | `DOMAIN_VERIFICATION` | `dns` |
 | `CORS_ORIGINS` | `["https://console.flyzenia.com","https://www.flyzenia.com"]` |
 | `SMTP_ENABLED` | `true` (or `false` until G1 is done) |
@@ -772,6 +773,7 @@ All settings are in `services/api/app/core/config.py`; names are case-insensitiv
 | `JWT_AUDIENCE` / `JWT_ISSUER` | `authenticated` / derived | leave as is |
 | `CONSOLE_URL`, `STOREFRONT_URL` | localhost | public URLs |
 | `WHITE_LABEL_BASE_DOMAIN`, `EDGE_HOSTNAME`, `DOMAIN_VERIFICATION` | `localhost`, `edge.flyzenia.local`, `mock` | `dns` outside local/test |
+| `EDGE_IP` | empty | IPv4 of the edge; empty shows agencies only the CNAME |
 | `PARTNER_APPLICATION_RATE_LIMIT` | `5` | per IP per hour |
 | `REQUIRE_MFA_FOR_STAFF` | `false` | `true` in production |
 | `JOBS_MODE` | `celery` | must be `celery` outside local/test |

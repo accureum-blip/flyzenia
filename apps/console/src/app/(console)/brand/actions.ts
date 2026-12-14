@@ -78,7 +78,11 @@ export async function addDomain(_: FormState, form: FormData): Promise<FormState
     body: { domain: String(form.get("domain") ?? "") },
   });
   refresh();
-  return error || !data ? problem(error) : { ok: `Added ${data.domain}: publish the DNS records below, then check` };
+  return error || !data ? problem(error) : {
+    ok: data.status === "requested"
+      ? `Asked for ${data.domain}: Flyzenia will review it and email you the DNS records once approved`
+      : `Added ${data.domain}: publish the DNS records below, then check`,
+  };
 }
 
 const domain = (form: FormData) => ({ ...tenant(form), domain_id: String(form.get("domain_id")) });

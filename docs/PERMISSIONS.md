@@ -149,7 +149,8 @@ the API and RLS policies both call it.
   subscription bills (`invoices.read`). Brand admins can invite only `tenant_admin` or `tenant_staff`, and never a
   role above their own.
 - `tenant_staff` can read bookings, customers and reports.
-- Platform staff manage brands with `tenants.manage` (`b2b_manager`). `tenants.read` lets operations and finance
+- Platform staff manage brands with `tenants.manage` (`b2b_manager`), which includes approving or rejecting agencies'
+  domain requests (`tenants.read` sees the queue). `tenants.read` lets operations and finance
   see the brand list. Subscription bills use the platform's `invoices.read` and `invoices.manage`.
 - Console audiences: **internal** pages are for platform staff only. The **brand** audience (the *My brand* group)
   appears for brand users, and for staff who open a brand with `?tenant=<id>`.

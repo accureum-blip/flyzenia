@@ -1,7 +1,8 @@
+import ipaddress
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_PII_KEY = "ZGV2LW9ubHktcGlpLWtleS0zMmJ5dGVzLWxvbmctISE="  # base64 of 32 bytes; dev only
@@ -43,6 +44,9 @@ class Settings(BaseSettings):
     # .localhost and .test as correctly configured and every other domain as missing its record.
     white_label_base_domain: str = "localhost"
     edge_hostname: str = "edge.flyzenia.local"
+    # The edge's public IPv4 address, shown to agencies as an A record once the platform approves their domain
+    # (the CNAME to edge_hostname is offered as the alternative). Empty: only the CNAME is shown.
+    edge_ip: str = ""
     domain_verification: Literal["dns", "mock"] = "mock"
     storefront_url: str = "http://localhost:3000"
 
@@ -93,6 +97,14 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000", "http://localhost:3001",
                                  "http://127.0.0.1:3000", "http://127.0.0.1:3001"]
     )
+
+    @field_validator("edge_ip")
+    @classmethod
+    def _ipv4(cls, v: str) -> str:
+        v = v.strip()
+        if v and not isinstance(ipaddress.ip_address(v), ipaddress.IPv4Address):
+            raise ValueError("EDGE_IP must be an IPv4 address")
+        return v
 
     @model_validator(mode="after")
     def _no_dev_secrets_outside_local(self) -> "Settings":

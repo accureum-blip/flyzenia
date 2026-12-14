@@ -145,3 +145,23 @@ export async function recordPayout(_: FormState, form: FormData): Promise<FormSt
   const bills = data.bill_numbers.length ? ` after deducting ${data.bill_numbers.join(", ")}` : "";
   return { ok: `${data.payout_number}: ${data.amount} ${data.currency} to send${bills}` };
 }
+
+/** Staff: approve an agency's domain request (they are emailed the DNS records). */
+export async function approveDomain(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/admin/domain-requests/{domain_id}/approve", {
+    params: { path: { domain_id: String(form.get("domain_id")) } }, body: { note: text(form, "note") ?? null },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `${data.domain} approved: the agency has been sent the DNS records` };
+}
+
+/** Staff: reject an agency's domain request with a reason they see. */
+export async function rejectDomain(_: FormState, form: FormData): Promise<FormState> {
+  const api = await serverApi();
+  const { data, error } = await api.POST("/v1/admin/domain-requests/{domain_id}/reject", {
+    params: { path: { domain_id: String(form.get("domain_id")) } }, body: { note: text(form, "note") ?? null },
+  });
+  refresh();
+  return error || !data ? problem(error) : { ok: `${data.domain} rejected` };
+}

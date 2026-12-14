@@ -18,7 +18,7 @@ from app.core.csvout import Format, csv_response
 from app.core.db import UnitOfWork, Uow
 from app.core.errors import Unprocessable
 from app.core.idempotency import run_idempotent
-from app.core.permissions import require_permission
+from app.core.permissions import enforce_staff_mfa, require_permission
 from app.modules.bookings.schemas import BookingOut
 from app.modules.finance import reports
 from app.modules.finance.schemas import SalesRow
@@ -48,6 +48,8 @@ from app.modules.whitelabel.schemas import (
     DeskCustomerOut,
     DomainIn,
     DomainOut,
+    DomainRequest,
+    DomainReview,
     PayByLinkIn,
     PaymentLinkIn,
     PaymentLinkOut,
@@ -139,10 +141,13 @@ async def list_domains(tenant_id: UUID, principal: CurrentPrincipal, uow: Uow) -
     return await domains.list_domains(uow, tenant_id)
 
 
-@brand_router.post("/domains", status_code=201, response_model=DomainOut, summary="Add a custom domain")
+@brand_router.post("/domains", status_code=201, response_model=DomainOut,
+                   summary="Ask for a custom domain (platform staff approve it; staff adding one approve it at once)")
 async def add_domain(tenant_id: UUID, body: DomainIn, principal: CurrentPrincipal, uow: Uow) -> DomainOut:
     await brands.require_brand(uow, tenant_id)
-    return await domains.add_domain(uow, tenant_id, body.domain, max_custom=await _custom_domain_limit(uow, tenant_id))
+    as_staff = await uow.has_permission("tenants.manage", "platform", None)
+    return await domains.add_domain(uow, tenant_id, body.domain, max_custom=await _custom_domain_limit(uow, tenant_id),
+                                    approved=as_staff)
 
 
 @brand_router.post("/domains/{domain_id}/verify", response_model=DomainOut, summary="Check the DNS record now")
@@ -404,6 +409,34 @@ async def put_agency_supplier(tenant_id: UUID, provider_id: UUID, body: AgencySu
     await require_permission(uow, "tenants.manage")
     await brands.require_brand(uow, tenant_id, staff_permission="tenants.manage")
     return await access.set_supplier_allowed(uow, tenant_id, provider_id, body.allowed)
+
+
+@admin_router.get("/domain-requests", response_model=list[DomainRequest],
+                  summary="Agencies' custom domains (default: those waiting for approval)")
+async def domain_requests(principal: CurrentPrincipal, uow: Uow,
+                          status: Literal["requested", "rejected", "pending", "verified", "failed", "all"] = "requested"
+                          ) -> list[DomainRequest]:
+    await require_permission(uow, "tenants.read")
+    return await domains.list_requests(uow, None if status == "all" else status)
+
+
+@admin_router.post("/domain-requests/{domain_id}/approve", response_model=DomainRequest,
+                   summary="Approve an agency's domain; they are emailed the DNS records")
+async def approve_domain(domain_id: UUID, body: DomainReview, principal: CurrentPrincipal, uow: Uow) -> DomainRequest:
+    await require_permission(uow, "tenants.manage")
+    enforce_staff_mfa(uow)
+    return await domains.approve(uow, domain_id, (body.note or "").strip() or None)
+
+
+@admin_router.post("/domain-requests/{domain_id}/reject", response_model=DomainRequest,
+                   summary="Reject an agency's domain with a reason they see")
+async def reject_domain(domain_id: UUID, body: DomainReview, principal: CurrentPrincipal, uow: Uow) -> DomainRequest:
+    await require_permission(uow, "tenants.manage")
+    enforce_staff_mfa(uow)
+    reason = (body.note or "").strip()
+    if len(reason) < 3:
+        raise Unprocessable("Give the agency a reason", extra={"code": "reason_required"})
+    return await domains.reject(uow, domain_id, reason)
 
 
 @admin_router.post("/tenants/{tenant_id}/activate", response_model=TenantDetail, summary="Put the brand live")

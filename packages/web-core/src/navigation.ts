@@ -121,6 +121,7 @@ export const consoleNavigation: NavGroup[] = [
     items: [
       { label: "White-label brands", href: "/tenants", anyOf: ["tenants.read"], audience: "internal" },
       { label: "Subscription plans", href: "/tenants/plans", anyOf: ["tenants.read"], audience: "internal" },
+      { label: "Domain requests", href: "/tenants/domains", anyOf: ["tenants.read"], audience: "internal" },
       { label: "API clients", href: "/api-clients", anyOf: ["api_clients.manage"], audience: "internal" },
       { label: "API plans", href: "/api-clients/plans", anyOf: ["api_clients.manage"], audience: "internal" },
       { label: "Flight providers", href: "/providers", anyOf: ["providers.read"] },

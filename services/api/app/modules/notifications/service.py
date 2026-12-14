@@ -140,6 +140,15 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     "tenant_invitation": ("You're invited to manage {brand}",
                           "Hi {name},\n\nYou have been invited to manage the {brand} travel storefront as {role}.\n\n"
                           "Set your password and sign in: {link}\n\nThis link can be used once."),
+    "domain_approved": ("Your domain {domain} is approved",
+                        "Hello {name},\n\nFlyzenia has approved {domain} for your website. Add these records at "
+                        "your DNS provider:\n\n{records}\n\nWe check them every few minutes. Once they are in "
+                        "place your website opens on {domain} with HTTPS. You can follow progress in the console "
+                        "under My brand > Domains.\n\nThank you."),
+    "domain_rejected": ("Your domain {domain} was not approved",
+                        "Hello {name},\n\nFlyzenia could not approve {domain} for your website.\n\n"
+                        "Reason: {reason}\n\nYou can ask again, or for another domain, in the console under "
+                        "My brand > Domains.\n\nThank you."),
     "tenant_bill_issued": ("Subscription bill {bill_number}: {total} {currency} due {due_date}",
                            "Hello {name},\n\nYour white-label subscription bill {bill_number} for {period} is ready "
                            "in the console under Billing.\n\nTotal: {total} {currency}\nDue: {due_date}\n\n"

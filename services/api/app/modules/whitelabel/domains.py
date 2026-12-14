@@ -1,7 +1,9 @@
 """Storefront domains (blueprint §4.5): a platform subdomain per brand plus verified custom domains.
 
-A custom domain is proven by a TXT record `_flyzenia-verify.<domain>` = `flyzenia-verify=<token>` and served by
-pointing a CNAME at the edge. The edge (e.g. Caddy on-demand TLS) asks `tls_allowed` before issuing a certificate,
+An agency asks for a custom domain; platform staff approve it (or reject it with a reason) before the agency is shown
+the DNS records. Staff adding a domain for a brand approve it as they add it. The domain is proven by a TXT record
+`_flyzenia-verify.<domain>` = `flyzenia-verify=<token>` and served by an A record to the edge's IP (or a CNAME to
+the edge's host name). The edge (e.g. Caddy on-demand TLS) asks `tls_allowed` before issuing a certificate,
 so certificates exist only for verified domains of active brands.
 """
 
@@ -17,7 +19,8 @@ from app.core.errors import Conflict, NotFound, Unprocessable
 from app.core.jobs import job
 from app.core.logging import get_logger
 from app.core.runtime import runtime
-from app.modules.whitelabel.schemas import DnsRecord, DomainOut
+from app.modules.notifications.service import queue_email
+from app.modules.whitelabel.schemas import DnsRecord, DomainOut, DomainRequest
 
 log = get_logger(__name__)
 
@@ -51,11 +54,22 @@ def platform_domain(code: str) -> str:
     return f"{code}.{get_settings().white_label_base_domain}"
 
 
+NOT_APPROVED = ("requested", "rejected")
+
+
+def dns_records(domain: str, token: str) -> list[DnsRecord]:
+    """An A record to the edge's IP (when configured) with the CNAME as the alternative, and the TXT proof."""
+    settings = get_settings()
+    records = [DnsRecord(type="A", name=domain, value=settings.edge_ip)] if settings.edge_ip else []
+    records.append(DnsRecord(type="CNAME", name=domain, value=settings.edge_hostname, alternative=bool(records)))
+    records.append(DnsRecord(type="TXT", name=txt_name(domain), value=txt_value(token)))
+    return records
+
+
 def _records(r: Any) -> list[DnsRecord]:
-    if r.kind == "platform":
+    if r.kind == "platform" or r.status in NOT_APPROVED:
         return []
-    return [DnsRecord(type="CNAME", name=r.domain, value=get_settings().edge_hostname),
-            DnsRecord(type="TXT", name=txt_name(r.domain), value=txt_value(r.verification_token))]
+    return dns_records(str(r.domain), r.verification_token)
 
 
 CERT_EXPIRING = timedelta(days=14)
@@ -75,14 +89,19 @@ def certificate_state(r: Any, now: datetime | None = None) -> str:
     return "waiting" if settling or not r.cert_error else "error"
 
 
-def _out(r: Any) -> DomainOut:
+def _fields(r: Any) -> dict[str, Any]:
     state = certificate_state(r)
-    return DomainOut(id=r.id, domain=str(r.domain), kind=r.kind, status=r.status, is_primary=r.is_primary,
+    return dict(id=r.id, domain=str(r.domain), kind=r.kind, status=r.status, is_primary=r.is_primary,
                      verified_at=r.verified_at, last_checked_at=r.last_checked_at, check_attempts=r.check_attempts,
                      last_error=r.last_error, created_at=r.created_at, dns_records=_records(r),
                      certificate=state, certificate_expires_at=r.cert_expires_at, certificate_issuer=r.cert_issuer,
                      certificate_checked_at=r.cert_checked_at,
-                     certificate_error=r.cert_error if state in ("error", "waiting") else None)
+                     certificate_error=r.cert_error if state in ("error", "waiting") else None,
+                     reviewed_at=r.reviewed_at, review_note=r.review_note)
+
+
+def _out(r: Any) -> DomainOut:
+    return DomainOut(**_fields(r))
 
 
 async def list_domains(uow: UnitOfWork, tenant_id: UUID) -> list[DomainOut]:
@@ -145,7 +164,8 @@ async def _check(uow: UnitOfWork, row: Any) -> bool:
             {"id": row.id, "now": now})
         log.info("domain_verified", domain=str(row.domain))
         return True
-    give_up = now - row.created_at > GIVE_UP_AFTER
+    started = max(row.created_at, row.reviewed_at or row.created_at)
+    give_up = now - started > GIVE_UP_AFTER
     await uow.execute(
         """update public.tenant_domains set last_checked_at = :now, check_attempts = check_attempts + 1,
                   last_error = :e, status = case when :give_up then 'failed' else status end where id = :id""",
@@ -159,6 +179,8 @@ async def verify_now(uow: UnitOfWork, tenant_id: UUID, domain_id: UUID) -> Domai
         row = await _domain(uow, tenant_id, domain_id, lock=True)
         if row.status == "verified":
             return _out(row)
+        if row.status in NOT_APPROVED:
+            raise Conflict("Flyzenia has not approved this domain yet", extra={"code": "domain_not_approved"})
         if row.status == "failed":
             await uow.execute("update public.tenant_domains set status = 'pending', created_at = now() where id = :id",
                               {"id": domain_id})
@@ -249,27 +271,123 @@ async def check_certificates() -> str:
 
 
 # ------------------------------------------------------------------ changes --
-async def add_domain(uow: UnitOfWork, tenant_id: UUID, domain: str, *, max_custom: int | None) -> DomainOut:
+async def add_domain(uow: UnitOfWork, tenant_id: UUID, domain: str, *, max_custom: int | None,
+                     approved: bool = False) -> DomainOut:
+    """The agency asks for a domain (`requested`, shown to platform staff for approval). Staff adding a domain
+    for a brand pass `approved`, so the DNS records are shown at once. The agency needs a logo first."""
     assert uow.principal is not None
     d = normalise(domain)
     base = get_settings().white_label_base_domain
     if d == base or d.endswith("." + base) or d.startswith(RESERVED):
         raise Unprocessable("That name is reserved by the platform", extra={"code": "reserved_domain"})
     async with uow.system():
-        if (await uow.execute("select 1 from public.tenant_domains where domain = :d", {"d": d})).first():
+        if not approved:
+            brand = (await uow.execute(
+                "select display_name, logo_path from public.tenant_branding where tenant_id = :t",
+                {"t": tenant_id})).first()
+            if brand is None or not brand.logo_path or not (brand.display_name or "").strip():
+                raise Conflict("Add your logo and brand name under Theme & settings before asking for a domain",
+                               extra={"code": "branding_incomplete"})
+        taken = (await uow.execute("select id, status from public.tenant_domains where domain = :d for update",
+                                   {"d": d})).first()
+        if taken is not None and taken.status != "rejected":
             raise Conflict("That domain is already registered", extra={"code": "domain_taken"})
+        if taken is not None:  # a rejected request does not keep the name: ask again or let another brand have it
+            await uow.execute("delete from public.tenant_domains where id = :id", {"id": taken.id})
         count = (await uow.execute(
-            "select count(*) from public.tenant_domains where tenant_id = :t and kind = 'custom'",
+            """select count(*) from public.tenant_domains
+               where tenant_id = :t and kind = 'custom' and status <> 'rejected'""",
             {"t": tenant_id})).scalar_one()
         if max_custom is not None and count >= max_custom:
             raise Conflict(f"Your plan allows {max_custom} custom domain(s)", extra={"code": "domain_limit"})
         row = (await uow.execute(
-            """insert into public.tenant_domains (tenant_id, domain, kind, created_by)
-               values (:t, :d, 'custom', :by) returning *""",
-            {"t": tenant_id, "d": d, "by": uow.principal.user_id})).first()
-    await audit.record(uow, action="tenant.domain_added", resource_type="tenant", resource_id=tenant_id,
-                       tenant_id=tenant_id, after={"domain": d})
+            """insert into public.tenant_domains (tenant_id, domain, kind, status, created_by, reviewed_by,
+                                                  reviewed_at)
+               values (:t, :d, 'custom', :st, :by, case when :ok then cast(:by as uuid) end,
+                       case when :ok then now() end) returning *""",
+            {"t": tenant_id, "d": d, "by": uow.principal.user_id, "ok": approved,
+             "st": "pending" if approved else "requested"})).first()
+    await audit.record(uow, action="tenant.domain_added" if approved else "tenant.domain_requested",
+                       resource_type="tenant", resource_id=tenant_id, tenant_id=tenant_id, after={"domain": d})
     return _out(row)
+
+
+# ----------------------------------------------------------------- approval --
+REQUEST_SQL = """
+    select d.*, t.code as tenant_code, t.name as tenant_name, t.status::text as tenant_status,
+           t.contact_email, b.display_name, b.logo_path, u.email::text as requested_by
+    from public.tenant_domains d
+    join public.tenants t on t.id = d.tenant_id
+    join public.tenant_branding b on b.tenant_id = d.tenant_id
+    left join public.user_profiles u on u.id = d.created_by
+    where d.kind = 'custom'"""
+
+
+def _request(r: Any) -> DomainRequest:
+    from app.modules.whitelabel.brands import logo_url  # brands imports this module
+
+    return DomainRequest(**_fields(r), tenant_id=r.tenant_id, tenant_code=r.tenant_code, tenant_name=r.tenant_name,
+                         tenant_status=r.tenant_status, logo_url=logo_url(r.logo_path), display_name=r.display_name,
+                         requested_by=r.requested_by)
+
+
+async def list_requests(uow: UnitOfWork, status: str | None) -> list[DomainRequest]:
+    """Custom domains across every brand, oldest request first (platform staff)."""
+    async with uow.system():
+        rows = (await uow.execute(
+            REQUEST_SQL + " and (cast(:s as text) is null or d.status = :s) order by d.created_at limit 500",
+            {"s": status})).all()
+    return [_request(r) for r in rows]
+
+
+async def _review(uow: UnitOfWork, domain_id: UUID) -> Any:
+    row = (await uow.execute(REQUEST_SQL + " and d.id = :id for update of d", {"id": domain_id})).first()
+    if row is None:
+        raise NotFound("Domain not found")
+    if row.status != "requested":
+        raise Conflict("This domain has already been reviewed", extra={"code": "already_reviewed"})
+    return row
+
+
+async def approve(uow: UnitOfWork, domain_id: UUID, note: str | None) -> DomainRequest:
+    """Approve an agency's domain: it moves to `pending` and the agency is emailed the DNS records."""
+    assert uow.principal is not None
+    async with uow.system():
+        row = await _review(uow, domain_id)
+        await uow.execute(
+            """update public.tenant_domains set status = 'pending', reviewed_by = :by, reviewed_at = now(),
+                      review_note = :n, last_error = null where id = :id""",
+            {"id": domain_id, "by": uow.principal.user_id, "n": note})
+        row = (await uow.execute(REQUEST_SQL + " and d.id = :id", {"id": domain_id})).one()
+    records = "\n".join(f"  {r.type:<5} {r.name}  ->  {r.value}" + ("   (or, instead of the A record)"
+                                                                  if r.alternative else "")
+                         for r in dns_records(str(row.domain), row.verification_token))
+    if row.contact_email:
+        await queue_email(uow, tenant_id=row.tenant_id, template="domain_approved", recipient=str(row.contact_email),
+                          payload={"name": row.tenant_name, "domain": str(row.domain), "records": records},
+                          dedupe_key=f"domain-approved:{domain_id}")
+    await audit.record(uow, action="tenant.domain_approved", resource_type="tenant", resource_id=row.tenant_id,
+                       tenant_id=row.tenant_id, after={"domain": str(row.domain), "note": note})
+    return _request(row)
+
+
+async def reject(uow: UnitOfWork, domain_id: UUID, reason: str) -> DomainRequest:
+    """Turn down an agency's domain with a reason they see; they may ask again (or for another name)."""
+    assert uow.principal is not None
+    async with uow.system():
+        row = await _review(uow, domain_id)
+        await uow.execute(
+            """update public.tenant_domains set status = 'rejected', reviewed_by = :by, reviewed_at = now(),
+                      review_note = :n where id = :id""",
+            {"id": domain_id, "by": uow.principal.user_id, "n": reason})
+        row = (await uow.execute(REQUEST_SQL + " and d.id = :id", {"id": domain_id})).one()
+    if row.contact_email:
+        await queue_email(uow, tenant_id=row.tenant_id, template="domain_rejected", recipient=str(row.contact_email),
+                          payload={"name": row.tenant_name, "domain": str(row.domain), "reason": reason},
+                          dedupe_key=f"domain-rejected:{domain_id}:{row.reviewed_at.isoformat()}")
+    await audit.record(uow, action="tenant.domain_rejected", resource_type="tenant", resource_id=row.tenant_id,
+                       tenant_id=row.tenant_id, after={"domain": str(row.domain), "reason": reason})
+    return _request(row)
 
 
 async def make_primary(uow: UnitOfWork, tenant_id: UUID, domain_id: UUID) -> list[DomainOut]:
