@@ -31,6 +31,8 @@ CURRENCY = "USD"
 TAX_RATE = Decimal("0.12")
 KEY_PREFIX = "mockprod"
 CHILD_FACTOR = Decimal("0.5")
+ONE_WAY_FEE = Decimal("45")
+YOUNG_DRIVER_AGE, YOUNG_DRIVER_DAILY = 25, Decimal("12")
 
 HOTELS = [("Harbour View Hotel", 4, Decimal("145")), ("The Linden", 3, Decimal("98")),
           ("Grand Meridian", 5, Decimal("260")), ("City Lights Inn", 2, Decimal("64"))]
@@ -81,6 +83,9 @@ class MockProductProvider:
         for a, b in self._options():
             spec = {"l": criteria.location, "s": criteria.start_date.isoformat(), "e": criteria.end_date.isoformat(),
                     "a": criteria.adults, "c": criteria.children, "r": criteria.rooms, "x": a, "y": b}
+            if self.product == "car":
+                spec |= {"d": criteria.end_location, "t1": criteria.start_time.strftime("%H:%M"),
+                         "t2": criteria.end_time.strftime("%H:%M"), "age": criteria.driver_age}
             out.append(self._offer(spec))
         return out
 
@@ -114,12 +119,22 @@ class MockProductProvider:
         elif self.product == "car":
             name, category, daily = CARS[a]
             refundable = b == 1
+            drop = spec.get("d") or loc
             total = daily * wiggle * days * (Decimal("1.15") if refundable else Decimal(1))
-            start_at = datetime.combine(start, time(10), UTC)
-            end_at = datetime.combine(end, time(10), UTC)
+            fees = []
+            if drop != loc:
+                total += ONE_WAY_FEE
+                fees.append(f"One-way fee {ONE_WAY_FEE:.2f} {CURRENCY} included")
+            if int(spec.get("age", 30)) < YOUNG_DRIVER_AGE:
+                total += YOUNG_DRIVER_DAILY * days
+                fees.append(f"Young driver fee {YOUNG_DRIVER_DAILY:.2f} {CURRENCY} a day included")
+            start_at = datetime.combine(start, time.fromisoformat(spec.get("t1", "10:00")), UTC)
+            end_at = datetime.combine(end, time.fromisoformat(spec.get("t2", "10:00")), UTC)
             features = ["Unlimited mileage", "Collision damage waiver"] + (["Free cancellation"] if refundable else [])
-            details = {"days": days, "pick_up": f"{loc} airport, rental desk", "drop_off": f"{loc} airport",
+            details = {"days": days, "pick_up": f"{loc} airport, rental desk", "drop_off": f"{drop} airport",
                        "fuel": "Full to full", "deposit": "300.00 USD on a credit card"}
+            if fees:
+                details["fees"] = "; ".join(fees)
         else:
             ship, route = CRUISES[a]
             cabin, per_night = CABINS[b]
@@ -137,7 +152,9 @@ class MockProductProvider:
                   if refundable else "Non-refundable: nothing is returned if you cancel")
         return ProductOffer(
             provider_code=self.code, offer_ref=_encode(spec), product=self.product, name=name, category=category,
-            location=loc, location_name=f"{loc} (mock)", start_at=start_at, end_at=end_at, currency=CURRENCY,
+            location=loc, location_name=f"{loc} (mock)",
+            end_location=spec.get("d") if self.product == "car" and spec.get("d") not in (None, loc) else None,
+            start_at=start_at, end_at=end_at, currency=CURRENCY,
             total_amount=total, taxes_amount=round_money(total * TAX_RATE, CURRENCY), guests=guests,
             refundable=refundable, cancellation_policy=policy, features=features, details=details,
             expires_at=datetime.now(UTC) + timedelta(minutes=30))

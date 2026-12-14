@@ -82,7 +82,7 @@ class Pricer:
                 supplier_amount=offer.total_amount, supplier_taxes=offer.taxes_amount,
                 supplier_currency=offer.currency, selling_currency=self.ctx.currency,
                 passengers=max(offer.guest_count, 1), channel=self.ctx.channel, tenant_id=self.ctx.tenant_id,
-                origin=offer.location, destination=offer.location, provider_code=offer.provider_code,
+                origin=offer.location, destination=offer.drop_off, provider_code=offer.provider_code,
                 cabin=offer.category, partner_id=self.ctx.partner_id, pricing_profile_id=self.ctx.pricing_profile_id,
                 resellers=self.ctx.resellers,
             ),

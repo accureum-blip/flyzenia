@@ -10720,6 +10720,11 @@ export interface components {
             /** Location Name */
             location_name: string;
             /**
+             * End Location
+             * @description Cars: drop-off place when different (one-way)
+             */
+            end_location?: string | null;
+            /**
              * Start At
              * Format: date-time
              * @description Check-in, pick-up or embarkation
@@ -10779,6 +10784,11 @@ export interface components {
             location: string;
             /** Location Name */
             location_name: string;
+            /**
+             * End Location
+             * @description Cars: drop-off place when different (one-way)
+             */
+            end_location?: string | null;
             /**
              * Start At
              * Format: date-time
@@ -10860,6 +10870,31 @@ export interface components {
              * @description Age of each child (0-17), in order; default 8 each
              */
             child_ages?: number[];
+            /**
+             * End Location
+             * @description Cars: return the car at a different airport or city (one-way)
+             */
+            end_location?: string | null;
+            /**
+             * Start Time
+             * Format: time
+             * @description Cars: pick-up time (local)
+             * @default 10:00:00
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             * @description Cars: drop-off time (local)
+             * @default 10:00:00
+             */
+            end_time: string;
+            /**
+             * Driver Age
+             * @description Cars: the main driver's age
+             * @default 30
+             */
+            driver_age: number;
         };
         /** ProductSearchResponse */
         ProductSearchResponse: {
@@ -12469,6 +12504,11 @@ export interface components {
             location: string;
             /** Location Name */
             location_name: string;
+            /**
+             * End Location
+             * @description Cars: drop-off place when different (one-way)
+             */
+            end_location?: string | null;
             /** Features */
             features?: string[];
             /** Cancellation Policy */

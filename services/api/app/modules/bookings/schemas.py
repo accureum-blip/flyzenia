@@ -126,6 +126,7 @@ class StayOut(BaseModel):
     category: str
     location: str
     location_name: str
+    end_location: str | None = Field(None, description="Cars: drop-off place when different (one-way)")
     features: list[str] = Field(default_factory=list)
     cancellation_policy: str | None = None
     facts: dict[str, Any] = Field(default_factory=dict,

@@ -8,6 +8,7 @@ from typing import Any, Literal, cast
 from redis.asyncio import Redis
 
 from app.suppliers.base import FlightProvider
+from app.suppliers.cartrawler import CarTrawlerProvider
 from app.suppliers.duffel import LIVE_URL as DUFFEL_URL
 from app.suppliers.duffel import DuffelProvider
 from app.suppliers.hotelbeds import TEST_URL as HOTELBEDS_TEST_URL
@@ -123,6 +124,25 @@ ADAPTERS: dict[str, AdapterInfo] = {
             SettingField("max_hotels", "Max hotels per search", "number", False, "30"),
         ),
     ),
+    "cartrawler": AdapterInfo(
+        key="cartrawler", name="CarTrawler car rental", product="car",
+        description="CarTrawler OTA car API (JSON): availability with one-way drop-off, rate check, booking and "
+                    "cancellation across the rental companies CarTrawler offers.",
+        fields=(
+            SettingField("base_url", "OTA JSON endpoint", "url", True, None,
+                         "From your CarTrawler onboarding: the test endpoint first, the production one to go live."),
+            SettingField("client_id", "Client id", "secret", True, None,
+                         "The client (requestor) id CarTrawler issues to your account"),
+            SettingField("target", "Environment", "select", True, "Test", None, ("Test", "Production")),
+            SettingField("currency", "Pricing currency", "select", True, "EUR", None, ("EUR", "USD", "GBP")),
+            SettingField("country", "Customers' country of residence", "text", True, "GB",
+                         "2-letter code; rental prices and terms depend on it"),
+            SettingField("language", "Language", "select", True, "EN", None, ("EN", "DE", "FR", "ES", "IT")),
+            SettingField("free_cancellation_hours", "Free cancellation until (hours before pick-up)", "number",
+                         False, "48", "As agreed with CarTrawler; after that a cancelled rental is not refunded."),
+            SettingField("max_offers", "Max cars per search", "number", False, "40"),
+        ),
+    ),
     "mock_hotel": AdapterInfo(
         key="mock_hotel", name="Test hotels (development)", product="hotel",
         description="Built-in fictional hotels for trying the hotel pipeline end to end. Needs no credentials.",
@@ -140,13 +160,15 @@ ADAPTERS: dict[str, AdapterInfo] = {
 MOCK_PRODUCT_ADAPTERS: dict[str, Product] = {"mock_hotel": "hotel", "mock_car": "car", "mock_cruise": "cruise"}
 
 
-PRODUCT_ADAPTERS = {"hotelbeds", *MOCK_PRODUCT_ADAPTERS}
+PRODUCT_ADAPTERS = {"hotelbeds", "cartrawler", *MOCK_PRODUCT_ADAPTERS}
 
 
 def build_product_provider(adapter: str, code: str, redis: Redis, settings: Mapping[str, Any] | None = None,
                            secrets: Mapping[str, Any] | None = None) -> ProductProvider:
     if adapter == "hotelbeds":
         return HotelbedsProvider(code, settings or {}, secrets or {})
+    if adapter == "cartrawler":
+        return CarTrawlerProvider(code, settings or {}, secrets or {}, redis)
     if adapter in MOCK_PRODUCT_ADAPTERS:
         return MockProductProvider(code, MOCK_PRODUCT_ADAPTERS[adapter], redis)
     raise ValueError(f"no hotel, car or cruise adapter registered for '{adapter}'")

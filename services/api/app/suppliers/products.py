@@ -8,7 +8,7 @@ refunds, the ledger and agency earnings work unchanged; `ticket` returns one vou
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any, Literal, Protocol
 
@@ -30,6 +30,14 @@ class ProductSearchCriteria:
     children: int = 0
     rooms: int = 1                # hotels only
     child_ages: list[int] = field(default_factory=list)   # one per child when given (suppliers price by age)
+    end_location: str | None = None   # cars: drop-off place when different from pick-up (one-way rental)
+    start_time: time = time(10)       # cars: pick-up time
+    end_time: time = time(10)         # cars: drop-off time
+    driver_age: int = 30              # cars
+
+    @property
+    def drop_off(self) -> str:
+        return self.end_location or self.location
 
 
 @dataclass(frozen=True)
@@ -52,6 +60,11 @@ class ProductOffer:
     expires_at: datetime
     features: list[str] = field(default_factory=list)
     details: dict[str, Any] = field(default_factory=dict)   # supplier facts shown on the voucher
+    end_location: str | None = None   # cars: a different drop-off place (one-way)
+
+    @property
+    def drop_off(self) -> str:
+        return self.end_location or self.location
 
     @property
     def guest_count(self) -> int:

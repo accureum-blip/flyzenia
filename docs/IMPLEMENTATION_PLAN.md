@@ -171,6 +171,19 @@ Estimates assume ~3 engineers (1 backend-heavy, 1 full-stack, 1 frontend) and ar
 >   an offer that needs instant payment, pays at booking. A higher fare at booking is refused before anything is
 >   held. Cancelling quotes and confirms an order cancellation; the refund comes from Duffel's quote. Duffel needs
 >   a contact phone in international format plus each passenger's gender and date of birth.
+> - Agency CRM part F, cars with CarTrawler, added 13 Dec 2026 (no migration):
+>   - `app/suppliers/cartrawler.py` (adapter `cartrawler`, product car; settings base_url, target, currency,
+>     country, language, free_cancellation_hours, max_offers; secret client_id). OTA messages in CarTrawler's
+>     JSON form, POSTed as `{"<name>": {...}}` with `?type=<name>`: OTA_VehAvailRateRQ (one-way via
+>     ReturnLocation, driver age, residence country), OTA_VehRateRuleRQ (price), OTA_VehResRQ (book; our
+>     reference in TPA_Extensions.ClientReference; remembered in Redis so retries don't book twice),
+>     OTA_VehCancelRQ (surname check; refund from CarTrawler's penalty or the free-cancellation hours).
+>     Field mapping to be confirmed in CarTrawler's test environment at onboarding.
+>     Unit tests: `tests/unit/test_cartrawler.py`.
+>   - Product search takes `end_location` (cars only: one-way), `start_time`, `end_time`, `driver_age`;
+>     `ProductOffer.end_location`, booking item destination = drop-off, `StayOut.end_location`; pricing route
+>     conditions use pick-up → drop-off. Test cars add a one-way fee and a young-driver fee.
+>   - Storefront car form: pick-up/drop-off times, driver age, "Return to a different place".
 > - Agency CRM part E, hotels with Hotelbeds, added 13 Dec 2026 (no migration):
 >   - `app/suppliers/hotelbeds.py` (adapter `hotelbeds`, product hotel; settings base_url, max_hotels; secrets
 >     api_key, secret; requests signed with X-Signature = sha256(key + secret + unix time)). Availability

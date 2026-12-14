@@ -1,6 +1,6 @@
 """Hotels, cars and cruises: search, offer and booking payloads (docs/AGENCY_CRM.md, part D)."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -22,11 +22,17 @@ class ProductSearchRequest(BaseModel):
     rooms: int = Field(1, ge=1, le=5, description="Hotels only")
     child_ages: list[int] = Field(default_factory=list, max_length=8,
                                   description="Age of each child (0-17), in order; default 8 each")
+    end_location: str | None = Field(None, min_length=3, max_length=3,
+                                     description="Cars: return the car at a different airport or city (one-way)")
+    start_time: time = Field(time(10), description="Cars: pick-up time (local)")
+    end_time: time = Field(time(10), description="Cars: drop-off time (local)")
+    driver_age: int = Field(30, ge=18, le=99, description="Cars: the main driver's age")
 
-    @field_validator("location", mode="before")
+    @field_validator("location", "end_location", mode="before")
     @classmethod
-    def _upper(cls, v: str) -> str:
-        return v.strip().upper() if isinstance(v, str) else v
+    def _upper(cls, v: object) -> object:
+        v = v.strip().upper() if isinstance(v, str) else v
+        return v or None
 
     @model_validator(mode="after")
     def _dates(self) -> "ProductSearchRequest":
@@ -52,6 +58,7 @@ class ProductOfferOut(BaseModel):
     category: str
     location: str
     location_name: str
+    end_location: str | None = Field(None, description="Cars: drop-off place when different (one-way)")
     start_at: datetime = Field(description="Check-in, pick-up or embarkation")
     end_at: datetime = Field(description="Check-out, drop-off or disembarkation")
     guests: dict[str, int]

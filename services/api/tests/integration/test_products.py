@@ -174,3 +174,29 @@ async def test_agency_hotel_sale_earns_its_markup(client, as_user, demo_hotels):
     rows = (await client.get(f"/v1/tenants/{DEMO}/reports/sales", headers=as_user(BRAND_ADMIN),
                              params={"group_by": "product"})).json()
     assert "hotel" in {r["key"] for r in rows}
+
+
+async def test_one_way_car_with_young_driver(client, as_user):
+    h = as_user(CUSTOMER)
+    same = (await product_search(client, h, "car", "FAO", nights=5))["offers"]
+    one_way = (await product_search(client, h, "car", "FAO", nights=5, end_location="lis", start_time="09:30",
+                                    driver_age=22))["offers"]
+    pick = next(o for o in one_way if o["refundable"])
+    base = next(o for o in same if o["name"] == pick["name"] and o["refundable"])
+    assert pick["end_location"] == "LIS" and base["end_location"] is None
+    assert D(pick["price"]["total_amount"]) > D(base["price"]["total_amount"])
+    assert "One-way fee" in pick["facts"]["fees"] and "Young driver" in pick["facts"]["fees"]
+    assert pick["start_at"].startswith(f"{START.isoformat()}T09:30")
+
+    res = await book(client, h, pick, product="car")
+    assert res.status_code == 201, res.json()
+    item = res.json()["items"][0]
+    assert (item["origin"], item["destination"]) == ("FAO", "LIS") and item["stay"]["end_location"] == "LIS"
+
+    # Hotels ignore a drop-off place; bad ages are refused.
+    hotel = (await product_search(client, h, "hotel", "LIS", end_location="OPO"))["offers"][0]
+    assert hotel["end_location"] is None
+    bad = await client.post("/v1/products/hotel/search", headers=h, json={
+        "location": "LIS", "start_date": START.isoformat(), "end_date": (START + timedelta(days=2)).isoformat(),
+        "children": 1, "child_ages": [4, 6]})
+    assert bad.status_code == 422

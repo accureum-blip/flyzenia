@@ -50,7 +50,10 @@ INTERNAL_FACTS = {"hotel_id"}   # used to group rooms on results pages; not for 
 async def search(uow: UnitOfWork, ctx: SalesContext, product: Product,
                  req: ProductSearchRequest) -> ProductSearchResponse:
     rt = runtime()
-    criteria = ProductSearchCriteria(product=product, **req.model_dump())
+    fields = req.model_dump()
+    if product != "car" or fields["end_location"] == fields["location"]:
+        fields["end_location"] = None    # one-way is for car rentals only
+    criteria = ProductSearchCriteria(product=product, **fields)
     providers = await resolve_providers(uow, ctx, product)
     results = await asyncio.gather(
         *[call_product_provider(rt.db, rt.redis, p, "search", lambda prov: prov.search(criteria))
@@ -159,6 +162,7 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
     s, price = offer.supplier, offer.price
     expires_at = min(s.expires_at, datetime.now(UTC) + PAYMENT_WINDOW)
     details = {"name": s.name, "category": s.category, "location": s.location, "location_name": s.location_name,
+               "end_location": s.end_location,
                "features": s.features, "cancellation_policy": s.cancellation_policy, "refundable": s.refundable,
                "facts": {k: v for k, v in s.details.items() if k not in INTERNAL_FACTS}, "guests": s.guests}
     async with uow.system():
@@ -169,9 +173,9 @@ async def insert_product_booking(uow: UnitOfWork, ctx: SalesContext, offer: Cach
         await uow.execute(
             """insert into public.booking_items
                  (booking_id, sequence, product_type, origin, destination, departure_at, arrival_at, details)
-               values (:b, 1, :product, :loc, :loc, :start, :end, cast(:details as jsonb))""",
-            {"b": booking_id, "product": s.product, "loc": s.location, "start": s.start_at, "end": s.end_at,
-             "details": json.dumps(details)})
+               values (:b, 1, :product, :loc, :dest, :start, :end, cast(:details as jsonb))""",
+            {"b": booking_id, "product": s.product, "loc": s.location, "dest": s.drop_off, "start": s.start_at,
+             "end": s.end_at, "details": json.dumps(details)})
         await insert_passengers(uow, booking_id, guests)
         await insert_snapshot(uow, ctx, booking_id, price, price.total_amount)
     await audit.record(uow, action="booking.created", resource_type="booking", resource_id=booking_id,

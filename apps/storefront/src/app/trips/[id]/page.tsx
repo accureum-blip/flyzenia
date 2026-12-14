@@ -108,7 +108,9 @@ async function Trip({ params }: { params: Promise<{ id: string }> }) {
         {b.items.map((item) => item.stay ? (
           <div key={item.sequence} className="flex flex-col gap-1 text-sm">
             <div className="text-lg font-semibold text-slate-900">{item.stay.name}</div>
-            <div className="text-slate-600">{item.stay.category} · {item.stay.location_name}</div>
+            <div className="text-slate-600">
+              {item.stay.category} · {item.stay.location_name}{item.stay.end_location ? ` → return at ${item.stay.end_location}` : ""}
+            </div>
             <div className="text-slate-600">
               {item.departure_at && day(item.departure_at)} – {item.arrival_at && day(item.arrival_at)}
             </div>

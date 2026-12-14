@@ -53,7 +53,8 @@ class CachedProductOffer:
         s, p = self.supplier, self.price
         return ProductOfferOut(
             id=self.id, product=s.product, name=s.name, category=s.category, location=s.location,
-            location_name=s.location_name, start_at=s.start_at, end_at=s.end_at, guests=dict(s.guests),
+            location_name=s.location_name, end_location=s.end_location, start_at=s.start_at, end_at=s.end_at,
+            guests=dict(s.guests),
             refundable=s.refundable, cancellation_policy=s.cancellation_policy, features=list(s.features),
             facts=dict(s.details),
             price=PriceOut(currency=p.currency, fare_amount=p.total_amount - p.fees_amount, fees_amount=p.fees_amount,

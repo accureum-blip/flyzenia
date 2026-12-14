@@ -19,6 +19,10 @@ export interface StayDefaults {
   children?: string;
   rooms?: string;
   child_ages?: string;
+  end_location?: string;
+  start_time?: string;
+  end_time?: string;
+  driver_age?: string;
 }
 
 type Tab = "flight" | ProductKey;
@@ -55,11 +59,14 @@ export function StaySearchForm({ product, defaults = {} }: { product: ProductKey
   const nights = product === "cruise" ? 7 : product === "car" ? 5 : 3;
   const [children, setChildren] = useState(Number(defaults.children ?? 0));
   const ages = (defaults.child_ages ?? "").split(",").filter(Boolean);
+  const [oneWay, setOneWay] = useState(Boolean(defaults.end_location));
 
   function submit(form: FormData) {
     const params = new URLSearchParams();
     for (const [k, v] of form.entries()) {
-      if (typeof v === "string" && v !== "" && k !== "age") params.set(k, k === "location" ? v.toUpperCase().trim() : v);
+      if (typeof v === "string" && v !== "" && k !== "age" && (oneWay || k !== "end_location")) {
+        params.set(k, k.endsWith("location") ? v.toUpperCase().trim() : v);
+      }
     }
     const childAges = form.getAll("age").map(String);
     if (childAges.length) params.set("child_ages", childAges.join(","));
@@ -98,7 +105,30 @@ export function StaySearchForm({ product, defaults = {} }: { product: ProductKey
             {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} room{n > 1 ? "s" : ""}</option>)}
           </select>
         </Labelled>
+      ) : product === "car" ? (
+        <Labelled label="Driver age" className="md:col-span-3">
+          <input name="driver_age" type="number" min={18} max={99} defaultValue={defaults.driver_age ?? "30"} className={input} />
+        </Labelled>
       ) : <div className="hidden md:col-span-3 md:block" />}
+      {product === "car" && (
+        <div className="flex flex-wrap items-end gap-3 md:col-span-12">
+          <Labelled label="Pick-up time">
+            <input name="start_time" type="time" defaultValue={defaults.start_time ?? "10:00"} className={`${input} w-32`} />
+          </Labelled>
+          <Labelled label="Drop-off time">
+            <input name="end_time" type="time" defaultValue={defaults.end_time ?? "10:00"} className={`${input} w-32`} />
+          </Labelled>
+          <label className="flex items-center gap-2 pb-3 text-sm text-slate-600">
+            <input type="checkbox" checked={oneWay} onChange={(e) => setOneWay(e.target.checked)} /> Return to a different place
+          </label>
+          {oneWay && (
+            <Labelled label="Drop-off airport">
+              <input name="end_location" required maxLength={3} minLength={3} placeholder="LIS"
+                     defaultValue={defaults.end_location} className={`${input} w-32 uppercase tracking-wider`} />
+            </Labelled>
+          )}
+        </div>
+      )}
       {children > 0 && (
         <div className="flex flex-wrap items-end gap-3 md:col-span-12">
           {Array.from({ length: children }, (_, i) => (

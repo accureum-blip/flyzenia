@@ -79,7 +79,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         {b.items.map((i) => i.stay ? (
           <div key={i.sequence}>
             <div className="font-medium">{i.stay.name}</div>
-            <div className="text-slate-600">{i.stay.category} · {i.stay.location_name} · {when(i.departure_at)} → {when(i.arrival_at)}</div>
+            <div className="text-slate-600">{i.stay.category} · {i.stay.location_name}{i.stay.end_location ? ` → ${i.stay.end_location}` : ""} · {when(i.departure_at)} → {when(i.arrival_at)}</div>
             <div className="text-xs text-slate-500">
               {Object.entries(i.stay.facts ?? {}).map(([k, v]) => `${k.replace("_", " ")}: ${String(v)}`).join(" · ")}
             </div>

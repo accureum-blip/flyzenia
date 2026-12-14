@@ -33519,6 +33519,18 @@
             "type": "string",
             "title": "Location Name"
           },
+          "end_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location",
+            "description": "Cars: drop-off place when different (one-way)"
+          },
           "start_at": {
             "type": "string",
             "format": "date-time",
@@ -33630,6 +33642,18 @@
           "location_name": {
             "type": "string",
             "title": "Location Name"
+          },
+          "end_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location",
+            "description": "Cars: drop-off place when different (one-way)"
           },
           "start_at": {
             "type": "string",
@@ -33777,6 +33801,42 @@
             "maxItems": 8,
             "title": "Child Ages",
             "description": "Age of each child (0-17), in order; default 8 each"
+          },
+          "end_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location",
+            "description": "Cars: return the car at a different airport or city (one-way)"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time",
+            "description": "Cars: pick-up time (local)",
+            "default": "10:00:00"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "End Time",
+            "description": "Cars: drop-off time (local)",
+            "default": "10:00:00"
+          },
+          "driver_age": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 18.0,
+            "title": "Driver Age",
+            "description": "Cars: the main driver's age",
+            "default": 30
           }
         },
         "type": "object",
@@ -37844,6 +37904,18 @@
           "location_name": {
             "type": "string",
             "title": "Location Name"
+          },
+          "end_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location",
+            "description": "Cars: drop-off place when different (one-way)"
           },
           "features": {
             "items": {

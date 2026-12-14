@@ -28,7 +28,8 @@ async function Page({ params, searchParams }: { params: Promise<{ product: strin
   if (!m) notFound();
   const q = await searchParams;
   const defaults: StayDefaults = Object.fromEntries(
-    ["location", "start_date", "end_date", "adults", "children", "rooms", "child_ages"].map((k) => [k, one(q, k)]),
+    ["location", "start_date", "end_date", "adults", "children", "rooms", "child_ages", "end_location", "start_time",
+     "end_time", "driver_age"].map((k) => [k, one(q, k)]),
   );
   return (
     <>
@@ -59,7 +60,9 @@ async function Results({ m, q }: { m: ProductMeta; q: Query }) {
     params: { path: { product: m.key } },
     body: { location, start_date: start, end_date: end, adults: Number(one(q, "adults") ?? 2),
             children: Number(one(q, "children") ?? 0), rooms: Number(one(q, "rooms") ?? 1),
-            child_ages: (one(q, "child_ages") ?? "").split(",").filter(Boolean).map(Number) },
+            child_ages: (one(q, "child_ages") ?? "").split(",").filter(Boolean).map(Number),
+            end_location: one(q, "end_location") ?? null, start_time: one(q, "start_time") ?? "10:00",
+            end_time: one(q, "end_time") ?? "10:00", driver_age: Number(one(q, "driver_age") ?? 30) },
   });
   if (error || !data) {
     const code = (error as { code?: string } | undefined)?.code;
@@ -71,7 +74,9 @@ async function Results({ m, q }: { m: ProductMeta; q: Query }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold text-slate-900">{m.tab} · {location.toUpperCase()}</h2>
+        <h2 className="text-xl font-semibold text-slate-900">
+          {m.tab} · {location.toUpperCase()}{one(q, "end_location") ? ` → ${one(q, "end_location")!.toUpperCase()}` : ""}
+        </h2>
         <p className="text-sm text-slate-500">
           <span className="font-semibold text-slate-700">{data.offers.length}</span> options · prices include taxes and fees
         </p>

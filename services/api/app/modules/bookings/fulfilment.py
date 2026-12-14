@@ -106,7 +106,9 @@ async def _notify(uow: UnitOfWork, b: Any, template: str, **extra: Any) -> None:
         "select given_name, family_name from public.booking_passengers where booking_id = :id order by sequence "
         "limit 1", {"id": b.id})).first()
     item = (await uow.execute(
-        """select product_type, details ->> 'name' as name, origin as location, departure_at, arrival_at,
+        """select product_type, details ->> 'name' as name,
+                  case when destination is null or destination = origin then origin
+                       else origin || ' to ' || destination end as location, departure_at, arrival_at,
                   (select string_agg(origin || '→' || destination, ', ' order by sequence)
                      from public.booking_items where booking_id = :id) as route
            from public.booking_items where booking_id = :id order by sequence limit 1""", {"id": b.id})).first()

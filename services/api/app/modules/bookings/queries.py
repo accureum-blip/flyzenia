@@ -84,7 +84,8 @@ async def get_booking(uow: UnitOfWork, booking_id: UUID) -> BookingOut:
         ItemOut(sequence=r.sequence, product_type=r.product_type, origin=r.origin, destination=r.destination,
                 departure_at=r.departure_at, arrival_at=r.arrival_at, segments=r.details.get("segments", []),
                 fare_brand=r.details.get("fare_brand"), refundable=r.details.get("refundable"),
-                stay=StayOut(**{k: r.details.get(k) for k in ("name", "category", "location", "location_name")},
+                stay=StayOut(**{k: r.details.get(k) for k in ("name", "category", "location", "location_name",
+                                                         "end_location")},
                              features=r.details.get("features", []),
                              cancellation_policy=r.details.get("cancellation_policy"),
                              facts=r.details.get("facts", {})) if r.product_type != "flight" else None)
