@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { setCurrency } from "@/app/currency/actions";
 import { signOut } from "@/app/login/actions";
+import { CurrencySelect } from "@/components/currency-select";
 import { currentTenant } from "@/lib/tenant";
 
 export function SiteHeader() {
@@ -54,11 +55,9 @@ async function CurrencySwitcher() {
   const chosen = (await cookies()).get(CURRENCY_COOKIE)?.value;
   const current = chosen && tenant.currencies.includes(chosen) ? chosen : tenant.default_currency;
   return (
-    <form action={setCurrency} className="flex items-center gap-1 rounded-full border bg-white p-1 text-sm text-slate-900">
-      <select name="currency" defaultValue={current} aria-label="Currency" className="rounded-full !border-0 bg-transparent py-0.5 pl-2 pr-1 font-medium">
-        {tenant.currencies.map((c) => <option key={c} value={c}>{c}</option>)}
-      </select>
-      <button className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200">Change</button>
+    // Keyed by the currency in use, so after a switch the list shows the new one (a kept list showed the old one).
+    <form key={current} action={setCurrency} className="flex items-center gap-1 rounded-full border bg-white p-1 text-sm text-slate-900">
+      <CurrencySelect current={current} currencies={tenant.currencies} />
     </form>
   );
 }
